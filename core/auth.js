@@ -49,6 +49,9 @@ function hideAuthOverlay(){
 let _authMode = 'in';
 function authSetMode(m){
   _authMode = m;
+  // cadastro: o gerenciador de senhas deve oferecer senha nova, não preencher uma antiga
+  const passEl = document.getElementById('auth-pass');
+  if(passEl) passEl.setAttribute('autocomplete', m === 'in' ? 'current-password' : 'new-password');
   const tabIn = document.getElementById('auth-tab-in');
   const tabUp = document.getElementById('auth-tab-up');
   const btn = document.getElementById('auth-submit-btn');

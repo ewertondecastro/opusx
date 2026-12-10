@@ -989,6 +989,13 @@
       <button onclick="authSignOut()" style="width:100%;padding:13px;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--mid);font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;text-align:left">🚪 SAIR DA CONTA</button>
     </div>
 
+    <!-- Privacidade: para onde os dados podem ir -->
+    <div style="margin:12px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);padding:16px">
+      <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:4px">PRIVACIDADE</div>
+      <div style="font-size:13px;color:var(--mid);line-height:1.5;margin-bottom:6px">Seus dados ficam neste aparelho. Só saem dele para os destinos que você ligar aqui.</div>
+      <div id="privacy-card"></div>
+    </div>
+
     <!-- Backup dos dados (API key fica no menu de engrenagem, fora da vista do usuário) -->
     <div style="margin:12px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);padding:16px">
       <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:10px" id="profile-backup-title">MEUS DADOS</div>
@@ -1050,9 +1057,9 @@
   <div class="sheet">
     <div class="sheet-handle"></div>
     <div class="sheet-title">API KEY</div>
-    <div class="sheet-desc" id="sheet-desc">Necessária para os coaches de IA. Obtenha gratuitamente em <strong>console.anthropic.com</strong> → API Keys.</div>
-    <input class="sheet-input" id="api-field" type="password" placeholder="sk-ant-api03-…">
-    <div class="sheet-note">Salva somente neste dispositivo. ~$0,002 por mensagem ao coach.</div>
+    <div class="sheet-desc" id="sheet-desc">Opcional. Liga os coaches de IA. A chave é criada em <strong>console.anthropic.com</strong> → API Keys e o uso é pago na sua conta da Anthropic.</div>
+    <input class="sheet-input" id="api-field" type="password" placeholder="sk-ant-api03-…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="sheet-note" data-ai-cost></div>
     <div class="sheet-btns">
       <button class="btn btn-outline" onclick="closeSheet('api-ov')" style="flex:1" id="sheet-cancel">Cancelar</button>
       <button class="btn btn-gold" onclick="saveKey()" style="flex:2;margin:0" id="sheet-save">Salvar</button>
@@ -1551,6 +1558,7 @@
 <script src="core/i18n.js"></script>
 <script src="core/state.js"></script>
 <script src="core/privacy.js"></script>
+<script src="core/ai.js"></script>
 <script src="core/sync.js"></script>
 <script src="data/workout-plan.js"></script>
 <script src="data/nutrition-plans.js"></script>

@@ -90,7 +90,7 @@
     if(btnEl){ btnEl.disabled = false; btnEl.textContent = '🔄 VERIFICAR ATUALIZAÇÃO'; }
     if(result === 'latest'){
       if(window.toast) toast('✓ App já está na versão mais recente');
-      else alert('App já está na versão mais recente.');
+      else if(typeof toast==='function') toast('O app já está na versão mais recente.');
     } else if(result === 'error'){
       if(window.toast) toast('Sem conexão ou erro ao verificar');
     }

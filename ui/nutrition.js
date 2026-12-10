@@ -127,16 +127,8 @@ async function runQuickAddAI(){
   document.getElementById('qa-estimate-btn').style.display='none';
   resEl.innerHTML='<div style="text-align:center;padding:18px 0;color:var(--dim);font-size:14px">🔍 Estimando com IA…</div>';
   try{
-    const res=await fetch('https://api.anthropic.com/v1/messages',{
-      method:'POST',
-      headers:{'Content-Type':'application/json','x-api-key':D.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-      body:JSON.stringify({model:'claude-opus-4-5',max_tokens:500,messages:[{role:'user',content:
-        'O usuário descreve em português o que comeu. Estime porções razoáveis quando não especificadas. Retorne SOMENTE um JSON válido (sem markdown): {"items":[{"name":"nome em português","kcal":number,"prot":number}],"total_kcal":number,"total_prot":number}. Descrição: '+txt}]})
-    });
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    const j=await res.json();
-    const raw=j.content[0].text.trim().replace(/^```[a-z]*\n?/,'').replace(/\n?```$/,'');
-    const parsed=JSON.parse(raw);
+    const parsed=await askClaudeJson({messages:[{role:'user',content:
+        'O usuário descreve em português o que comeu. Estime porções razoáveis quando não especificadas. Retorne SOMENTE um JSON válido (sem markdown): {"items":[{"name":"nome em português","kcal":number,"prot":number}],"total_kcal":number,"total_prot":number}. Descrição: '+txt}]});
     _quickAddResults=parsed.items||[];
     const tk=parsed.total_kcal||_quickAddResults.reduce((s,f)=>s+(f.kcal||0),0);
     const tp=parsed.total_prot||_quickAddResults.reduce((s,f)=>s+(f.prot||0),0);
@@ -152,7 +144,7 @@ async function runQuickAddAI(){
     document.getElementById('qa-btns').style.display='';
   }catch(e){
     console.warn('[quickadd]',e);
-    resEl.innerHTML='<div style="color:var(--red);text-align:center;padding:14px">Não consegui estimar. Tente descrever de outro jeito ou use o botão +.</div>';
+    resEl.innerHTML='<div style="color:var(--red);text-align:center;padding:14px">'+esc(isAiError(e)&&e.code!=='bad_json'?aiErrorText(e):'Não consegui estimar. Tente descrever de outro jeito ou use o botão +.')+'</div>';
     document.getElementById('qa-estimate-btn').style.display='';
   }
 }
@@ -236,32 +228,10 @@ async function handleFoodPhoto(input){
     _foodPhotoResults = [];
 
     try {
-      const res = await fetch('https://api.anthropic.com/v1/messages',{
-        method:'POST',
-        headers:{
-          'Content-Type':'application/json',
-          'x-api-key':D.apiKey,
-          'anthropic-version':'2023-06-01',
-          'anthropic-dangerous-direct-browser-access':'true'
-        },
-        body:JSON.stringify({
-          model:'claude-opus-4-5',
-          max_tokens:500,
-          messages:[{
-            role:'user',
-            content:[
+      const parsed = await askClaudeJson({messages:[{role:'user',content:[
               {type:'image',source:{type:'base64',media_type:mediaType,data:base64}},
               {type:'text',text:'Analyze this food image. Return ONLY a valid JSON object (no markdown, no code block) with this exact structure: {"foods":[{"name":"food name in Portuguese","qty":"estimated portion","kcal":number,"prot":number,"carb":number,"fat":number}],"total_kcal":number,"tip":"one brief health tip about this meal in Portuguese (max 15 words)"}. Estimate accurately based on visible portions.'}
-            ]
-          }]
-        })
-      });
-      if(!res.ok) throw new Error('HTTP '+res.status);
-      const j = await res.json();
-      const raw = j.content[0].text.trim();
-      // strip possible markdown fences
-      const jsonStr = raw.replace(/^```[a-z]*\n?/,'').replace(/\n?```$/,'');
-      const parsed = JSON.parse(jsonStr);
+            ]}]});
       _foodPhotoResults = parsed.foods || [];
       const total = parsed.total_kcal || _foodPhotoResults.reduce((s,f)=>s+(f.kcal||0),0);
       document.getElementById('food-photo-result').innerHTML = `

@@ -107,30 +107,10 @@ async function generateReport(period, sessionData) {
   const prompt = buildReportPrompt(period, data);
 
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': D.apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true'
-      },
-      body: JSON.stringify({
-        model: 'claude-opus-4-5',
-        max_tokens: 800,
-        messages: [{ role: 'user', content: prompt }]
-      })
-    });
-    const resp = await res.json();
-    const text = resp.content?.[0]?.text || 'Erro ao gerar relatório.';
+    const text = (await askClaude({ messages: [{ role: 'user', content: prompt }], effort: 'medium' })).text;
 
     // Render
-    const html = text
-      .replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--gold)">$1</strong>')
-      .replace(/\n\n/g, '</p><p style="margin-bottom:10px">')
-      .replace(/\n/g, '<br>');
-
-    document.getElementById('report-content').innerHTML = `<div style="font-size:15px;color:var(--text);line-height:1.8;padding:4px 0"><p style="margin-bottom:10px">${html}</p></div>`;
+    document.getElementById('report-content').innerHTML = `<div style="font-size:15px;color:var(--text);line-height:1.8;padding:4px 0">${mdToHtml(text)}</div>`;
 
     // Save to history
     if(!D.reports) D.reports = [];
@@ -148,7 +128,7 @@ async function generateReport(period, sessionData) {
     renderReportsHistory();
 
   } catch(e) {
-    document.getElementById('report-content').innerHTML = `<div style="padding:16px;font-size:14px;color:var(--red)">Erro de conexão. Tente novamente.</div>`;
+    document.getElementById('report-content').innerHTML = `<div style="padding:16px;font-size:14px;color:var(--red)">${esc(aiErrorText(e))}</div>`;
   }
 }
 
@@ -162,7 +142,7 @@ function renderReportsHistory() {
   }
   list.innerHTML = reports.slice(0,20).map((r,i) => {
     const d = new Date(r.ts).toLocaleDateString('pt-BR',{month:'short',day:'numeric',year:'2-digit'});
-    const preview = r.text.replace(/\*\*/g,'').slice(0,80)+'…';
+    const preview = String(r.text||'').replace(/[*#]/g,'').slice(0,80)+'…';
     return `<div style="padding:14px 16px;border-bottom:1px solid var(--bdr);cursor:pointer" onclick="viewSavedReport(${jsVal(i)})">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
         <div class="badge badge-gold" style="font-size:10px">${esc(r.label)}</div>
@@ -181,11 +161,7 @@ function viewSavedReport(idx) {
   document.getElementById('report-title').textContent = new Date(r.ts).toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric'});
   document.getElementById('report-badge').textContent = p.badge;
   document.getElementById('report-saved').style.display = 'none';
-  const html = r.text
-    .replace(/\*\*(.*?)\*\*/g,'<strong style="color:var(--gold)">$1</strong>')
-    .replace(/\n\n/g,'</p><p style="margin-bottom:10px">')
-    .replace(/\n/g,'<br>');
-  document.getElementById('report-content').innerHTML = `<div style="font-size:15px;color:var(--text);line-height:1.8;padding:4px 0"><p style="margin-bottom:10px">${html}</p></div>`;
+  document.getElementById('report-content').innerHTML = `<div style="font-size:15px;color:var(--text);line-height:1.8;padding:4px 0">${mdToHtml(r.text)}</div>`;
   openSheet('report-ov');
 }
 

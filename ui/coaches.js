@@ -6,7 +6,6 @@
 function userProfileText(){
   const p = D.userProfile || {};
   const parts = [];
-  if(D.name) parts.push('Nome: '+D.name);
   if(D.age) parts.push('Idade: '+D.age+' anos');
   if(D.weightLbs) parts.push('Peso: '+D.weightLbs.toFixed(1)+' lbs ('+(D.weightLbs*0.453592).toFixed(1)+' kg)');
   if(D.heightIn) parts.push("Altura: "+Math.floor(D.heightIn/12)+"'"+(D.heightIn%12)+'"');
@@ -101,12 +100,10 @@ async function sendCoachMsg(){
   if(!D.coachChats.general) D.coachChats.general=[];
   D.coachChats.general.push({role:'user',content:msg});
   const ispt=lang==='pt';
-  const msgs=[...D.coachChats.general.slice(-10).map(m=>({role:m.role==='bot'?'assistant':'user',content:m.content}))];
+  const msgs=aiChatMessages(D.coachChats.general,10);
   try{
-    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':D.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-opus-4-5',max_tokens:700,system:COACH_SYSTEM(ispt),messages:msgs})});
-    const data=await res.json();
+    const reply=(await askClaude({system:COACH_SYSTEM(ispt),messages:msgs})).text;
     const d=document.getElementById('coach-typing'); if(d) d.remove();
-    const reply=data.content?.[0]?.text||'Erro.';
     // Se o Coach devolveu um treino em JSON → monta cards clicáveis
     const rawJson = reply.trim().replace(/^```[a-z]*\n?/,'').replace(/\n?```$/,'');
     let handled=false;
@@ -125,7 +122,7 @@ async function sendCoachMsg(){
     save();
   }catch(e){
     const d=document.getElementById('coach-typing'); if(d) d.remove();
-    appendAiMsg(feed,'bot',ispt?'Erro de conexão.':'Connection error.');
+    appendAiMsg(feed,'bot',aiErrorText(e));
   }
 }
 
@@ -297,22 +294,21 @@ async function sendNutMsg() {
   inp.value=''; document.getElementById('nut-send-btn').disabled=true;
   appendAiMsg('nut-chat-feed','user',msg);
   showTypingInFeed('nut-chat-feed','nut-typing');
-  if(!D.coachChats) D.coachChats={trainer:[],nutritionist:[]};
+  if(!D.coachChats) D.coachChats={};
+  if(!D.coachChats.nutritionist) D.coachChats.nutritionist=[];
   D.coachChats.nutritionist.push({role:'user',content:msg});
   const ispt=lang==='pt';
-  const msgs=[...D.coachChats.nutritionist.slice(-10).map(m=>({role:m.role==='bot'?'assistant':'user',content:m.content})),{role:'user',content:msg}];
+  const msgs=aiChatMessages(D.coachChats.nutritionist,10);
   try{
-    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':D.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-opus-4-5',max_tokens:500,system:NUT_SYSTEM(ispt),messages:msgs})});
-    const data=await res.json();
+    const reply=(await askClaude({system:NUT_SYSTEM(ispt),messages:msgs})).text;
     const d=document.getElementById('nut-typing');if(d)d.remove();
-    const reply=data.content?.[0]?.text||'Erro.';
     appendAiMsg('nut-chat-feed','bot',reply);
     D.coachChats.nutritionist.push({role:'bot',content:reply});
     if(D.coachChats.nutritionist.length>40)D.coachChats.nutritionist=D.coachChats.nutritionist.slice(-40);
     save();
   }catch(e){
     const d=document.getElementById('nut-typing');if(d)d.remove();
-    appendAiMsg('nut-chat-feed','bot',ispt?'Erro de conexão.':'Connection error.');
+    appendAiMsg('nut-chat-feed','bot',aiErrorText(e));
   }finally{document.getElementById('nut-send-btn').disabled=false;}
 }
 
@@ -330,24 +326,23 @@ async function sendWoMsg(dayKey) {
   inp.value='';
   appendAiMsg(feed,'user',msg);
   showTypingInFeed(feed,'wo-typing-'+dayKey);
-  if(!D.coachChats) D.coachChats={trainer:[],nutritionist:[]};
+  if(!D.coachChats) D.coachChats={};
+  if(!D.coachChats.trainer) D.coachChats.trainer=[];
   D.coachChats.trainer.push({role:'user',content:msg});
   const ispt=lang==='pt';
   const _ctx = (typeof workoutContextText==='function') ? workoutContextText(dayKey) : '';
   const _sys = _ctx ? (TRAINER_SYSTEM(ispt)+'\n\nEXERCÍCIOS DO TREINO DE HOJE: '+_ctx+'\nQuando o usuário citar "o exercício", um número ou um nome, use esta lista pra saber do que ele fala.') : TRAINER_SYSTEM(ispt);
-  const msgs=[...D.coachChats.trainer.slice(-10).map(m=>({role:m.role==='bot'?'assistant':'user',content:m.content})),{role:'user',content:msg}];
+  const msgs=aiChatMessages(D.coachChats.trainer,10);
   try{
-    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':D.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-opus-4-5',max_tokens:600,system:_sys,messages:msgs})});
-    const data=await res.json();
+    const reply=(await askClaude({system:_sys,messages:msgs})).text;
     const d=document.getElementById('wo-typing-'+dayKey);if(d)d.remove();
-    const reply=data.content?.[0]?.text||'Erro.';
     appendAiMsg(feed,'bot',reply);
     D.coachChats.trainer.push({role:'bot',content:reply});
     if(D.coachChats.trainer.length>40)D.coachChats.trainer=D.coachChats.trainer.slice(-40);
     save();
   }catch(e){
     const d=document.getElementById('wo-typing-'+dayKey);if(d)d.remove();
-    appendAiMsg(feed,'bot',lang==='pt'?'Erro de conexão.':'Connection error.');
+    appendAiMsg(feed,'bot',aiErrorText(e));
   }
 }
 

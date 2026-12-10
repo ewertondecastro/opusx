@@ -195,19 +195,17 @@ async function sendFastMsg(){
   if(!D.coachChats.faster) D.coachChats.faster=[];
   D.coachChats.faster.push({role:'user',content:msg});
   const ispt=lang==='pt';
-  const msgs=[...D.coachChats.faster.slice(-10).map(m=>({role:m.role==='bot'?'assistant':'user',content:m.content}))];
+  const msgs=aiChatMessages(D.coachChats.faster,10);
   try{
-    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':D.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-opus-4-5',max_tokens:600,system:FAST_COACH_SYSTEM(ispt),messages:msgs})});
-    const data=await res.json();
+    const reply=(await askClaude({system:FAST_COACH_SYSTEM(ispt),messages:msgs})).text;
     const d=document.getElementById('fast-typing');if(d)d.remove();
-    const reply=data.content?.[0]?.text||'Erro.';
     appendAiMsg(feed,'bot',reply);
     D.coachChats.faster.push({role:'bot',content:reply});
     if(D.coachChats.faster.length>40)D.coachChats.faster=D.coachChats.faster.slice(-40);
     save();
   }catch(e){
     const d=document.getElementById('fast-typing');if(d)d.remove();
-    appendAiMsg(feed,'bot',ispt?'Erro de conexão.':'Connection error.');
+    appendAiMsg(feed,'bot',aiErrorText(e));
   }finally{ if(btn) btn.disabled=false; }
 }
 

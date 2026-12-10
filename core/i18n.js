@@ -44,7 +44,7 @@ const T = {
   nav_home:{pt:'Home',en:'Home'}, nav_fast:{pt:'Jejum',en:'Fast'}, nav_wo:{pt:'Treino',en:'Workout'},
   nav_nu:{pt:'Nutrição',en:'Nutrition'}, nav_hi:{pt:'Histórico',en:'History'},
   sheet_cancel:{pt:'Cancelar',en:'Cancel'}, sheet_save:{pt:'Salvar',en:'Save'},
-  sheet_desc:{pt:'Necessária para os coaches de IA. Obtenha gratuitamente em <strong>console.anthropic.com</strong>.',en:'Required for AI coaches. Get yours free at <strong>console.anthropic.com</strong>.'},
+  sheet_desc:{pt:'Opcional. Liga os coaches de IA. A chave é criada em <strong>console.anthropic.com</strong> → API Keys e o uso é pago na sua conta da Anthropic.',en:'Optional. Turns on the AI coaches. Create the key at <strong>console.anthropic.com</strong> → API Keys; usage is billed to your Anthropic account.'},
   w_cur_lbl:{pt:'PESO ATUAL',en:'CURRENT WEIGHT'}, bmi_under:{pt:'Abaixo',en:'Under'},
   bmi_normal:{pt:'Normal',en:'Normal'}, bmi_over:{pt:'Sobre',en:'Over'}, bmi_obese:{pt:'Obeso',en:'Obese'},
   w_log_btn:{pt:'LOG',en:'LOG'}, shop_title:{pt:'LISTA DE COMPRAS',en:'SHOPPING LIST'}, shop_sub:{pt:'Semana completa',en:'Full week'},

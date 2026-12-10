@@ -6,7 +6,7 @@ Testes: `npm test` (node:test + jsdom, sem rede).
 Legenda: [x] feito e testado · [~] parcial (ver nota) · [ ] pendente
 
 ## Fase 0 — fundação
-- [x] Branch separada; auto-push removido (`scripts/auto-push.sh`, `install-auto-push.sh`)
+- [x] Branch separada; auto-push removido (`scripts/auto-push.sh`, `install-auto-push.sh`) e trocado por `scripts/release.sh` (testa, atualiza a versão, commita na branch; nunca dá push)
 - [x] Divisão mecânica do `index.html` (13.730 linhas) em `css/`, `data/`, `core/`, `ui/`, `legacy/` (conteúdo idêntico)
 - [x] Harness de testes (`tests/harness.js`) e workflow `.github/workflows/test.yml`
 
@@ -46,10 +46,19 @@ Legenda: [x] feito e testado · [~] parcial (ver nota) · [ ] pendente
 - [x] `?nova`: limpa caches e a soneca de atualização e sai da URL; não apaga dados (`handleUrlFlags`)
 
 ### 6. Segurança e privacidade
-(em andamento)
+- [x] Escape contextual em todo HTML montado pelo app: `esc()` em texto e atributo, `jsArg()`/`jsVal()`/`jsJson()` em handler inline, `mdToHtml()` para resposta de IA (auditoria em `tools/escape-audit.py`)
+- [x] `onclick` com apóstrofo (`openAlternatives` e afins) passa o nome inteiro, sem cortar caracteres
+- [x] Consentimento explícito por destino (`core/privacy.js`): IA (Anthropic), backup (Gist) e estatísticas (PostHog). Sem o sim, nada sai do aparelho. Perfil → Privacidade liga e desliga
+- [x] Telemetria desligada por padrão: o script do PostHog só é carregado depois do sim; sem `identify`, sem e-mail, sem pageview, sem autocapture; só passam `kind`, `complete`, `onboarded`, `stop`
+- [x] Um único ponto de saída para a IA (`core/ai.js`, `askClaude`): checa `res.ok`, traduz 401/402/403/404/413/429/529/5xx, falha de rede, tempo esgotado, recusa e resposta cortada em mensagens claras
+- [x] Prompts sem nome nem e-mail (`userProfileText`)
+- [x] Modelo e texto de custo saem das mesmas constantes (`AI_MODEL`, `AI_PRICE_USD_PER_MTOK`, `aiCostNote`); nenhum preço escrito à mão no HTML
+- [~] Modelo trocado de `claude-opus-4-5` (sai do ar em 22/01/2027) para `claude-opus-5-5`. Testado com a API simulada; **não foi testado com chave real** (eu não tenho nem peço a chave). Conferir uma mensagem no coach antes do merge
+- [x] Token do Gist nunca aparece em aviso (nem prefixo)
+- [x] Cadastro usa `autocomplete="new-password"`; entrar usa `current-password`
 
 ## Bugs reproduzidos no código original (commit 3b65b0e)
-Os testes de `tests/fase1-dados.test.js` foram escritos antes das correções e rodados contra o código original: 20 de 20 falharam.
+Os testes de `tests/fase1-dados.test.js` foram escritos antes das correções e rodados contra o código original: 20 de 20 falharam. Os de `tests/fase1-seguranca.test.js` rodados contra o código antes do escape: 4 de 7 falharam (os outros 3 testam helpers novos).
 
 | Bug | O que o teste viu no código original |
 |---|---|

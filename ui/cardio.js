@@ -164,13 +164,12 @@ ${ex.target?'PRESCRIÇÃO DO MOTOR DE PROGRESSÃO PARA HOJE: '+ex.target+'. Resp
 ${(typeof progHistoryText==='function')?progHistoryText(ex.name):''}
 O usuário está no meio do treino. Responda curto e prático (2 a 5 frases) sobre ESTE exercício ou o treino de hoje. Se ele disser "esse exercício", é o em foco.`;
   try{
-    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':D.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-opus-4-5',max_tokens:500,system:sys,messages:[{role:'user',content:msg}]})});
-    const data=await res.json();
+    const reply=(await askClaude({system:sys,messages:[{role:'user',content:msg}]})).text;
     const d=document.getElementById('askex-typing'); if(d) d.remove();
-    appendAiMsg(feed,'bot',data.content?.[0]?.text||'Erro.');
+    appendAiMsg(feed,'bot',reply);
   }catch(e){
     const d=document.getElementById('askex-typing'); if(d) d.remove();
-    appendAiMsg(feed,'bot',ispt?'Erro de conexão.':'Connection error.');
+    appendAiMsg(feed,'bot',aiErrorText(e));
   }
 }
 

@@ -4,6 +4,8 @@
 // ══════════════════════════════════
 function renderProfilePage() {
   renderThemePicker();
+  if(typeof renderPrivacyCard==='function') renderPrivacyCard();
+  if(typeof renderAiCostNote==='function') renderAiCostNote();
   renderTrainingToggle();
   // Linha do objetivo atual
   const gl=document.getElementById('profile-goal-line');

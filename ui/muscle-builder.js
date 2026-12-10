@@ -137,11 +137,7 @@ async function runAIWorkout(){
     const _rd = (typeof readinessToday==='function') ? readinessToday() : null;
     const _rdTxt = _rd==='low' ? 'HOJE ele marcou que está FRACO/cansado: reduza volume e carga, treino mais curto, foco em técnica e recuperação.' : _rd==='high' ? 'Hoje ele está bem disposto.' : '';
     const sys=`Você é um personal trainer de elite montando UM treino para HOJE. PERFIL DO USUÁRIO: ${userProfileText()}. ${_rdTxt} ${_hist?('HISTÓRICO RECENTE: '+_hist+'. Não repita à toa o mesmo grupo do último treino; se fizer sentido repetir, tudo bem. Sobre carga: o usuário anda se sentindo FRACO — por padrão sugira REPETIR a última carga conhecida (não aumente), e só proponha subir se claramente fizer sentido.'):''} ${kneeSafe?'IMPORTANTE: poupe o joelho — evite agachamento livre profundo, afundo, búlgaro e qualquer impacto; prefira leg press, cadeira extensora, mesa flexora, hip thrust e máquinas.':''} Respeite as PRIORIDADES/FOCO do perfil acima (ex: postura, grupos que ele quer priorizar). RESTRIÇÃO DE TEMPO: o treino TODO cabe em 1 HORA — faça 5 a 6 exercícios de FORÇA (~45 min) e SEMPRE inclua como ÚLTIMO exercício um cardio de 15 min de baixo impacto (bike/remo/elíptico/esteira), com reps "15 min". Retorne SOMENTE um JSON válido, sem markdown, neste formato exato: {"title":"título curto","focus":"grupos separados por vírgula","exercises":[{"name":"nome do exercício em português","sets":number,"reps":"faixa ex 10-12","rest":"ex 60s","notes":"uma dica curta de execução em português","muscle":"um de: peito,costas,ombro,biceps,triceps,quadriceps,posterior,gluteo,panturrilha,abdomen"}]}. Use nomes de exercícios comuns e reconhecíveis.`;
-    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':D.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-opus-4-5',max_tokens:1400,system:sys,messages:[{role:'user',content:'Pedido: '+txt}]})});
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    const j=await res.json();
-    const raw=j.content[0].text.trim().replace(/^```[a-z]*\n?/,'').replace(/\n?```$/,'');
-    const parsed=JSON.parse(raw);
+    const parsed=await askClaudeJson({system:sys,messages:[{role:'user',content:'Pedido: '+txt}],effort:'medium'});
     const exs=(parsed.exercises||[]).filter(e=>e&&e.name).map(e=>({
       name:String(e.name), sets:parseInt(e.sets)||3, reps:String(e.reps||'10-12'),
       rest:String(e.rest||'60s'), load:'', notes:String(e.notes||''), muscle:e.muscle||''
@@ -157,8 +153,8 @@ async function runAIWorkout(){
   }catch(e){
     console.warn('[ai-workout]',e);
     const kw=_kwToMuscles(txt);
-    if(kw){ generateWorkout(kw); }
-    else if(status) status.textContent='Não consegui montar. Descreva de outro jeito ou use os botões abaixo.';
+    if(kw){ generateWorkout(kw); if(isAiError(e)) toast(aiErrorText(e)); }
+    else if(status) status.textContent=isAiError(e)?aiErrorText(e):'Não consegui montar. Descreva de outro jeito ou use os botões abaixo.';
   }finally{ const b=document.getElementById('bp-ai-btn'); if(b) b.disabled=false; }
 }
 

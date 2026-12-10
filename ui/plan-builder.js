@@ -252,17 +252,13 @@ async function generateWeeklyPlan(goal){
   setStatus('✨ Montando seu plano semanal…');
   try{
     const sys=`Você é um personal trainer de elite. Monte um PLANO SEMANAL para o objetivo "${LBL[goal]||goal}". PERFIL DO USUÁRIO: ${userProfileText()}. Poupe o joelho (sem agachamento profundo/impacto; prefira máquinas, leg press, mesa flexora, hip thrust). Respeite as PRIORIDADES/FOCO do perfil (postura, grupos a priorizar, progressão conservadora). RESTRIÇÃO: cada sessão cabe em 1 HORA — ~45 min de força (5-6 exercícios) + terminar SEMPRE com um cardio de 15 min de baixo impacto (reps "15 min"). Crie de 3 a 4 SESSÕES coerentes com o objetivo e um cronograma de 7 dias. Retorne SOMENTE JSON válido, sem markdown: {"plan_name":"nome curto","sessions":[{"name":"nome da sessão","focus":"grupos","exercises":[{"name":"exercício em português","sets":number,"reps":"faixa ex 10-12","rest":"ex 60s","notes":"dica curta de execução","muscle":"peito|costas|ombro|biceps|triceps|quadriceps|posterior|gluteo|panturrilha|abdomen"}]}],"schedule":{"Mon":0,"Tue":"rest","Wed":1,"Thu":"rest","Fri":2,"Sat":"rest","Sun":"rest"}}. No schedule, cada dia recebe o ÍNDICE da sessão (0,1,2,...) ou "rest".`;
-    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':D.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-opus-4-5',max_tokens:2500,system:sys,messages:[{role:'user',content:'Gere o plano de '+(LBL[goal]||goal)+'.'}]})});
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    const j=await res.json();
-    const raw=j.content[0].text.trim().replace(/^```[a-z]*\n?/,'').replace(/\n?```$/,'');
-    const parsed=JSON.parse(raw);
+    const parsed=await askClaudeJson({system:sys,messages:[{role:'user',content:'Gere o plano de '+(LBL[goal]||goal)+'.'}],effort:'medium'});
     const sessions=(parsed.sessions||[]).filter(s=>s&&s.name).map(s=>({name:String(s.name),focus:String(s.focus||''),exercises:(s.exercises||[]).filter(e=>e&&e.name).map(e=>({name:String(e.name),sets:parseInt(e.sets)||3,reps:String(e.reps||'10-12'),rest:String(e.rest||'60s'),load:'',notes:String(e.notes||'')}))}));
     if(!sessions.length) throw new Error('vazio');
     installWeeklyPlan(sessions, parsed.schedule, parsed.plan_name||LBL[goal]);
   }catch(e){
     console.warn('[weekly-plan]',e);
-    setStatus('Não consegui gerar. Tente de novo ou escolha outro objetivo.');
+    setStatus(isAiError(e)?aiErrorText(e):'Não consegui gerar. Tente de novo ou escolha outro objetivo.');
   }
 }
 
