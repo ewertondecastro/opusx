@@ -10,10 +10,10 @@ function renderNutDay() {
   setEl('nut-prot', day.prot+'g');
   setEl('nut-carb', day.carb+'g');
   setEl('nut-fat', day.fat+'g');
-  // Update diet type badge
-  const dietLabels = {balanced:'Balanceada',keto:'Keto',paleo:'Paleo',lowcarb:'Low Carb','6meals':'6 Refeições',veg:'Vegetariana'};
   const badge = document.getElementById('nut-diet-badge');
-  if(badge) badge.textContent = dietLabels[D.dietType||'balanced'] || 'Balanceada';
+  if(badge) badge.textContent = dietLabel();
+  renderNutTargetNote(day);
+  renderCarnivoreCard();
 
   const container = document.getElementById('nut-meals-container');
   if(!container) return;
@@ -281,15 +281,88 @@ function changeNutDay(dir) {
   save(); renderNutDay();
 }
 
-function switchDietType(type) {
+// A meta é a mesma da Home (estTargets). O cardápio é uma sugestão: aqui fica claro quanto ele soma e quanto falta ou sobra.
+function renderNutTargetNote(day){
+  const el=document.getElementById('nut-target-note'); if(!el) return;
+  const t=estTargets();
+  const dk=day.kcal-t.cal, dp=day.prot-t.protein;
+  const near=Math.abs(dk)<=t.cal*0.05;
+  let tip='';
+  if(!near && dk<0) tip=` Faltam cerca de ${Math.abs(dk)} kcal para a meta: aumente as porções ou registre um lanche.`;
+  else if(!near && dk>0) tip=` Passa cerca de ${dk} kcal da meta: reduza as porções de gordura e carboidrato.`;
+  if(dp<-10) tip+=` Proteína do cardápio fica ${Math.abs(dp)} g abaixo da meta.`;
+  el.innerHTML=`<strong style="color:var(--text)">Sua meta de hoje: ${esc(t.cal)} kcal e ${esc(t.protein)} g de proteína.</strong> Este cardápio soma ${esc(day.kcal)} kcal e ${esc(day.prot)} g.${esc(tip)}`
+    + ((t.calClamped||t.protClamped)?`<div style="margin-top:6px;color:var(--gold)">Sua meta foi ajustada para o mínimo seguro (${esc(t.calFloor)} kcal, ${esc(t.protFloor)} g). ${esc(PRO_GUIDANCE)}</div>`:'');
+}
+
+// ── Carnívora: fase, prazo, guia de adaptação e aviso ──
+function carnivoreState(){ if(!isPlainObject(D.carnivore)) D.carnivore={phase:'corte',weeks:CARNIVORE_MAX_WEEKS_ALONE,startISO:null}; return D.carnivore; }
+function renderCarnivoreCard(){
+  const el=document.getElementById('carnivore-card'); if(!el) return;
+  if(D.dietType!=='carnivore'){ el.innerHTML=''; return; }
+  const st=carnivoreStatus(carnivoreState(), TODAY);
+  const water=carnivoreWaterMl(currentWeightLbs());
+  const phaseBtn=(k)=>`<button type="button" onclick="setCarnivorePhase(${jsArg(k)})" aria-pressed="${st.phase===k?'true':'false'}" style="flex:1;min-height:44px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid ${st.phase===k?'var(--gold)':'var(--bdr)'};background:${st.phase===k?'var(--gold-bg)':'var(--s2)'};color:${st.phase===k?'var(--gold)':'var(--mid)'}">${esc(CARNIVORE_PHASES[k].label)}</button>`;
+  const prazo = st.started
+    ? (st.done ? `Prazo planejado de ${st.weeks} semanas concluído. Hora de decidir o próximo passo com calma.` : `Dia ${st.day} de ${st.plannedDays} (${st.weeks} semanas planejadas).`)
+    : `Duração planejada: ${st.weeks} semanas. A contagem começa quando você marcar o início.`;
+  el.innerHTML=`
+  <div style="background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);padding:16px">
+    <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:10px">Dieta Carnívora</div>
+    <div style="display:flex;gap:8px;margin-bottom:8px">${phaseBtn('corte')}${phaseBtn('manutencao')}</div>
+    <div style="font-size:13px;color:var(--mid);line-height:1.5;margin-bottom:10px">${esc(CARNIVORE_PHASES[st.phase].desc)} As porções abaixo são calculadas pelo seu peso e pela sua meta.</div>
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--bdr)">
+      <div style="flex:1;font-size:14px;color:var(--text);line-height:1.4">${esc(prazo)}</div>
+      <button type="button" onclick="editCarnivoreDuration()" style="min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--bdr);background:var(--s2);color:var(--gold);font-size:13px;font-weight:700;cursor:pointer">${esc(st.started?'Ajustar':'Definir prazo')}</button>
+    </div>
+    ${st.needsFollowUp?`<div role="alert" style="background:var(--gold-bg);border:1px solid rgba(201,169,110,.4);border-radius:8px;padding:12px;font-size:14px;color:var(--text);line-height:1.5;margin-bottom:10px"><strong>Mais de ${esc(CARNIVORE_MAX_WEEKS_ALONE)} semanas pede acompanhamento.</strong> Para manter a dieta por esse tempo, faça acompanhamento médico ou nutricional e exames periódicos: colesterol e frações, glicemia, função dos rins e do fígado, ácido úrico e eletrólitos.</div>`:''}
+    <details style="border-top:1px solid var(--bdr);padding-top:10px">
+      <summary style="min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700;color:var(--gold);cursor:pointer">Guia de adaptação</summary>
+      <div style="font-size:14px;color:var(--mid);line-height:1.6">
+        <p style="margin:6px 0"><strong style="color:var(--text)">O que entra:</strong> carnes bovinas, aves, peixes, ovos, caldo de ossos, manteiga e sal. Sem vegetais, frutas, grãos ou açúcar.</p>
+        <p style="margin:6px 0"><strong style="color:var(--text)">Água:</strong> moderada, de 30 a 40 ml por kg${water?` (para você, cerca de ${esc((water.min/1000).toFixed(1).replace('.',','))} a ${esc((water.max/1000).toFixed(1).replace('.',','))} litros por dia)`:''}. Beber muito mais que isso dilui o sódio.</p>
+        <p style="margin:6px 0"><strong style="color:var(--text)">Sal e eletrólitos:</strong> nas primeiras semanas o corpo elimina mais sódio. Salgue a comida a gosto e use o caldo de ossos salgado todo dia.</p>
+        <p style="margin:6px 0"><strong style="color:var(--text)">Primeiros dias:</strong> é comum sentir menos energia e ter mudança no intestino. Costuma passar em uma a duas semanas.</p>
+        <p style="margin:6px 0"><strong style="color:var(--text)">Pare e procure um profissional se tiver:</strong> tontura que não passa, fadiga excessiva, palpitação, cãibras fortes, dor no peito, desmaio ou mal-estar que piora.</p>
+      </div>
+    </details>
+    <div style="font-size:13px;color:var(--dim);line-height:1.5;margin-top:10px">Dieta restritiva. O app ajuda a organizar as porções, não substitui médico nem nutricionista. Não é indicada na gestação, na amamentação, nem para quem tem doença renal, cardíaca ou gota sem liberação profissional.</div>
+  </div>`;
+}
+function setCarnivorePhase(k){
+  if(!CARNIVORE_PHASES[k]) return;
+  carnivoreState().phase=k; delete D.calGoal; delete D.proteinGoal; save(); renderNutDay();
+  if(typeof renderNutTarget==='function') renderNutTarget();
+  if(typeof renderGoalCard==='function') renderGoalCard();
+}
+async function editCarnivoreDuration(){
+  const c=carnivoreState();
+  const w=await uiChoose({ title:'Duração planejada da fase', text:'Escolha por quanto tempo pretende seguir. Acima de 4 semanas o app pede acompanhamento médico ou nutricional e exames.',
+    options:[{label:'2 semanas',value:2},{label:'4 semanas',value:4},{label:'8 semanas, com acompanhamento',value:8},{label:'12 semanas, com acompanhamento',value:12}] });
+  if(!w) return;
+  c.weeks=w;
+  if(!c.startISO) c.startISO=TODAY;
+  save(); renderCarnivoreCard(); toast('Prazo da fase salvo');
+}
+
+async function switchDietType(type) {
+  if(type==='carnivore' && D.dietType!=='carnivore'){
+    const lim=((D.userProfile||{}).limitations)||[];
+    const risk=lim.includes('heart')||lim.includes('pregnancy');
+    const ok=await uiConfirm((risk?'Você marcou condição cardíaca ou gestação no seu perfil. Esta dieta só deve ser feita com liberação do seu médico. ':'')
+        +'É uma dieta restritiva: só alimentos de origem animal, sem vegetais nem carboidratos. Use como fase com prazo. As metas de caloria e proteína passam a ser calculadas pelo seu peso, pela sua meta e pela fase. Para manter por mais de 4 semanas, faça acompanhamento médico ou nutricional e exames.', { title:'Dieta Carnívora', ok:'Entendi, ativar', cancel:'Agora não' });
+    if(!ok) return;
+    const c=carnivoreState(); c.startISO=TODAY; if(!c.weeks) c.weeks=CARNIVORE_MAX_WEEKS_ALONE;
+    delete D.calGoal; delete D.proteinGoal;      // na Carnívora as metas vêm do peso, da meta e da fase
+  }
   D.dietType = type;
   D.nutDay = 0; // reset to day 1 when switching plan
   if(D.mealChecked) delete D.mealChecked[TODAY]; // as marcações de hoje eram do plano anterior (o que já foi comido continua contado)
   save();
   closeSheet('diet-switch-ov');
   renderNutDay();
-  const dietLabels = {balanced:'Balanceada',keto:'Keto',paleo:'Paleo',lowcarb:'Low Carb','6meals':'6 Refeições',veg:'Vegetariana'};
-  toast('Plano ' + (dietLabels[type]||type) + ' ativado ✓');
+  if(typeof renderNutTarget==='function') renderNutTarget();
+  toast('Plano ' + dietLabel(type) + ' ativado');
 }
 
 // ── Diet start date tracking ──────────────────────────────────
@@ -386,7 +459,7 @@ function toggleMealCheck(key, el) {
     const m = key.match(/^day(\d+)_meal(\d+)$/);
     if(m){
       const plan=getNutPlan(); const pd=plan[+m[1]]||plan[0]; const meal=((pd&&pd.meals)||[])[+m[2]];
-      if(meal){ kc=meal.kcal||0; pr=(meal.prot!=null)?meal.prot:Math.round((pd.prot||0)*(kc/Math.max(1,pd.kcal||0))); }
+      if(meal){ kc=meal.kcal||0; pr=meal.prot||0; }
     }
     day[key]={kcal:kc, prot:pr, ts:Date.now()};
   } else {

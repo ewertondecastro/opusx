@@ -1,10 +1,9 @@
 'use strict';
 // ══════════════════════════════════════════════════════════════
-// OPUS X: 6-DAY CUT — missão de 6 dias (27/09/2026 → 02/10/2026)
-// Déficit agressivo porém defensável. Sem desidratação, sem
-// diurético, sem jejum prolongado, sem dia de 0 caloria.
+// OPUS X: 6-DAY CUT — missão de 6 dias a partir da data que a pessoa escolher.
+// Déficit agressivo porém defensável. Sem desidratação, sem diurético,
+// sem jejum, sem dia de 0 caloria. 5 dias de força e 1 de recuperação no meio.
 // ══════════════════════════════════════════════════════════════
-const CUT_START_ISO = '2026-09-27';
 const CUT_TOTAL_DAYS = 6;
 const CUT_KCAL_PER_LB_FAT = 3500;
 
@@ -12,7 +11,7 @@ const CUT_KCAL_PER_LB_FAT = 3500;
 function cutISO(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function cutParseISO(iso){ const p=String(iso).split('-').map(Number); return new Date(p[0], p[1]-1, p[2]); }
 function cutDateList(startISO){
-  const out=[]; const s=cutParseISO(startISO||CUT_START_ISO);
+  const out=[]; const s=cutParseISO(startISO||todayISO());
   for(let i=0;i<CUT_TOTAL_DAYS;i++){ const d=new Date(s); d.setDate(s.getDate()+i); out.push(cutISO(d)); }
   return out;
 }
@@ -53,9 +52,10 @@ function cutProfile(){
   if(!wLbs){ wLbs = 0; unknown.push('peso'); }
   const heightIn = D.heightIn || 0; if(!heightIn) unknown.push('altura');
   const age = D.age || 0; if(!age) unknown.push('idade');
-  let sex = ((D.userProfile||{}).sex || D.gender || '').toLowerCase();
-  if(!sex){ unknown.push('sexo'); sex='m'; }
-  const female = /f|fem|mulher|woman/.test(sex);
+  // mesmo critério das metas do app (core/nutrition.js): nada de regex solta que casa "f" em qualquer palavra
+  const sex = normSex((D.userProfile||{}).sex || D.gender);
+  if(sex!=='m' && sex!=='f') unknown.push('sexo');
+  const female = sex==='f';
   let bf = D.bodyFat || cutLastOf(D.bfLog,'val') || 0; if(!bf) unknown.push('% de gordura');
   const kg = wLbs*0.453592, cm = heightIn*2.54;
   const leanKg = bf ? kg*(1-bf/100) : 0;
@@ -90,7 +90,7 @@ function cutComputePlan(opts){
   const stepsBase = opts.stepsBaseline!=null ? opts.stepsBaseline : (cutState()&&cutState().stepsBaseline) || 0;
   const st = cutStepTarget(stepsBase);
   const steps = opts.steps || st.target;
-  const af = cutActivity(steps, 6);
+  const af = cutActivity(steps, 5);
   const tdee = Math.round(bmr.val*af);
   // déficit agressivo (27%) com piso de segurança
   const wanted = 0.27;
@@ -120,21 +120,18 @@ function cutComputePlan(opts){
     kcal, deficit, defPct, capped, floor,
     prot, carb, fat, refKg: Math.round(refKg*10)/10,
     steps, stepsNote: st.note, stepsBaseline: stepsBase,
-    waterOz, sleepMin: 7.5, sleepMax: 9,
+    waterOz, sleepMin: sleepGoalH(), sleepMax: 9,
     totalDeficit, fatLb: Math.round(fatLb*100)/100, fatKg: Math.round(fatLb*0.4536*100)/100,
     unknown: p.unknown, wLbs: p.wLbs, kg: p.kg, bf: p.bf, leanKg: p.leanKg
   };
 }
 
-// ── janela alimentar ──
+// ── horário das refeições (sem jejum: três refeições espalhadas em ~12 h) ──
 function cutWindow(c){
   c = c || cutState() || {};
-  const fastH = c.fastH || 16;
-  const eatH = 24 - fastH;
-  const start = c.windowStart || '12:00';
-  const [h,m] = start.split(':').map(Number);
-  const endH = (h + eatH) % 24;
-  return { fastH, eatH, start, end: String(endH).padStart(2,'0')+':'+String(m||0).padStart(2,'0') };
+  const start = /^\d{1,2}:\d{2}$/.test(c.windowStart||'') ? c.windowStart : '08:00';
+  const eatH = 12;
+  return { eatH, start, end: cutTimeAdd(start, eatH) };
 }
 function cutTimeAdd(hhmm, hours){
   const [h,m]=String(hhmm).split(':').map(Number);
@@ -213,11 +210,11 @@ function cutBuildMeal(spec, tP, tC, tF){
 function cutBuildMeals(plan, c){
   const w = cutWindow(c);
   const mid = cutTimeAdd(w.start, w.eatH/2);
-  const last = cutTimeAdd(w.end, -0.5);
+  const last = cutTimeAdd(w.start, w.eatH-1);
   const specs = [
-    { name:'Quebra do jejum', time:w.start, tag:'Proteína + fruta. Nada de açúcar.', prot:'iogurte', carb:'aveia', fat:null, fixed:[['morango',150],['whey',30]], share:[0.30,0.25,0.15] },
+    { name:'Primeira refeição', time:w.start, tag:'Proteína + fruta. Nada de açúcar.', prot:'iogurte', carb:'aveia', fat:null, fixed:[['morango',150],['whey',30]], share:[0.30,0.25,0.15] },
     { name:'Refeição principal', time:mid, tag:'A maior parte do carboidrato fica aqui, perto do treino.', prot:'frango', carb:'arroz', fat:'azeite', fixed:[['legumes',200]], share:[0.35,0.50,0.35] },
-    { name:'Última refeição', time:last, tag:'Fecha a janela. Proteína alta, saciedade alta.', prot:'tilapia', carb:'batata', fat:'abacate', fixed:[['salada',150]], share:[0.35,0.25,0.50] }
+    { name:'Última refeição', time:last, tag:'Proteína alta, saciedade alta. Termine de 2 a 3 horas antes de dormir.', prot:'tilapia', carb:'batata', fat:'abacate', fixed:[['salada',150]], share:[0.35,0.25,0.50] }
   ];
   const meals = specs.map(s => cutBuildMeal(s, plan.prot*s.share[0], plan.carb*s.share[1], plan.fat*s.share[2]));
   // passo de correção: a última refeição fecha o dia em cima do alvo
@@ -231,15 +228,21 @@ function cutBuildMeals(plan, c){
 }
 
 // ── treino da semana (6 dias) ──
-const CUT_SPLIT_VER = 3;
+const CUT_SPLIT_VER = 4;
 const CUT_SPLIT = [
-  { key:'pushA', name:'DIA 1 · Empurrar A', focus:'Peito · Ombro · Tríceps', muscles:['peito','ombro','triceps'], n:6, cardio:20 },
-  { key:'pullA', name:'DIA 2 · Puxar A',    focus:'Costas · Deltóide posterior · Bíceps', muscles:['costas','biceps'], fixed:['Facepull na Polia'], n:6, cardio:20 },
-  { key:'legA',  name:'DIA 3 · Pernas A',   focus:'Quadríceps · Posterior · Glúteo · Panturrilha', muscles:['quadriceps','posterior','gluteo','panturrilha'], n:6, cardio:25 },
-  { key:'pushB', name:'DIA 4 · Empurrar B', focus:'Peito · Ombro · Tríceps', muscles:['peito','ombro','triceps'], n:6, cardio:20 },
-  { key:'pullB', name:'DIA 5 · Puxar B',    focus:'Costas · Trapézio · Bíceps', muscles:['costas','biceps'], fixed:['Crucifixo Invertido','Remada Alta'], n:6, cardio:20 },
-  { key:'legB',  name:'DIA 6 · Pernas B + core', focus:'Posterior · Glúteo · Quadríceps · Abdômen', muscles:['posterior','gluteo','quadriceps','abdomen','panturrilha'], n:6, cardio:30 }
+  { key:'push',  name:'DIA 1 · Empurrar',   focus:'Peito · Ombro · Tríceps', muscles:['peito','ombro','triceps'], n:6, cardio:20 },
+  { key:'pull',  name:'DIA 2 · Puxar',      focus:'Costas · Deltóide posterior · Bíceps', muscles:['costas','biceps'], fixed:['Facepull na Polia'], n:6, cardio:20 },
+  { key:'legA',  name:'DIA 3 · Pernas',     focus:'Quadríceps · Posterior · Glúteo · Panturrilha', muscles:['quadriceps','posterior','gluteo','panturrilha'], n:6, cardio:20 },
+  { key:'rest',  name:'DIA 4 · Recuperação', focus:'Sem musculação · caminhada leve e mobilidade', rest:true, muscles:[], n:0, cardio:30 },
+  { key:'upper', name:'DIA 5 · Superiores', focus:'Peito · Costas · Ombro · Braços', muscles:['peito','costas','ombro','biceps','triceps'], fixed:['Crucifixo Invertido'], n:6, cardio:20 },
+  { key:'legB',  name:'DIA 6 · Pernas + core', focus:'Posterior · Glúteo · Quadríceps · Abdômen', muscles:['posterior','gluteo','quadriceps','abdomen','panturrilha'], n:6, cardio:25 }
 ];
+function cutIsRestDay(iso){
+  const c=cutState(); if(!c) return false;
+  const i=(c.dates||[]).indexOf(iso);
+  const s=(c.sessions||[])[i];
+  return !!(s && s.rest);
+}
 // exercícios que ele já treinou entram na frente (carga conhecida = progressão real)
 function cutKnownScore(name){
   try{
@@ -270,6 +273,10 @@ function cutBuildSessions(){
     return { name, sets:d.sets, reps:d.reps, rest:d.rest, load:'', notes:detail||'', muscle:m };
   };
   return CUT_SPLIT.map(sp=>{
+    if(sp.rest) return { name:sp.name, focus:sp.focus, cutKey:sp.key, cardio:sp.cardio, rest:true, exercises:[
+      { name:'🏁 Cardio Zona 2 ('+sp.cardio+' min)', sets:1, reps:sp.cardio+' min', rest:'—', load:'Caminhada leve, bike ou elíptico', muscle:'',
+        notes:'Dia de recuperação: sem musculação. Ritmo de conversa, sem forçar.' },
+      { name:'🧘 Mobilidade (8 min)', sets:1, reps:'8 min', rest:'—', load:'Quadril, coluna torácica e ombros', muscle:'', notes:'Movimentos lentos e sem dor.' } ] };
     const picks=[];
     // fixos da sessão (posterior de ombro e trapézio nos dias de puxar)
     (sp.fixed||[]).forEach(nm=>{
@@ -299,7 +306,7 @@ function cutBuildSessions(){
 function cutTrainingOfDay(i){
   const c=cutState();
   if(c && c.sessions && c.sessions[i]) return c.sessions[i];
-  return CUT_SPLIT[i] ? {name:CUT_SPLIT[i].name, focus:CUT_SPLIT[i].focus, cardio:CUT_SPLIT[i].cardio} : null;
+  return CUT_SPLIT[i] ? {name:CUT_SPLIT[i].name, focus:CUT_SPLIT[i].focus, cardio:CUT_SPLIT[i].cardio, rest:!!CUT_SPLIT[i].rest} : null;
 }
 
 // ── iniciar / encerrar ──
@@ -315,9 +322,9 @@ function cutStart(){
   const trainEl = document.getElementById('cut-train-time');
   const trainTime = (trainEl && trainEl.value) || ((D.userProfile||{}).trainTime) || '17:00';
   const winEl = document.getElementById('cut-window-start');
-  const windowStart = (winEl && winEl.value) || '12:00';
-  const fastEl = document.querySelector('input[name="cut-fast"]:checked');
-  const fastH = fastEl ? parseInt(fastEl.value) : 16;
+  const windowStart = (winEl && winEl.value) || '08:00';
+  const startEl = document.getElementById('cut-start-date');
+  const startISO = (startEl && isISODate(startEl.value) && startEl.value >= TODAY) ? startEl.value : TODAY;
 
   // peso entra no histórico normal do app também
   if(!D.weightLog) D.weightLog=[];
@@ -330,12 +337,12 @@ function cutStart(){
     D.waistLog.push({date:TODAY, val:waist, unit:(typeof waistUnit==='function')?waistUnit():'in', ts:Date.now()});
   }
 
-  const dates = cutDateList(CUT_START_ISO);
+  const dates = cutDateList(startISO);
   const plan = cutComputePlan({stepsBaseline: stepsBase});
   const sessions = cutBuildSessions();
   D.cut = {
-    startISO: CUT_START_ISO, dates, startedAt: Date.now(),
-    fastH, windowStart, trainTime, stepsBaseline: stepsBase,
+    startISO, dates, startedAt: Date.now(),
+    windowStart, trainTime, stepsBaseline: stepsBase,
     baseline: { weightLbs: lbs, waist: waist||null, bf: D.bodyFat||null, date: cutTodayISO() },
     plan, sessions, log: {}, symptoms: {}, stopped:false, planInstalled:false
   };
@@ -352,8 +359,8 @@ function cutInstallTraining(){
     const base=Date.now();
     const installed=(c.sessions||[]).map((s,i)=>({...s, preset:'cut', id:base+i}));
     const sch={}; DAY_ORDER.forEach(d=>sch[d]='rest');
-    const map={Sun:0, Mon:1, Tue:2, Wed:3, Thu:4, Fri:5};
-    Object.keys(map).forEach(d=>{ const s=installed[map[d]]; if(s) sch[d]=s.id; });
+    const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    (c.dates||[]).forEach((iso,i)=>{ const s=installed[i]; if(s) sch[WD[cutParseISO(iso).getDay()]]=s.id; });   // cada sessão cai no dia da semana da sua data
     D.customPlan = { active:true, sessions: installed, schedule: sch };   // durante o cut só os 6 treinos do cut aparecem
     D.cuOpen = {};
     c.sessionIds = installed.map(s=>s.id);
@@ -382,16 +389,24 @@ function cutRebuildTraining(){
   if(typeof renderCutPage==='function') renderCutPage();
   toast('Treinos do cut refeitos ✓');
 }
-function cutStop(){
+// Cut encerrado ou com os 6 dias vencidos: devolve o plano de treino anterior sozinho,
+// sem depender de a pessoa abrir a tela do cut. Chamado no boot e na virada do dia.
+function cutAutoFinish(){
+  const c=cutState(); if(!c || !c.planInstalled) return false;
+  if(!(c.stopped || cutDayIndex(c) >= CUT_TOTAL_DAYS)) return false;
+  cutRestoreTraining();
+  return !c.planInstalled;
+}
+async function cutStop(){
   const c=cutState(); if(!c) return;
-  if(!confirm('Encerrar o 6-DAY CUT? O relatório do que você já fez continua salvo e seu plano de treino anterior volta.')) return;
+  if(!(await uiConfirm('O relatório do que você já fez continua salvo e seu plano de treino anterior volta.', { title:'Encerrar o 6-DAY CUT?', ok:'Encerrar', cancel:'Continuar' }))) return;
   c.stopped = true; c.stoppedAt = Date.now();
   cutRestoreTraining();
   save(); renderCutPage(); if(typeof initHome==='function') initHome();
   toast('Cut encerrado. Nada do que você registrou foi perdido.');
 }
-function cutReset(){
-  if(!confirm('Apagar tudo do 6-DAY CUT (registros e relatório)?')) return;
+async function cutReset(){
+  if(!(await uiConfirm('Os registros e o relatório do cut serão apagados.', { title:'Apagar tudo do 6-DAY CUT?', ok:'Apagar', danger:true }))) return;
   cutRestoreTraining();
   delete D.cut; save(); renderCutPage(); if(typeof initHome==='function') initHome();
 }
@@ -561,7 +576,7 @@ function cutScore(iso){
   else parts.push({l:'Proteína', s:null});
   // treino (15)
   max+=15;
-  { const s=l.lift?1:0; pts+=15*s; parts.push({l:'Treino', s:Math.round(s*100)}); }
+  { const s=(l.lift||cutIsRestDay(iso))?1:0; pts+=15*s; parts.push({l:cutIsRestDay(iso)?'Recuperação':'Treino', s:Math.round(s*100)}); }
   // passos (15)
   max+=15;
   if(has(l.steps)){ const s=Math.min(1, l.steps/Math.max(1,p.steps)); pts+=15*s; parts.push({l:'Passos', s:Math.round(s*100)}); }
@@ -574,7 +589,7 @@ function cutScore(iso){
   max+=10;
   if(has(l.sleepH)){
     const h=l.sleepH;
-    const s = h>=7.5?1 : h>=6.5?0.7 : h>=6?0.4 : 0.2;
+    const g=sleepGoalH(); const s = h>=g?1 : h>=g-1?0.7 : h>=g-1.5?0.4 : 0.2;
     pts+=10*s; parts.push({l:'Sono', s:Math.round(s*100)});
   } else parts.push({l:'Sono', s:null});
   return { score: Math.round(pts), parts };
@@ -714,7 +729,7 @@ function renderCutPage(){
     + cutNonNegHTML(i)
     + cutTrainHTML(i)
     + cutCheckinHTML(i)
-    + cutBlock('meals','🍽️','Cardápio do dia','3 refeições · '+p.kcal+' kcal · janela '+w.start+' → '+w.end, ()=>cutMealsHTML(iso))
+    + cutBlock('meals','🍽️','Cardápio do dia','3 refeições · '+p.kcal+' kcal · 1ª às '+w.start, ()=>cutMealsHTML(iso))
     + cutBlock('proj','📈','Projeção', pr?('balança '+(pr.scaleChange>0?'+':'')+cv(pr.scaleChange).toFixed(1)+' '+wu+' · gordura est. -'+cv(pr.fatLb).toFixed(2)+' '+wu):'', ()=>cutProjectionHTML())
     + cutBlock('sym','🚨','Sintomas', nSym?(nSym+' marcado(s) hoje'):'nada marcado hoje', ()=>cutSymptomsHTML(iso))
     + cutBlock('numbers','🔢','Os números', 'BMR '+p.bmr+' · TDEE '+p.tdee+' · déficit '+p.deficit+' kcal/dia', ()=>cutPlanHTML(p))
@@ -744,13 +759,13 @@ function cutSetupHTML(){
   return `
   ${cutCard(`
     <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--gold);letter-spacing:1px;line-height:1">MISSÃO DE 6 DIAS</div>
-    <div style="font-size:13px;color:var(--mid);line-height:1.6;margin-top:6px">Domingo 27/09 → Sexta 02/10. Déficit agressivo, proteína alta, força todo dia, passos altos e sono protegido. Sem diurético, sem desidratar, sem jejum de dias, sem dia de fome.</div>
+    <div style="font-size:13px;color:var(--mid);line-height:1.6;margin-top:6px">Seis dias seguidos a partir da data que você escolher. Déficit agressivo, proteína alta, força em 5 dias com 1 dia de recuperação no meio, passos altos e sono protegido. Sem diurético, sem desidratar, sem jejum, sem dia de fome.</div>
   `, 'rgba(201,169,110,.35)')}
   ${unk}
   ${cutPlanHTML(plan)}
   ${cutCard(`
     ${cutSectionTitle('📋','Antes de apertar START','Pesagem de hoje e três respostas. Depois é só executar.')}
-    <div style="font-size:11px;color:var(--dim);margin-bottom:6px">Peso de hoje (em jejum, depois do banheiro)</div>
+    <div style="font-size:11px;color:var(--dim);margin-bottom:6px">Peso de hoje (ao acordar, depois do banheiro)</div>
     <div style="display:flex;gap:8px;margin-bottom:12px">
       <input id="cut-w0" type="number" inputmode="decimal" step=".1" placeholder="peso em ${esc(wu)}" style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-family:'Bebas Neue',sans-serif;font-size:24px;font-style:italic;padding:10px 12px;outline:none">
       <input id="cut-waist0" type="number" inputmode="decimal" step=".1" placeholder="cintura (opcional)" style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-size:14px;padding:10px 12px;outline:none">
@@ -767,19 +782,16 @@ function cutSetupHTML(){
     </div>
     <div style="display:flex;gap:8px;margin-bottom:14px">
       <div style="flex:1">
-        <div style="font-size:11px;color:var(--dim);margin-bottom:5px">Primeira refeição</div>
-        <input id="cut-window-start" type="time" value="12:00" style="width:100%;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-size:15px;padding:9px 12px;outline:none">
+        <div style="font-size:11px;color:var(--dim);margin-bottom:5px">Dia 1 do cut</div>
+        <input id="cut-start-date" type="date" value="${esc(TODAY)}" min="${esc(TODAY)}" style="width:100%;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-size:15px;padding:9px 12px;outline:none">
       </div>
       <div style="flex:1">
-        <div style="font-size:11px;color:var(--dim);margin-bottom:5px">Janela</div>
-        <div style="display:flex;gap:6px">
-          <label style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;padding:10px 4px;font-size:13px;color:var(--text);cursor:pointer"><input type="radio" name="cut-fast" value="16" checked> 16:8</label>
-          <label style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;padding:10px 4px;font-size:13px;color:var(--text);cursor:pointer"><input type="radio" name="cut-fast" value="18"> 18:6</label>
-        </div>
+        <div style="font-size:11px;color:var(--dim);margin-bottom:5px">Primeira refeição</div>
+        <input id="cut-window-start" type="time" value="08:00" style="width:100%;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-size:15px;padding:9px 12px;outline:none">
       </div>
     </div>
     <button onclick="cutStart()" class="btn btn-gold btn-full" style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px">START 6-DAY CUT</button>
-    <div style="font-size:11px;color:var(--dim);margin-top:10px;line-height:1.5">Ao começar, o app instala os 6 treinos no Meu Plano (seu plano atual fica guardado e volta no fim) e passa a mostrar só o que é para fazer hoje.</div>
+    <div style="font-size:11px;color:var(--dim);margin-top:10px;line-height:1.5">Ao começar, o app instala os 5 treinos e o dia de recuperação no Meu Plano (seu plano atual fica guardado e volta sozinho no fim) e passa a mostrar só o que é para fazer hoje.</div>
   `)}
   ${cutSafetyTextHTML()}`;
 }
@@ -861,11 +873,11 @@ function cutTodayHTML(i){
     ${row('Protein', p.prot+' g')}
     ${row('Carbs / Fat', p.carb+' g / '+p.fat+' g')}
     ${row('Steps', p.steps.toLocaleString('pt-BR'))}
-    ${row('Lift', tr?tr.name.replace(/^DIA \d+ · /,''):'—')}
+    ${row(tr&&tr.rest?'Recovery':'Lift', tr?tr.name.replace(/^DIA \d+ · /,''):'—')}
     ${row('Cardio', (tr&&tr.cardio?tr.cardio:20)+' min Zona 2')}
     ${row('Water', p.waterOz+' oz')}
-    ${row('Eating window', w.start+' → '+w.end+' ('+w.fastH+':'+w.eatH+')')}
-    ${row('Sleep goal', p.sleepMin+'–'+p.sleepMax+' h')}
+    ${row('Meals', '3 refeições · 1ª às '+w.start)}
+    ${row('Sleep goal', sleepGoalH()+'–'+p.sleepMax+' h')}
     ${comp?`<div style="background:var(--red-bg);border:1px solid rgba(224,82,82,.3);border-radius:10px;padding:11px 13px;margin-top:12px;font-size:12px;color:var(--text);line-height:1.5">🚫 ${esc(comp)}</div>`:''}
   `, 'rgba(201,169,110,.25)');
 }
@@ -875,10 +887,10 @@ function cutNonNegHTML(i){
   const items=[
     ['Proteína', l.prot!=null?l.prot+'/'+p.prot+' g':'—', l.prot!=null&&l.prot>=p.prot*0.95],
     ['Calorias', l.kcal!=null?l.kcal+'/'+p.kcal+' kcal':'—', l.kcal!=null&&Math.abs(l.kcal-p.kcal)<=150],
-    ['Treino', l.lift?'feito':(l.liftProgress||'—'), !!l.lift],
+    [cutIsRestDay(iso)?'Recuperação':'Treino', l.lift?'feito':(cutIsRestDay(iso)?'dia leve':(l.liftProgress||'—')), !!l.lift||cutIsRestDay(iso)],
     ['Passos', l.steps!=null?l.steps.toLocaleString('pt-BR')+'/'+p.steps.toLocaleString('pt-BR'):'—', l.steps!=null&&l.steps>=p.steps],
     ['Água', l.waterOz!=null?l.waterOz+'/'+p.waterOz+' oz':'—', l.waterOz!=null&&l.waterOz>=p.waterOz],
-    ['Sono', l.sleepH!=null?l.sleepH+' h':'—', l.sleepH!=null&&l.sleepH>=7.5]
+    ['Sono', l.sleepH!=null?l.sleepH+' h':'—', l.sleepH!=null&&l.sleepH>=sleepGoalH()]
   ];
   return cutCard(`
     ${cutSectionTitle('🔒','Non-negotiables','')}
@@ -911,7 +923,7 @@ function cutCheckinHTML(i){
       <button onclick="cutLogWaist(${jsArg(iso)})" style="background:var(--s3);color:var(--gold);border:1px solid var(--bdr2);border-radius:8px;font-size:11px;font-weight:800;letter-spacing:1px;padding:0 14px;cursor:pointer">CINTURA</button>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-      ${cutInput(iso,'sleepH','Sono','7.5','h')}
+      ${cutInput(iso,'sleepH','Sono',String(sleepGoalH()),'h')}
       ${cutInput(iso,'rhr','FC repouso','—','bpm')}
     </div>
     <div style="font-size:12px;color:var(--mid);font-weight:700;margin-bottom:5px">Qualidade do sono</div>
@@ -1008,24 +1020,23 @@ function cutTrainHTML(i){
   const c=cutState(); const tr=cutTrainingOfDay(i);
   const sid=(c.sessionIds||[])[i];
   const sess=sid!=null?(D.customPlan.sessions||[]).find(s=>s.id===sid):null;
-  const w=cutWindow(c);
   const trainTime=c.trainTime||'17:00';
-  const inWindow = trainTime>=w.start && trainTime<=w.end;
-  const pre = inWindow
-    ? 'Pré-treino: faça a refeição principal 60–90 min antes. É onde está a maior parte do carboidrato.'
-    : 'Você treina fora da janela, então treina em jejum: água + eletrólitos antes, nada de caloria. Pós-treino: quebre o jejum em até 60 min com a refeição principal.';
-  const post = inWindow
-    ? 'Pós-treino: próxima refeição em até 2 h, com proteína alta.'
-    : 'Se sentir tontura treinando em jejum, corte a sessão e coma. Isso não é falha, é segurança.';
+  const rest=!!(tr&&tr.rest);
+  const pre = rest
+    ? 'Hoje não tem musculação. Caminhada leve ou bike em ritmo de conversa e alguns minutos de mobilidade.'
+    : 'Antes do treino: coma de 1 a 3 horas antes, com proteína e carboidrato. Não treine de estômago vazio neste cut.';
+  const post = rest
+    ? 'O dia leve faz parte do plano: é ele que deixa os dois últimos treinos renderem.'
+    : 'Depois do treino: refeição com proteína alta em até 2 h. Se sentir tontura, pare a sessão e coma. Isso é segurança, não falha.';
   return cutCard(`
     ${cutSectionTitle('🏋️','Treino de hoje', tr?tr.focus:'')}
     <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);letter-spacing:.5px;line-height:1.1;margin-bottom:6px">${esc(tr?tr.name:'—')}</div>
     ${sess?`<div style="font-size:12px;color:var(--mid);margin-bottom:10px">${esc((sess.exercises||[]).length)} exercícios · cargas e progressão continuam vindo do motor normal do app.</div>`:''}
     <div style="background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:11px 13px;font-size:12px;color:var(--mid);line-height:1.5;margin-bottom:10px">
-      ⏰ Treino às ${esc(trainTime)}. ${esc(pre)}<br>${esc(post)}
+      ${esc(rest?'':'⏰ Treino às '+trainTime+'. ')}${esc(pre)}<br>${esc(post)}
     </div>
     <button onclick="goPage('workout')" class="btn btn-gold btn-full" style="font-size:12px">ABRIR O TREINO</button>
-    <button onclick="cutRebuildTraining()" class="btn btn-outline btn-full" style="font-size:11px;margin-top:8px">REFAZER OS 6 TREINOS</button>
+    <button onclick="cutRebuildTraining()" class="btn btn-outline btn-full" style="font-size:11px;margin-top:8px">REFAZER OS TREINOS DO CUT</button>
     <div style="font-size:11px;color:var(--dim);margin-top:9px;line-height:1.5">Musculação em primeiro lugar: é ela que segura o músculo no déficit. O cardio é Zona 2, baixo impacto, depois do peso. Nada de duas sessões exaustivas no mesmo dia.</div>
   `);
 }
@@ -1210,21 +1221,7 @@ function cutReportHTML(stopped){
 function renderCutHome(){
   const el=document.getElementById('h-cut'); if(!el) return;
   const c=cutState();
-  const today=cutTodayISO();
-  const dates=cutDateList(CUT_START_ISO);
-  if(!c){
-    if(today > dates[dates.length-1]){ el.innerHTML=''; return; }   // janela passou e nunca começou
-    el.innerHTML=`<div onclick="goPage('cut')" style="background:linear-gradient(150deg,var(--gold-bg),var(--s1));border:1px solid rgba(201,169,110,.35);border-radius:18px;padding:15px;cursor:pointer;display:flex;align-items:center;gap:12px">
-      <div style="font-size:22px">🔥</div>
-      <div style="flex:1">
-        <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">Opus X</div>
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--text);letter-spacing:1px;line-height:1.1">6-DAY CUT</div>
-        <div style="font-size:11px;color:var(--mid);margin-top:2px">27/09 a 02/10 · toque para ver os números e começar</div>
-      </div>
-      <div style="color:var(--gold);font-size:20px;font-weight:700">›</div>
-    </div>`;
-    return;
-  }
+  if(!c){ el.innerHTML=''; return; }      // sem cut ativo a Home não mostra nada: a entrada fica em Nutrição
   const i=cutDayIndex(c);
   if(c.stopped || i>=CUT_TOTAL_DAYS){
     el.innerHTML=`<div onclick="goPage('cut')" style="background:var(--s1);border:1px solid rgba(201,169,110,.3);border-radius:18px;padding:14px;cursor:pointer;display:flex;align-items:center;gap:12px">

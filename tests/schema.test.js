@@ -31,7 +31,7 @@ function legacyState() {
 test('migração v1→v2: todas as datas viram ISO, em valores e em chaves', () => {
   const r = S.migrateState(legacyState(), { today: '2026-12-10' });
   const d = r.state;
-  assert.strictEqual(r.from, 1); assert.strictEqual(r.to, 2); assert.strictEqual(d.schemaVersion, 2);
+  assert.strictEqual(r.from, 1); assert.strictEqual(r.to, S.SCHEMA_VERSION); assert.strictEqual(d.schemaVersion, S.SCHEMA_VERSION);
   assert.deepStrictEqual(d.weightLog.map(w => w.date), ['2026-12-07', '2026-12-08']);
   assert.strictEqual(d.workoutHistory[0].date, '2026-12-08');
   assert.strictEqual(d.progLog['supino reto'][0].date, '2026-12-08');
@@ -40,7 +40,7 @@ test('migração v1→v2: todas as datas viram ISO, em valores e em chaves', () 
   assert.strictEqual(d.extraFoods['2026-12-08'][0].name, 'ovo');
   assert.deepStrictEqual(Object.keys(d.customStart), ['1700000000000_2026-12-08']);
   assert.deepStrictEqual(Object.keys(d.cardioLoggedKeys), ['cardio_cu_1_ex_3_2026-12-08']);
-  assert.strictEqual(d.biohack.date, '2026-12-08');
+  assert.strictEqual(d.biohack, undefined, 'o checklist de biohacking sai na v3');
   assert.strictEqual(d.homeTodayHidden, '2026-12-08');
   assert.ok(!JSON.stringify(Object.assign({}, d, { coachChats: null, trainingFocus: null })).match(/(Mon|Tue) Dec/), 'não sobrou data antiga');
 });
@@ -138,4 +138,20 @@ test('estado inicial não traz dado pessoal de ninguém', () => {
   assert.strictEqual(d.trainingFocus, '');
   assert.strictEqual(d.name, '');
   assert.ok(!JSON.stringify(d).match(/ewerton|corcunda|trap[eé]zio/i));
+});
+
+test('migração v2→v3: jejum vai para o modo estudo, protocolo extremo volta a 16 h, biohacking sai', () => {
+  const r = S.migrateState({ schemaVersion: 2, useFasting: true, fastH: 36, fastHistory: [{ date: '2026-12-01', ts: 1, elapsed: 960, goal: 16 }], biohack: { date: '2026-12-09', manha: { 0: true } } }, { today: '2026-12-10' });
+  const d = r.state;
+  assert.strictEqual(r.from, 2); assert.strictEqual(d.schemaVersion, 3);
+  assert.strictEqual(d.useFasting, false);
+  assert.strictEqual(d.fastTab, true, 'a aba continua visível para estudo');
+  assert.strictEqual(d.fastH, 16);
+  assert.strictEqual(d.biohack, undefined);
+  assert.strictEqual(d.fastHistory.length, 1, 'histórico preservado');
+  // quem tinha desligado o jejum continua sem a aba
+  const off = S.migrateState({ schemaVersion: 2, useFasting: false }, { today: '2026-12-10' }).state;
+  assert.strictEqual(off.fastTab, false); assert.strictEqual(off.useFasting, false);
+  // estado novo nasce em modo estudo
+  assert.strictEqual(S.defaultState().useFasting, false);
 });

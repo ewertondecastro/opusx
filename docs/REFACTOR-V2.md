@@ -57,6 +57,27 @@ Legenda: [x] feito e testado · [~] parcial (ver nota) · [ ] pendente
 - [x] Token do Gist nunca aparece em aviso (nem prefixo)
 - [x] Cadastro usa `autocomplete="new-password"`; entrar usa `current-password`
 
+## Fase 2 — saúde, treino, stamina, nutrição e jejum
+
+### 1. Nutrição (`core/nutrition.js`, `data/nutrition-plans.js`, `ui/nutrition.js`, `ui/weight.js`)
+- [x] `estTargets` usa o sexo real do perfil (`normSex`) e o mesmo cálculo na Home e na Nutrição (`calcTargets(nutritionProfile())`)
+- [x] Pisos seguros de calorias e proteína por sexo, peso e dias de treino (`safeFloors`); meta manual abaixo do piso é recusada com orientação para acompanhamento profissional; meta perigosa vinda de backup sobe para o mínimo
+- [x] `NUT_PLANS` sem totais escritos à mão: refeição e dia são somados dos alimentos, e cada alimento fecha 4P+4C+9G = kcal. No original a refeição desviava até 56% da soma dos alimentos
+- [x] Low Carb conferida por teste (menos de 100 g de carbo por dia)
+- [x] Carnívora: plano gerado pela meta de calorias e proteína, fases corte e manutenção, guia de adaptação, prazo da fase, aviso de acompanhamento e exames
+- [x] Opus 15 fora (arquivado na Fase 0) e a frase "compense na atividade física" não existe mais
+- [x] 6-DAY CUT: data inicial escolhida (padrão hoje), plano anterior volta sozinho no boot e na virada do dia (`cutAutoFinish`), sem jejum (três refeições em 12 h), 5 dias de força com 1 de recuperação no meio, sono na meta do app (7 h)
+- [x] Peso: média móvel de 7 dias no lugar de verde e vermelho, meta validada contra faixa de referência e ritmo de cerca de 1% por semana, rótulos de IMC neutros
+
+### 2. Jejum em modo estudo (`core/limits.js`, `ui/fasting.js`, `data/academia-jejum.js`)
+- [x] Biblioteca atribuída a Adriana Sant'Anna, marcada como material de estudo
+- [x] Fora: todos os protocolos de doença ou condição clínica (ficaram os 6 roteiros por objetivo), doses de suplemento, raspagem de língua, aterramento, shot matinal
+- [x] `useFasting = false` por padrão; `fastGate` libera a ativação a partir de `2027-02-01` (data editável) ou por ativação manual com confirmação; nada liga o jejum sozinho (onboarding, `rebuildFromGoal`, `autoSetupFromProfile`, cut)
+- [x] Gestação bloqueia o cronômetro; condição cardíaca só com liberação médica declarada
+- [x] Presets 20:4, OMAD e 36H removidos; personalizado até 16 h; zonas reescritas sem promessa de cetose ou autofagia
+- [x] `TRAINER_SYSTEM`, `NUT_SYSTEM`, `COACH_SYSTEM` e `FAST_COACH_SYSTEM` com regras de segurança tiradas do perfil, sem diagnóstico nem prescrição
+- [~] O preset 18:6 ficou (o pedido listou só 20:4, OMAD e 36H), embora o personalizado pare em 16 h. Decidir se sai também
+
 ## Bugs reproduzidos no código original (commit 3b65b0e)
 Os testes de `tests/fase1-dados.test.js` foram escritos antes das correções e rodados contra o código original: 20 de 20 falharam. Os de `tests/fase1-seguranca.test.js` rodados contra o código antes do escape: 4 de 7 falharam (os outros 3 testam helpers novos).
 

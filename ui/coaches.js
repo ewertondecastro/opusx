@@ -15,7 +15,7 @@ function userProfileText(){
   if(goals.length) parts.push('Objetivos: '+goals.join(', '));
   if(p.goalCustom) parts.push('Objetivo descrito pelo usuário: '+p.goalCustom);
   if(p.level) parts.push('Nível: '+p.level);
-  if(Array.isArray(p.limitations) && p.limitations.length) parts.push('Limitações físicas: '+p.limitations.join(', '));
+  { const lim=limitsOf(D); if(lim.length) parts.push('Limitações físicas: '+lim.map(id=>LIMIT_LABELS[id]||id).join(', ')); }
   if(p.limitationsNote) parts.push('Obs. de limitações: '+p.limitationsNote);
   if(Array.isArray(p.equipment) && p.equipment.length) parts.push('Equipamentos: '+p.equipment.join(', '));
   if(p.equipmentNote) parts.push('Obs. de equipamento: '+p.equipmentNote);
@@ -26,19 +26,37 @@ function userProfileText(){
   const less=Object.keys(prefs).filter(k=>prefs[k].p==='less').map(k=>prefs[k].n);
   if(more.length) parts.push('Exercícios que o usuário QUER MAIS (priorize e inclua estes ou variações próximas): '+more.join(', '));
   if(less.length) parts.push('Exercícios que o usuário QUER MENOS (evite ou reduza): '+less.join(', '));
-  if(typeof activeRepScheme==='function'){ const sc=REP_SCHEMES[activeRepScheme()]; parts.push('FAIXA DE REPS ATIVA: '+sc.label+(sc.desc?' ('+sc.desc+')':'')+(hasKneeLimit()?'; quadríceps nunca abaixo de 10 reps por causa do joelho':'')+'. Ao montar treinos, use essas faixas.'); }
+  if(typeof activeRepScheme==='function'){ const sc=REP_SCHEMES[activeRepScheme()]; parts.push('FAIXA DE REPS ATIVA: '+sc.label+(sc.desc?' ('+sc.desc+')':'')+(hasLimit(D,'knee')?'; quadríceps nunca abaixo de 10 reps por causa do joelho':'')+'. Ao montar treinos, use essas faixas.'); }
   if(typeof progSummaryText==='function'){ const ps=progSummaryText(); if(ps) parts.push(ps); }
   return parts.length ? parts.join(' | ') : 'Perfil ainda não preenchido — pergunte ao usuário o que precisar antes de orientar.';
 }
 
-const TRAINER_SYSTEM = (ispt) => `Você é um personal trainer de elite. Tom: direto, técnico, sem elogios vazios.
-PERFIL DO USUÁRIO: ${userProfileText()}
-Instruções: Direto, técnico. Sem motivação genérica. Respeite as limitações físicas informadas. Se o usuário relatar um treino, registre, analise e ajuste a carga se necessário. Se faltar informação no perfil, pergunte. Responda em ${ispt?'português brasileiro':'English'}.`;
+// Regras de segurança que entram em todos os prompts. Saem do perfil, não de texto fixo.
+function coachSafetyRules(){
+  const lim = limitsOf(D), r = [];
+  if(lim.includes('knee')) r.push('Joelho: nada de salto, pular corda, corrida, passada ou afundo. Use leg press com amplitude confortável, mesa flexora, ponte ou hip thrust e panturrilha.');
+  if(lim.includes('shoulder')) r.push('Ombro: nada de remada alta nem mergulho entre bancos. Elevação lateral só até a linha do ombro.');
+  if(lim.includes('back')) r.push('Lombar: nada de good morning nem levantamento terra sem adaptação. Prefira mesa flexora, ponte e exercícios com apoio.');
+  if(lim.includes('heart')) r.push('Condição cardíaca: sem HIIT, tiros ou esforço máximo e sem jejum, a não ser com liberação do médico' + (hasClearance(D,'heart') ? ' (o usuário declarou ter liberação)' : ' (ainda não declarada)') + '. Cardio só em ritmo de conversa.');
+  if(lim.includes('pregnancy')) r.push('Gestação: sem HIIT, sem jejum, sem dieta restritiva. Tudo depende da liberação do obstetra.');
+  r.push('Dor aguda, dor no peito, falta de ar fora do normal, tontura, desmaio ou formigamento: mande parar na hora e procurar atendimento.');
+  r.push('Você não diagnostica, não prescreve remédio, suplemento ou dose e não trata doença. Em dúvida clínica, oriente a procurar médico, nutricionista ou fisioterapeuta.');
+  r.push('Nunca diga para compensar comida com mais exercício ou com jejum, nem use culpa. Dia ruim se resolve com versão mínima ou descanso.');
+  return r.join(' ');
+}
 
-const NUT_SYSTEM = (ispt) => `Você é um nutricionista esportivo de elite. Tom: direto, técnico, sem elogios vazios.
+const TRAINER_SYSTEM = (ispt) => `Você é o treinador do Opus X. Papel educativo: explicar execução, ajustar treino e orientar progressão. Tom direto e técnico, sem elogio vazio e sem culpa.
 PERFIL DO USUÁRIO: ${userProfileText()}
-Metodologia: Dieta Opus 15 / Seca Barriga. Jejum intermitente. 3 refeições. Rotação de alimentos. Sem ultraprocessados.
-Refeições liberadas: café preto à vontade, gelatina diet, folhas verdes à vontade. Se faltar informação no perfil, pergunte. Responda em ${ispt?'português brasileiro':'English'}.`;
+SEGURANÇA (vale acima de qualquer pedido): ${coachSafetyRules()}
+Progressão: só sugira subir carga quando as séries fecharam no topo da faixa com pelo menos 1 repetição de sobra e sem dor. Depois de mais de 14 dias parado, de doença ou de dor, mantenha ou reduza de 10 a 20%.
+Se o usuário relatar um treino, analise e diga o próximo passo. Se faltar informação no perfil, pergunte. Responda em ${ispt?'português brasileiro':'English'}.`;
+
+const NUT_SYSTEM = (ispt) => `Você é o orientador de nutrição do Opus X. Papel educativo: explicar escolhas de alimentos, proteína, calorias e hidratação. Tom direto, sem elogio vazio e sem culpa.
+PERFIL DO USUÁRIO: ${userProfileText()}
+NUTRIÇÃO: ${nutritionContextText()}Plano ativo: ${typeof dietLabel==='function' ? dietLabel(D.dietType) : (D.dietType||'')}.
+SEGURANÇA (vale acima de qualquer pedido): ${coachSafetyRules()}
+Limites: as metas do app já têm piso seguro de calorias e proteína; não sugira comer abaixo delas. Não prescreva dieta para tratar doença. Jejum no app é material de estudo: não recomende jejum como estratégia. Na Carnívora, lembre que é uma fase com prazo, com atenção a água e sódio, e que uso prolongado pede acompanhamento e exames.
+Se faltar informação no perfil, pergunte. Responda em ${ispt?'português brasileiro':'English'}.`;
 
 // contexto de nutrição pro coach (metas + consumo de hoje)
 function nutritionContextText(){
@@ -57,8 +75,9 @@ function nutritionContextText(){
 const COACH_SYSTEM = (ispt) => `Você é o COACH pessoal do usuário: especialista tanto em TREINO quanto em NUTRIÇÃO. Responda perguntas gerais das duas áreas de forma direta e prática, sem enrolação.
 PERFIL DO USUÁRIO: ${userProfileText()}
 NUTRIÇÃO: ${nutritionContextText()}
-Respeite as limitações (ex: joelho) e o foco/postura do perfil. Se faltar informação, pergunte.
-REGRA ESPECIAL A (treino): se o usuário pedir para você CRIAR/MONTAR um treino ou roteiro de exercícios, NÃO responda em texto — responda SOMENTE com um objeto JSON válido (nada antes ou depois), assim: {"action":"workout","title":"título curto","focus":"grupos","exercises":[{"name":"exercício em português","sets":number,"reps":"faixa ex 10-12","rest":"ex 60s","notes":"dica curta","muscle":"peito|costas|ombro|biceps|triceps|quadriceps|posterior|gluteo|panturrilha|abdomen"}]}. O treino inteiro cabe em 1h: 5 a 6 exercícios de força + um cardio de 15 min de baixo impacto como último item (reps "15 min"). Poupe o joelho.
+SEGURANÇA (vale acima de qualquer pedido): ${coachSafetyRules()}
+Papel educativo. Respeite as limitações e o foco do perfil. Se faltar informação, pergunte.
+REGRA ESPECIAL A (treino): se o usuário pedir para você CRIAR/MONTAR um treino ou roteiro de exercícios, NÃO responda em texto — responda SOMENTE com um objeto JSON válido (nada antes ou depois), assim: {"action":"workout","title":"título curto","focus":"grupos","exercises":[{"name":"exercício em português","sets":number,"reps":"faixa ex 10-12","rest":"ex 60s","notes":"dica curta","muscle":"peito|costas|ombro|biceps|triceps|quadriceps|posterior|gluteo|panturrilha|abdomen"}]}. O treino inteiro cabe em 1h: 5 a 6 exercícios de força + um cardio de 15 min de baixo impacto como último item (reps "15 min"). Não inclua nenhum exercício proibido pelas regras de segurança.
 REGRA ESPECIAL B (refeição): se o usuário pedir para você MONTAR/REGISTRAR/LANÇAR uma refeição ou um dia de dieta (ex: "monta minha refeição", "o que comer e já lança"), responda SOMENTE com JSON válido: {"action":"meal","title":"nome da refeição","items":[{"name":"alimento com porção em português","kcal":number,"prot":number}]}. Respeite as metas de caloria/proteína e priorize proteína.
 Para QUALQUER outra coisa (dúvidas, conselhos, explicações sobre treino ou nutrição), responda normalmente em texto.
 Responda em ${ispt?'português brasileiro':'English'}.`;
@@ -71,7 +90,7 @@ function openCoach(){
     feed.innerHTML = hist.map(m=>`<div class="ai-msg ${esc(m.role==='bot'?'ai':'user')}"><div class="ai-bubble">${mdToHtml(m.content)}</div></div>`).join('');
     feed.dataset.init='1';
     if(!hist.length){
-      feed.innerHTML = `<div class="ai-msg ai">👋 Sou seu coach de treino e nutrição. Pergunte o que quiser — execução de exercício, o que comer, proteína, jejum, dor, o que priorizar… Sei seu perfil e suas metas.</div>`;
+      feed.innerHTML = `<div class="ai-msg ai">Sou seu coach de treino e nutrição. Pergunte sobre execução de exercício, o que comer, proteína ou o que priorizar. Conheço seu perfil e suas metas.</div>`;
     }
   }
   const chips=document.getElementById('coach-chips');
@@ -247,37 +266,55 @@ function showTypingInFeed(feedId, typingId) {
   feed.appendChild(d); setTimeout(()=>feed.scrollTop=feed.scrollHeight,50);
 }
 
+// Respostas prontas para quando não há chave de IA. Chaves já sem acento e em minúsculas;
+// casam por palavra inteira, e as que terminam em * casam pelo começo da palavra.
+const COACH_SAFETY = [
+  {k:['dor no peito','falta de ar','desmaio','desmaiei','palpitacao','formigamento','formigando','visao turva'],
+   r:'Pare agora. Dor no peito, falta de ar fora do normal, desmaio, palpitação ou formigamento não se resolvem no app: procure atendimento médico.'},
+  {k:['tontura','tonto','tonta','tonteira','enjoo','nausea','fraqueza','vista escura'],
+   r:'Pare, sente e coma ou beba alguma coisa. Se a tontura não passar em alguns minutos ou vier com dor no peito, procure atendimento. Hoje não é dia de insistir.'},
+  {k:['dor','dores','doi','doendo','doeu','lesao','lesionei','machuquei','machucou','machucado','inflamado','inflamacao','estalo','torci','distensao','fisgada'],
+   r:'Dor é sinal para parar o exercício que dói. Troque por uma variação sem dor ou encerre a sessão, sem culpa. Dor aguda, que piora ou que dura mais de alguns dias pede avaliação de fisioterapeuta ou médico.'},
+];
 const COACH_TIPS_NUT = [
-  {k:['proteína','protein','carne','frango'],r:'Mire em 1.6–2.2g de proteína por kg de peso. Para 80kg, isso é 130–180g/dia. Distribua em 3–4 refeições. Frango, ovos, peixe e whey são fontes densas.'},
-  {k:['caloria','kcal','déficit','superávit'],r:'Para perda de gordura: déficit de 300–500 kcal/dia. Para ganho muscular: superávit de 200–300 kcal. Calcule sua TMB × fator de atividade primeiro.'},
-  {k:['jejum','janela','comer'],r:'Na janela alimentar do jejum, priorize proteína e vegetais primeiro. Evite compensar as horas de jejum com excesso calórico — isso anula o benefício.'},
-  {k:['café','manhã','breakfast'],r:'Café da manhã rico em proteína melhora saciedade e mantém massa muscular. Ovos, iogurte grego, queijo cottage ou whey são ótimas opções.'},
-  {k:['carbo','carb','arroz','massa','pão'],r:'Carbs peri-treino (antes/depois) potencializam performance e recuperação. Fora do treino, prefira fontes de baixo índice glicêmico: arroz integral, batata-doce, aveia.'},
-  {k:['gordura','fat','azeite','abacate'],r:'Gorduras boas (omega-3, azeite, abacate) são essenciais para hormônios e absorção de vitaminas. Mire em 20–35% das calorias totais vindas de gordura.'},
-  {k:['suplemento','whey','creatina'],r:'Creatina monoidrato (3–5g/dia) é o suplemento mais estudado e eficaz para força e volume. Whey é conveniente pós-treino mas não substituí comida real.'},
-  {k:['água','hidrat'],r:'Meta: 35ml por kg de peso corporal por dia. Em dias de treino intenso, adicione 500–700ml. Urina amarelo-claro é o indicador mais simples de hidratação adequada.'},
-  {k:['dieta','keto','paleo','low'],r:'Toda dieta que funciona tem um ponto em comum: controle calórico e adesão. A melhor dieta é a que você consegue manter. Keto, paleo e low-carb funcionam — o que importa é consistência.'},
+  {k:['proteina','protein','carne','frango'],r:'A faixa mais citada para quem treina fica entre 1,6 e 2,2 g de proteína por kg de peso por dia, dividida nas refeições. A meta do app já usa o seu peso. Com doença renal ou outra condição, converse com seu médico.'},
+  {k:['caloria','calorias','kcal','deficit','superavit'],r:'Para perder gordura, um déficit moderado, de 300 a 500 kcal por dia, é mais fácil de manter do que cortes grandes. O app não deixa a meta cair abaixo de um piso seguro.'},
+  {k:['jejum','janela'],r:'Jejum é só uma forma de organizar horários. O que pesa é o total do dia. No app ele fica como material de estudo, e comida não se compensa com mais horas sem comer.'},
+  {k:['cafe','manha','breakfast'],r:'Um café da manhã com proteína ajuda na saciedade. Ovos, iogurte natural e queijo cottage são opções simples.'},
+  {k:['carbo*','carb','arroz','massa','pao'],r:'Carboidrato perto do treino ajuda no desempenho e na recuperação. No resto do dia, prefira fontes com fibra: arroz integral, batata-doce, aveia, feijão.'},
+  {k:['gordura','fat','azeite','abacate'],r:'Gordura faz parte: azeite, abacate, peixes e castanhas. Uma referência comum é de 20 a 35% das calorias do dia.'},
+  {k:['suplemento*','whey','creatina','vitamina*'],r:'Suplemento não substitui comida. O app não indica produto nem dose: converse com nutricionista ou médico antes de usar.'},
+  {k:['agua','hidrat*'],r:'Uma referência comum é de 30 a 40 ml de água por kg de peso por dia, um pouco mais em dia de treino e de calor.'},
+  {k:['dieta','keto','paleo','low','carnivora'],r:'Toda dieta que funciona tem o mesmo ponto em comum: dá para manter. Escolha a que cabe na sua rotina. Dietas mais restritivas, como a Carnívora, são fases com prazo e pedem acompanhamento.'},
 ];
 const COACH_TIPS_TRAIN = [
-  {k:['série','rep','volume','set'],r:'Para hipertrofia: 10–20 séries por músculo por semana, 6–12 reps por série, com carga próxima à falha (2–3 reps de reserva). Progrida carga ou volume semana a semana.'},
-  {k:['descanso','rest','recover'],r:'Músculos crescem no descanso, não no treino. Durma 7–9h. Respeite 48h de recuperação entre sessões do mesmo grupo muscular.'},
-  {k:['cardio','aeróbico','corrida'],r:'Para saúde cardiovascular: 150min/semana de cardio moderado. Para perda de gordura: cardio LISS em jejum matinal ou HIIT 2–3x/semana de 15–20min pós-treino de força.'},
-  {k:['aquecimento','warm'],r:'5–10min de aquecimento geral (bike, pular corda) + séries de aquecimento com 40–60% da carga. Aquecimento reduz lesão e melhora performance.'},
-  {k:['progresso','progressão','platô'],r:'Sem progressão de carga ou volume, não há ganho. Aumente carga quando conseguir todas as reps com boa técnica. Se travou, varie o estímulo: tempo sob tensão, drop sets, super sets.'},
-  {k:['joelho','costas','dor','lesão'],r:'Dor é sinal. Pare o exercício que dói e substitua por uma variação sem dor. Nunca treine em cima de inflamação. Consulte um fisioterapeuta para lesões persistentes.'},
-  {k:['hipertrofia','músculo','volume','massa'],r:'Pilares da hipertrofia: tensão mecânica (carga alta), dano muscular (excêntrico lento) e estresse metabólico (pouco descanso). Você precisa dos três.'},
-  {k:['força','1rm','powerlifting'],r:'Para força máxima: 3–6 reps, 3–6 séries, 3–5min de descanso, foco em agachamento/terra/supino/desenvolvimento. Periodize com semanas de descarga a cada 4–6 semanas.'},
-  {k:['iniciante','começ','começar'],r:'Como iniciante, qualquer treino funciona — o estímulo novidade já gera adaptação. Foque em aprender a técnica antes de adicionar carga. 3x por semana full body é o melhor ponto de partida.'},
-  {k:['frequência','quantas vezes','por semana'],r:'Cada músculo se beneficia de ser treinado 2x/semana. Com 3 dias: full body. Com 4 dias: upper/lower. Com 5–6 dias: push/pull/leg. Consistência bate qualquer split complexo.'},
+  {k:['serie*','rep','reps','volume','set','sets'],r:'Para hipertrofia, de 10 a 20 séries por grupo muscular por semana, entre 6 e 15 repetições, parando com 1 a 3 repetições de sobra. Mais que 20 séries por grupo raramente ajuda.'},
+  {k:['descanso','rest','recuper*','sono','dormir'],r:'O músculo se recupera fora do treino. Durma pelo menos 7 horas e dê cerca de 48 horas ao mesmo grupo muscular.'},
+  {k:['cardio','aerobico','stamina','energia','folego','zona'],r:'A base é a Zona 2: ritmo em que dá para conversar, de 20 a 40 min, de 2 a 4 vezes por semana, em bike, elíptico ou caminhada inclinada. Intensidade alta só depois da base, sem dor e, com condição cardíaca ou gestação, só com liberação profissional.'},
+  {k:['aquecimento','aquecer','warm','mobilidade'],r:'De 5 a 8 min: bike leve ou caminhada, mobilidade de quadril, coluna e ombros e uma ou duas séries leves do primeiro exercício.'},
+  {k:['progresso','progressao','plato','carga','travei'],r:'Suba a carga só quando fechar todas as séries no topo da faixa, com pelo menos 1 repetição de sobra e sem dor. Travou? Olhe primeiro sono, comida e descanso antes de mexer no treino.'},
+  {k:['hipertrofia','musculo','massa'],r:'O que mais pesa na hipertrofia: treinar perto do limite com boa técnica, somar séries suficientes na semana, comer proteína e dormir.'},
+  {k:['forca','1rm'],r:'Para força: de 3 a 6 repetições nos exercícios principais, descanso de 2 a 4 min e uma semana mais leve a cada 4 a 6 semanas.'},
+  {k:['iniciante','comec*'],r:'No começo, o principal é aprender a técnica antes de pôr carga. Três treinos por semana, de corpo inteiro, já dão resultado.'},
+  {k:['frequencia','quantas vezes','por semana'],r:'Cada músculo responde bem a 2 estímulos por semana. Três ou quatro dias de força com pelo menos um dia de descanso total resolvem para a maioria.'},
 ];
-
+function coachKeyMatch(normText, key){
+  const k = String(key);
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return k.endsWith('*')
+    ? new RegExp('(^| )' + esc(k.slice(0,-1))).test(normText)
+    : new RegExp('(^| )' + esc(k) + '( |$)').test(normText);
+}
 function _coachFallback(msg, type){
-  const lower = msg.toLowerCase();
+  const n = limNorm(msg);
+  // dor, lesão e tontura vêm antes de qualquer dica
+  const safe = COACH_SAFETY.find(t => t.k.some(k => coachKeyMatch(n, k)));
+  if(safe) return safe.r;
   const tips = type==='nut' ? COACH_TIPS_NUT : COACH_TIPS_TRAIN;
-  const match = tips.find(t=>t.k.some(k=>lower.includes(k)));
+  const match = tips.find(t => t.k.some(k => coachKeyMatch(n, k)));
   return match ? match.r : (type==='nut'
-    ? 'Dica geral: foque em proteína suficiente, déficit calórico moderado e consistência. Ative o coach IA com sua API Key para perguntas personalizadas.'
-    : 'Dica geral: progressive overload, descanso adequado e consistência são os pilares. Ative o coach IA com sua API Key para orientações personalizadas.');
+    ? 'De forma geral: proteína suficiente, déficit moderado e constância. Com a chave de IA ativada no Perfil, as respostas passam a considerar o seu caso.'
+    : 'De forma geral: técnica antes de carga, progressão aos poucos e descanso. Com a chave de IA ativada no Perfil, as respostas passam a considerar o seu caso.');
 }
 
 async function sendNutMsg() {

@@ -41,11 +41,11 @@ function renderWeightPage(){
     setEl('w-diff',diffLbs>0?dDisp+' '+(lang==='pt'?'para a meta':'to goal'):diffLbs<0?dDisp+' '+(lang==='pt'?'abaixo':'below'):(lang==='pt'?'Meta atingida!':'Goal reached!'));
   }
   if(cur&&hin){
-    const kg=cur*0.453592,cm=hin*2.54,bmi=(kg/Math.pow(cm/100,2)).toFixed(1);
-    let cat='Normal',pct=35;
-    if(bmi<18.5){cat='Underweight';pct=8;}else if(bmi<25){cat='Normal';pct=35;}else if(bmi<30){cat='Overweight';pct=65;}else{cat='Obese';pct=85;}
+    const bmi=bmiOf(cur,hin);
+    // cursor proporcional na régua de 15 a 40
+    const pct=Math.max(2,Math.min(98,Math.round((bmi-15)/(40-15)*100)));
     const bc=document.getElementById('bmi-cursor');if(bc)bc.style.left=pct+'%';
-    setEl('bmi-status','BMI <strong>'+bmi+'</strong> · '+cat);
+    setEl('bmi-status','IMC <strong>'+esc(bmi.toFixed(1).replace('.',','))+'</strong> · '+esc(bmiLabel(bmi))+'. O IMC não separa músculo de gordura; use junto com cintura e % de gordura.');
   }
   drawWeightChart(); renderWeightHistList(); renderGoalCard(); renderBodyComposition(); renderWaistCard(); renderPhotoCard();
 }
@@ -255,23 +255,22 @@ function ensureGoal(){
   if(!D.goal.startLbs){ const w=currentWeightLbs(); if(w) D.goal.startLbs=w; }
   return D.goal;
 }
+// Perfil para as contas de nutrição: sexo real, dias de treino, peso e meta. Mesma fonte para Home, Nutrição e 6-DAY CUT.
+function nutritionProfile(){
+  const up=D.userProfile||{};
+  return {
+    wLbs: currentWeightLbs() || 0, heightIn: D.heightIn || 0, age: D.age || 0,
+    sex: normSex(up.sex || D.gender), days: parseInt(up.days,10) || 0,
+    goalLbs: goalTargetLbs() || 0, calGoal: D.calGoal || 0, proteinGoal: D.proteinGoal || 0,
+    diet: D.dietType || 'balanced', phase: (D.carnivore||{}).phase || 'corte',
+  };
+}
+// A meta do dia. Um número só, usado em toda tela.
 function estTargets(){
-  const w = currentWeightLbs() || 0;
-  const goalW = goalTargetLbs() || w;
   // durante o 6-DAY CUT o app fala um número só: o do cut
   const _cp = (typeof cutActivePlan==='function') ? cutActivePlan() : null;
-  if(_cp) return { maint:_cp.tdee, cal:_cp.kcal, protein:_cp.prot, goalW, cut:true };
-  let maint;
-  if(D.heightIn && D.age){
-    const kg=w*0.453592, cm=D.heightIn*2.54;
-    const bmr = 10*kg + 6.25*cm - 5*D.age + 5; // Mifflin-St Jeor (homem)
-    maint = Math.round(bmr*1.45);              // treina quase todo dia
-  } else {
-    maint = Math.round(w*15);
-  }
-  const cal = D.calGoal || Math.max(1500, maint-500);
-  const protein = D.proteinGoal || Math.round(w*0.85);
-  return { maint, cal, protein, goalW };
+  if(_cp){ const g=goalTargetLbs()||currentWeightLbs()||0; return { maint:_cp.tdee, cal:_cp.kcal, protein:_cp.prot, goalW:g, cut:true, calFloor:_cp.kcal, protFloor:_cp.prot, calClamped:false, protClamped:false, unknown:[] }; }
+  return calcTargets(nutritionProfile());
 }
 
 function renderGoalCard(){
@@ -346,12 +345,19 @@ async function editGoal(){
   const isKg = D.weightUnit==='kg';
   const cur = g.targetLbs || currentWeightLbs();
   const v = await uiPrompt({ title:'Meta de peso', label:'Peso-alvo ('+(isKg?'kg':'lb')+')', value: cur ? (isKg ? (cur*0.453592).toFixed(1) : cur.toFixed(1)) : '', inputmode:'decimal',
-    validate: x => { const n=num(x); return (n===null||n<=0) ? 'Digite um número.' : ''; } });
+    validate: x => { const n=num(x); if(n===null||n<=0) return 'Digite um número.';
+      const c=checkWeightGoal({ currentLbs: currentWeightLbs(), targetLbs: isKg ? n/0.453592 : n, heightIn: D.heightIn });
+      return c.level==='block' ? c.msg : ''; } });
   if(v===null) return;
   let lbs = num(v); if(isKg) lbs = lbs/0.453592;
   const d = await uiPrompt({ title:'Até quando?', label:'Data da meta', type:'date', value: goalByDate(),
     validate: x => !isISODate(x) ? 'Escolha uma data.' : (x<=TODAY ? 'Escolha uma data no futuro.' : '') });
   if(d===null) return;
+  const chk=checkWeightGoal({ currentLbs: currentWeightLbs(), targetLbs: lbs, heightIn: D.heightIn, days: diffDaysISO(TODAY, d) });
+  if(chk.level==='warn'){
+    const go=await uiConfirm(chk.msg, { title:'Prazo apertado', ok:'Manter mesmo assim', cancel:'Escolher outra data' });
+    if(!go) return editGoal();
+  }
   g.targetLbs = Math.round(lbs*10)/10;
   g.byDate = d;
   g.startLbs = currentWeightLbs() || g.startLbs || null;
@@ -360,16 +366,16 @@ async function editGoal(){
   toast('Meta atualizada ✓');
 }
 async function editCalGoal(){
-  const v = await uiPrompt({ title:'Calorias por dia', label:'Meta diária (kcal)', value:String(estTargets().cal||''), inputmode:'numeric',
-    validate: x => { const n=parseInt(x); return (isNaN(n)||n<800) ? 'Valor inválido.' : ''; } });
+  const v = await uiPrompt({ title:'Calorias por dia', label:'Meta diária (kcal). Deixe vazio para o app calcular.', value:String(estTargets().cal||''), inputmode:'numeric',
+    validate: x => String(x||'').trim()==='' ? '' : checkCalGoal(x, nutritionProfile()).msg });
   if(v===null) return;
-  D.calGoal = parseInt(v); save(); renderGoalCard(); toast('Meta de calorias salva ✓');
+  if(String(v).trim()==='') delete D.calGoal; else D.calGoal = parseInt(v); save(); renderGoalCard(); if(typeof renderNutTarget==='function') renderNutTarget(); if(typeof renderNutDay==='function') renderNutDay(); toast('Meta de calorias salva');
 }
 async function editProteinGoal(){
-  const v = await uiPrompt({ title:'Proteína por dia', label:'Meta diária (g)', value:String(estTargets().protein||''), inputmode:'numeric',
-    validate: x => { const n=parseInt(x); return (isNaN(n)||n<40) ? 'Valor inválido.' : ''; } });
+  const v = await uiPrompt({ title:'Proteína por dia', label:'Meta diária (g). Deixe vazio para o app calcular.', value:String(estTargets().protein||''), inputmode:'numeric',
+    validate: x => String(x||'').trim()==='' ? '' : checkProteinGoal(x, nutritionProfile()).msg });
   if(v===null) return;
-  D.proteinGoal = parseInt(v); save(); renderGoalCard(); toast('Meta de proteína salva ✓');
+  if(String(v).trim()==='') delete D.proteinGoal; else D.proteinGoal = parseInt(v); save(); renderGoalCard(); if(typeof renderNutTarget==='function') renderNutTarget(); if(typeof renderNutDay==='function') renderNutDay(); toast('Meta de proteína salva');
 }
 function setReminderTime(){
   const v = prompt('Horário do lembrete (HH:MM, 24h):', D.reminderTime||'18:00');
@@ -457,23 +463,29 @@ function downloadReminderICS(){
 
 function drawWeightChart(){
   const wrap=document.getElementById('w-chart');if(!wrap)return;
-  const data=(D.weightLog||[]).slice(-14);
-  if(data.length<2){wrap.innerHTML='<div class="empty" style="padding:12px 0;font-size:13px">'+(lang==='pt'?'Registre pelo menos 2 dias':'Log at least 2 days')+'</div>';return;}
-  const vals=data.map(d=>d.lbs),mn=Math.min(...vals)-.5,mx=Math.max(...vals)+.5;
-  const W=300,H=80;
-  const pts=data.map((d,i)=>{const x=(i/(data.length-1))*(W-20)+10,y=H-((d.lbs-mn)/(mx-mn))*(H-16)-8;return`${x.toFixed(1)},${y.toFixed(1)}`;});
-  const path='M'+pts.join(' L');
-  const area='M'+pts[0]+' L'+pts.join(' L')+` L${(data.length-1)/(data.length-1)*(W-20)+10},${H} L10,${H} Z`;
-  wrap.innerHTML=`<svg viewBox="0 0 ${esc(W)} ${esc(H)}" width="100%" style="overflow:visible"><defs><linearGradient id="wgA" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--gold)" stop-opacity=".2"/><stop offset="100%" stop-color="var(--gold)" stop-opacity=".01"/></linearGradient></defs><path d="${esc(area)}" fill="url(#wgA)"/><path d="${esc(path)}" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>${data.map((d,i)=>{const x=(i/(data.length-1))*(W-20)+10,y=H-((d.lbs-mn)/(mx-mn))*(H-16)-8;return`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="var(--s1)" stroke="var(--gold)" stroke-width="2"/>`;}).join('')}</svg>`;
+  const data=weightMovingAvg(D.weightLog||[],7).slice(-30);
+  if(data.length<2){wrap.innerHTML='<div class="empty" style="padding:12px 0;font-size:14px">Registre pelo menos 2 dias para ver a curva.</div>';return;}
+  const all=data.map(d=>d.lbs).concat(data.map(d=>d.avg)),mn=Math.min(...all)-.5,mx=Math.max(...all)+.5;
+  const W=300,H=96;
+  const X=i=>(i/(data.length-1))*(W-20)+10, Y=v=>H-((v-mn)/(mx-mn))*(H-18)-9;
+  const avgPath='M'+data.map((d,i)=>X(i).toFixed(1)+','+Y(d.avg).toFixed(1)).join(' L');
+  const dots=data.map((d,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(d.lbs).toFixed(1)}" r="2.2" fill="var(--dim)"/>`).join('');
+  const tr_=weightTrend(D.weightLog||[]);
+  const u=D.weightUnit==='kg'?'kg':'lb', k=D.weightUnit==='kg'?0.453592:1;
+  let line='Média de 7 dias: '+(tr_.avg*k).toFixed(1).replace('.',',')+' '+u+'.';
+  if(tr_.perWeek!==null){
+    const pw=tr_.perWeek*k, pct=Math.abs(tr_.pctPerWeek*100);
+    line+= Math.abs(pw)<0.05 ? ' Estável na última semana.' : ' '+(pw<0?'Caiu ':'Subiu ')+Math.abs(pw).toFixed(1).replace('.',',')+' '+u+' por semana ('+pct.toFixed(1).replace('.',',')+'%).';
+    if(pw<0 && pct>1.2) line+=' Está mais rápido que 1% por semana: se durar, coma um pouco mais para proteger músculo e energia.';
+  } else line+=' Com mais uma semana de registros aparece a tendência.';
+  wrap.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Curva de peso: pontos são as pesagens, a linha é a média de 7 dias" style="overflow:visible">${dots}<path d="${avgPath}" fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div style="font-size:13px;color:var(--mid);line-height:1.5;margin-top:6px">${esc(line)}</div>
+  <div style="font-size:12px;color:var(--dim);margin-top:2px">Pontos: cada pesagem. Linha: média de 7 dias. O peso do dia sobe e desce por água e sal; olhe a linha.</div>`;
 }
 
 function renderWeightHistList(){
   const el=document.getElementById('w-history');if(!el)return;
-  const rows=[...(D.weightLog||[])].reverse().slice(0,7);if(!rows.length){el.innerHTML='';return;}
-  el.innerHTML=rows.map((d,i)=>{
-    const prev=rows[i+1];const diff=prev?(d.lbs-prev.lbs):null;
-    const dc=diff?(diff<0?'color:var(--green)':'color:var(--red)'):'';
-    const dt=diff?(diff<0?'↓ '+Math.abs(dispW(d.lbs-prev.lbs)):' ↑ '+dispW(d.lbs-prev.lbs)):'';
-    return`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--bdr)"><div style="font-size:12px;color:var(--dim)">${esc(new Date(d.ts).toLocaleDateString(lang==='pt'?'pt-BR':'en-US',{month:'short',day:'numeric'}))}</div><div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--text);letter-spacing:.5px">${esc(dispW(d.lbs))} ${esc(D.weightUnit)}</div><div style="font-size:12px;font-weight:700;${esc(dc)}">${esc(dt)}</div></div>`;
-  }).join('');
+  const rows=weightMovingAvg(D.weightLog||[],7).reverse().slice(0,7);if(!rows.length){el.innerHTML='';return;}
+  const u=D.weightUnit==='kg'?'kg':'lb';
+  el.innerHTML=rows.map(d=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--bdr)"><div style="font-size:13px;color:var(--dim)">${esc(parseISO(d.date).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'}))}</div><div style="text-align:right"><div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--text);line-height:1">${esc(dispW(d.lbs))} <span style="font-size:12px;color:var(--mid)">${esc(u)}</span></div><div style="font-size:12px;color:var(--mid)">média 7 dias ${esc(dispW(d.avg))}</div></div></div>`).join('');
 }

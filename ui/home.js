@@ -3,34 +3,7 @@
 // HOME
 // ══════════════════════════════════
 // ── HOME PREMIUM (Fase 1 do revamp) ──────────────────────────────
-// ── RITUAL DE BIOHACKING (checklist diário, Academia do Jejum) ──
-function renderBiohack(){
-  const el=document.getElementById('biohack-card'); if(!el) return;
-  if(!D.biohack || D.biohack.date!==TODAY) D.biohack={date:TODAY, manha:{}, noite:{}};
-  const b=D.biohack;
-  const doneM=Object.values(b.manha).filter(Boolean).length, doneN=Object.values(b.noite).filter(Boolean).length;
-  const rows=(period,items)=>items.map((it,i)=>{
-    const on=!!b[period][i];
-    return `<div onclick="toggleBiohack(${jsArg(period)},${jsVal(i)})" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bdr);cursor:pointer">
-      <div style="width:24px;height:24px;border-radius:7px;border:2px solid ${esc(on?'var(--gold)':'var(--bdr2)')};background:${esc(on?'var(--gold)':'transparent')};display:flex;align-items:center;justify-content:center;flex-shrink:0">${on?'<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="var(--gold-ink)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>':''}</div>
-      <div style="flex:1;font-size:14px;color:${esc(on?'var(--dim)':'var(--text)')};line-height:1.4${esc(on?';text-decoration:line-through':'')}">${esc(it)}</div>
-    </div>`;
-  }).join('');
-  el.innerHTML=`
-  <div class="card">
-    <div class="card-hd"><div class="card-title">☀️ RITUAL DE BIOHACKING</div><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--gold);font-style:italic">${esc(doneM+doneN)}<span style="font-size:13px;color:var(--dim);font-style:normal">/${esc(AJ_BIOHACK.manha.length+AJ_BIOHACK.noite.length)}</span></div></div>
-    <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:2px">🌅 Manhã</div>
-    ${rows('manha',AJ_BIOHACK.manha)}
-    <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin:16px 0 2px">🌙 Noite</div>
-    ${rows('noite',AJ_BIOHACK.noite)}
-  </div>`;
-}
-function toggleBiohack(period,i){
-  if(!D.biohack || D.biohack.date!==TODAY) D.biohack={date:TODAY,manha:{},noite:{}};
-  D.biohack[period][i]=!D.biohack[period][i]; save(); renderBiohack();
-}
-
-// ── TABELA EVOLUTIVA (Academia do Jejum) ──
+// ── TABELA EVOLUTIVA (jejuns, sono e peso) ──
 const SLEEP_Q = ['','😴 Ruim','😐 Ok','🙂 Bom','😃 Ótimo'];
 function logSleepH(v){
   const h=parseFloat(String(v).replace(',','.'));
@@ -88,7 +61,7 @@ function renderEvolution(){
         <tbody>${body}</tbody>
       </table>
     </div>
-    <div style="font-size:10px;color:var(--dim);margin-top:10px;line-height:1.5">Consolida automaticamente seus jejuns, pesos e o sono que você registrar. Água e biohacking do dia ficam nos cards acima.</div>
+    <div style="font-size:10px;color:var(--dim);margin-top:10px;line-height:1.5">Consolida automaticamente seus jejuns, pesos e o sono que você registrar. A água do dia fica no card acima.</div>
   </div>`;
 }
 
@@ -102,35 +75,33 @@ function renderFoodGuide(){
       <div class="card-title">🥗 GUIA DE ALIMENTOS</div>
       <div style="color:var(--dim);font-size:13px">${esc(open?'▾':'▸')}</div>
     </div>
-    ${open?`<div style="font-size:12px;color:var(--mid)">O que priorizar e evitar na janela alimentar, no método da Academia do Jejum.</div>
+    ${open?`<div style="font-size:12px;color:var(--mid)">Lista de alimentos ensinada na ${esc(AJ_SOURCE)}. Material de estudo, não é prescrição.</div>
       ${sec('✅ Priorize',AJ_FOODS.favor,'var(--green)')}
       ${sec('🚫 Evite',AJ_FOODS.evitar,'var(--red)')}
       ${sec('🍽️ Como dividir o prato',AJ_FOODS.prato,'var(--gold)')}`:''}
   </div>`;
 }
 
-// ── BIBLIOTECA DE PROTOCOLOS (Academia do Jejum) ──
-let _fastLibCat = 'objetivo';
-const AJ_CATS = [
-  {k:'objetivo', label:'Objetivo'},
-  {k:'saude',    label:'Saúde'},
-  {k:'mulher',   label:'Mulher'},
-];
+// ── BIBLIOTECA DE ESTUDO (Academia do Jejum, de Adriana Sant'Anna) ──
 function renderFastLibrary(){
   const el = document.getElementById('fast-library'); if(!el) return;
-  const chips = AJ_CATS.map(c=>`<button onclick="_fastLibCat=${jsArg(c.k)};renderFastLibrary()" style="flex:1;padding:9px;border-radius:8px;border:1px solid ${esc(_fastLibCat===c.k?'var(--gold)':'var(--bdr)')};background:${esc(_fastLibCat===c.k?'var(--gold)':'var(--s2)')};color:${esc(_fastLibCat===c.k?'var(--gold-ink)':'var(--mid)')};font-size:12px;font-weight:700;letter-spacing:.5px;cursor:pointer">${esc(c.label)}</button>`).join('');
-  const list = AJ_PROTOCOLS.filter(p=>p.cat===_fastLibCat).map(p=>`
-    <div onclick="openProtocol(${jsArg(p.key)})" style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bdr);cursor:pointer">
+  const list = AJ_PROTOCOLS.map(p=>`
+    <button type="button" onclick="openProtocol(${jsArg(p.key)})" style="display:flex;align-items:center;gap:12px;padding:12px 0;border:0;border-top:1px solid var(--bdr);cursor:pointer;background:none;width:100%;text-align:left;font:inherit;color:inherit;min-height:56px">
       <div style="width:40px;height:40px;border-radius:10px;background:var(--gold-bg);border:1px solid rgba(201,169,110,.25);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">${esc(p.icon)}</div>
       <div style="flex:1;min-width:0"><div style="font-size:15px;color:var(--text);font-weight:700">${esc(p.title)}</div><div style="font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.summary)}</div></div>
       <div style="color:var(--gold);font-size:20px;font-weight:700;flex-shrink:0">›</div>
-    </div>`).join('');
+    </button>`).join('');
+  const li = items => items.map(it=>`<div style="display:flex;gap:8px;font-size:14px;color:var(--mid);line-height:1.5;margin-bottom:6px"><span style="color:var(--gold)">•</span><span>${esc(it)}</span></div>`).join('');
   el.innerHTML = `
   <div class="card">
-    <div class="card-hd"><div class="card-title">📚 BIBLIOTECA DE PROTOCOLOS</div></div>
-    <div style="font-size:12px;color:var(--mid);margin:-6px 0 12px">Protocolos de jejum por objetivo e condição, no método da Academia do Jejum.</div>
-    <div style="display:flex;gap:6px;margin-bottom:4px">${chips}</div>
+    <div class="card-hd"><div class="card-title">📚 ACADEMIA DO JEJUM</div><div style="font-size:12px;color:var(--gold);font-weight:700">${esc(AJ_AUTHOR)}</div></div>
+    <div style="font-size:13px;color:var(--mid);line-height:1.55;margin:-6px 0 12px">${esc(AJ_STUDY_NOTE)}</div>
     ${list}
+    <details style="border-top:1px solid var(--bdr);padding-top:12px;margin-top:2px">
+      <summary style="cursor:pointer;font-size:14px;font-weight:700;color:var(--text);min-height:44px;display:flex;align-items:center">Hábitos de rotina citados no método</summary>
+      <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin:8px 0">Manhã</div>${li(AJ_ROUTINE.manha)}
+      <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin:12px 0 8px">Noite</div>${li(AJ_ROUTINE.noite)}
+    </details>
   </div>`;
 }
 function openProtocol(key){
@@ -148,28 +119,33 @@ function openProtocol(key){
     </div>
     <div style="font-size:14px;color:var(--mid);line-height:1.6;margin-bottom:14px">${esc(p.summary)}</div>
     <div style="background:var(--gold-bg);border:1px solid rgba(201,169,110,.25);border-radius:var(--rs);padding:14px">
-      <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:5px">⏱️ Esquema de jejum</div>
+      <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:5px">⏱️ Esquema descrito no método</div>
       <div style="font-size:14px;color:var(--text);line-height:1.6">${esc(p.schedule)}</div>
     </div>
-    ${sec('Como aplicar', p.tips, 'var(--gold)')}
+    ${sec('Pontos do método', p.tips, 'var(--gold)')}
     ${sec('Priorize', p.favor, 'var(--green)')}
     ${sec('Evite', p.avoid, 'var(--red)')}
     <div style="margin-top:16px">
-      <button onclick="closeSheet('protocol-ov');fastAskAbout(${jsArg(p.title)})" class="btn btn-gold btn-full" style="padding:13px">🧭 Perguntar ao Coach sobre este protocolo</button>
+      <button onclick="closeSheet('protocol-ov');fastAskAbout(${jsArg('Explique o roteiro: '+p.title)})" class="btn btn-gold btn-full" style="padding:13px">Tirar dúvida sobre este roteiro</button>
     </div>
-    <div style="font-size:11px;color:var(--dim);margin-top:12px;line-height:1.5">Conteúdo educativo baseado no método Academia do Jejum. Não substitui orientação médica.</div>`;
+    <div style="font-size:11px;color:var(--dim);margin-top:12px;line-height:1.5">${esc(AJ_STUDY_NOTE)}</div>`;
   openSheet('protocol-ov');
 }
 
 // ── COACH DE JEJUM IA ──
 function ajProtocolIndex(){ return AJ_PROTOCOLS.map(p=>p.title+' ('+p.schedule+')').join(' | '); }
-const FAST_COACH_SYSTEM = (ispt) => `Você é o Coach de Jejum do Opus X: especialista em jejum intermitente, emagrecimento, ganho de músculo e estilo de vida saudável, no método da Academia do Jejum.
+const FAST_COACH_SYSTEM = (ispt) => `Você ajuda o usuário do Opus X a ESTUDAR jejum intermitente. Seu papel é educativo: explicar conceitos, o que os estudos mostram e o que ainda é incerto.
 PERFIL DO USUÁRIO: ${userProfileText()}
-PROTOCOLOS QUE VOCÊ CONHECE (adapte ao perfil, nunca copie literalmente): ${ajProtocolIndex()}
-PRINCÍPIOS: quebrar o jejum por verduras e proteína, carbo por último; variar as horas de jejum para não estagnar; hidratação ~35 ml/kg; sono de 7 a 8h; comida de verdade; quem quer músculo não deve exagerar no jejum (nada de 20-22h).
-BIOHACKING MATINAL: ${AJ_BIOHACK.manha.slice(0,5).join('; ')}.
-Regras: respostas curtas, diretas e práticas, sem elogios vazios. Baseie-se no perfil e nos protocolos. NÃO dê diagnóstico médico; em condições de saúde sérias, oriente procurar um profissional. Responda em ${ispt?'português brasileiro':'English'}.`;
-const FAST_CHIPS = ['Qual protocolo é melhor pra mim?','O que comer ao quebrar o jejum?','Travei no peso, e agora?','Posso treinar em jejum?'];
+ESTADO NO APP: ${fastingOn() ? 'prática ativada por decisão do usuário (o app marca até 18 h)' : 'modo estudo, cronômetro desligado'}.
+MATERIAL DE ESTUDO (roteiros por objetivo da ${AJ_SOURCE}; cite como método dela, não como recomendação sua): ${ajProtocolIndex()}
+LIMITES:
+- Não diagnostique, não prescreva jejum, dieta, suplemento nem dose, e não diga que jejum trata, cura ou coloca doença em remissão.
+- Não prometa cetose, autofagia ou perda de gordura com hora marcada. Diga o que é tendência e o que varia de pessoa para pessoa.
+- Não incentive jejum acima de 16 h, jejum de dia inteiro, nem "compensar" comida com mais jejum ou mais exercício.
+- Gestação, amamentação, menor de idade, diabetes com remédio, condição cardíaca, transtorno alimentar ou medicação contínua: diga que jejum não é indicado sem acompanhamento e oriente a conversar com médico ou nutricionista.
+- Tontura, desmaio, dor no peito, palpitação ou confusão: oriente a comer, parar e procurar atendimento.
+Respostas curtas e claras, sem elogios vazios e sem tom de culpa. Responda em ${ispt?'português brasileiro':'English'}.`;
+const FAST_CHIPS = ['O que os estudos mostram sobre o 16:8?','Jejum emagrece mais que dieta comum?','Para quem jejum não é indicado?','Dá para treinar em jejum?'];
 function renderFastChips(){
   const el=document.getElementById('fast-qchips'); if(!el) return;
   el.innerHTML = FAST_CHIPS.map(c=>`<div class="qchip" onclick="fastAskAbout(${jsArg(c)})">${esc(c)}</div>`).join('');
@@ -185,7 +161,7 @@ async function sendFastMsg(){
   if(!D.apiKey){
     inp.value='';
     const f=document.getElementById(feed);
-    if(f){ f.innerHTML += `<div class="ai-msg user">${esc(msg)}</div><div class="ai-msg ai">💡 Ative o Coach IA com sua API Key (Perfil → engrenagem) para respostas personalizadas com base no seu perfil e nos protocolos.</div>`; f.scrollTop=9999; }
+    if(f){ f.innerHTML += `<div class="ai-msg user">${esc(msg)}</div><div class="ai-msg ai">Para tirar dúvidas com a IA, ative sua chave em Perfil. Enquanto isso, a biblioteca abaixo está toda disponível.</div>`; f.scrollTop=9999; }
     return;
   }
   inp.value=''; const btn=document.getElementById('fast-send-btn'); if(btn) btn.disabled=true;

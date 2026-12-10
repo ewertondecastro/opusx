@@ -87,7 +87,7 @@ function skipCancel(){
 function toggleFast() { D.fastStart ? endFast() : beginFast(); }
 
 function openManualFast(){
-  const today = new Date().toISOString().slice(0,10);
+  const today = TODAY;
   const d = document.getElementById('mf-date'); if(d) d.value = today;
   const s = document.getElementById('mf-start'); if(s) s.value = '20:00';
   const ed = document.getElementById('mf-end-date'); if(ed) ed.value = today;
@@ -129,25 +129,18 @@ function saveManualFast(){
 }
 
 const FAST_START_MSGS = [
-  'Jejum iniciado. Cada hora agora trabalha a seu favor. 🔥',
-  'Começou. Disciplina é o que separa quem quer de quem faz.',
-  'Relógio rodando. Seu corpo já está trocando o combustível por gordura.',
-  'Iniciado. Lembre: a fome vem em ondas — e passa. O orgulho fica.',
-  'Vai com tudo. O mais difícil é começar — e você já começou.',
-  'Jejum ON. Bebe água, respira fundo e confia no processo.',
-  'Tá valendo. Cada hora sem comer é uma hora de reparo do corpo.',
-  'Foco. Você não está com fome — está com hábito. Deixa ele passar.',
+  'Jejum iniciado. Beba água ao longo das horas.',
+  'Relógio rodando. Se bater tontura ou fraqueza, coma e encerre.',
+  'Iniciado. A fome costuma vir em ondas e passar.',
 ];
 const FAST_END_MSGS = [
-  'Jejum concluído. Você cumpriu o combinado consigo mesmo. 💪',
-  'Feito. Agora quebre o jejum com calma e comida de verdade.',
-  'Concluído. Foi você maior que a vontade — mais uma vez.',
-  'Mais um no histórico. É a soma dos dias que transforma.',
-  'Encerrado com disciplina. Coma com consciência, sem atropelar.',
-  'Missão cumprida. Comece a janela com proteína e vegetais.',
+  'Jejum encerrado e registrado.',
+  'Encerrado. Coma com calma, comida de verdade.',
+  'Registrado. Comece pela proteína e pelos vegetais.',
 ];
 
 function beginFast() {
+  if(!fastingOn()){ toast('O jejum está em modo estudo. Ative a prática na aba Jejum.'); return; }
   D.fastStart = Date.now(); save();
   document.getElementById('fast-btn').textContent = tr('fast_end_btn');
   document.getElementById('fast-btn').classList.remove('btn-gold');

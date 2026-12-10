@@ -219,6 +219,7 @@
   <div class="fast-page-hero">
     <div style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:6px" id="fast-ey">PROTOCOLO</div>
     <div style="font-family:'Bebas Neue',sans-serif;font-size:38px;color:var(--text);letter-spacing:1px;margin-bottom:16px" id="fast-title">JEJUM INTERMITENTE</div>
+    <div class="fast-practice-only">
     <div class="badge" id="fast-badge"><div class="pulse" id="fast-pulse" style="display:none"></div><span id="fast-badge-txt">PRONTO PARA INICIAR</span></div>
 
     <div class="fast-timer-wrap" style="margin-top:20px">
@@ -235,8 +236,13 @@
         <div class="fast-zone-badge badge-gold" id="t-zone" style="background:transparent"></div>
       </div>
     </div>
+    </div>
   </div>
 
+  <!-- modo estudo × prática -->
+  <div id="fast-gate"></div>
+
+  <div class="fast-practice-only">
   <div class="fast-meta">
     <div class="fm-cell"><div class="fm-val" id="fm-goal">16H</div><div class="fm-lbl" id="fm-goal-l">Meta</div></div>
     <div class="fm-cell"><div class="fm-val" id="fm-rem">—</div><div class="fm-lbl" id="fm-rem-l">Restante</div></div>
@@ -252,24 +258,22 @@
     <button onclick="openManualFast()" style="background:transparent;border:none;color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.5px;cursor:pointer;padding:8px 0;opacity:.85">📅 REGISTRAR JEJUM DE DIA ANTERIOR</button>
   </div>
 
-  <!-- Checklist de Biohacking (diário) -->
-  <div id="biohack-card"></div>
-
   <div class="card" id="fast-coach-card" style="border-color:rgba(201,169,110,.3)">
-    <div class="card-hd"><div class="card-title" style="color:var(--gold)">🧭 COACH DE JEJUM</div></div>
+    <div class="card-hd"><div class="card-title" style="color:var(--gold)">🧭 PONTO DE PARTIDA</div></div>
     <div id="fast-coach-body"></div>
+  </div>
   </div>
 
   <!-- Coach de Jejum IA (chat) -->
   <div class="ai-chat-wrap">
     <div class="ai-chat-hd">
-      <div class="ai-chat-label">💬 COACH DE JEJUM IA</div>
+      <div class="ai-chat-label">💬 TIRA-DÚVIDAS SOBRE JEJUM (IA)</div>
       <div class="ai-chat-mode">Online</div>
     </div>
     <div class="quick-chips" id="fast-qchips"></div>
     <div class="ai-chat-feed" id="fast-chat-feed"></div>
     <div class="ai-chat-input-row">
-      <input class="ai-input" id="fast-input" type="text" placeholder="Pergunte sobre jejum, dieta, treino…" onkeydown="if(event.key==='Enter')sendFastMsg()">
+      <input class="ai-input" id="fast-input" type="text" placeholder="Tire uma dúvida sobre o que você está estudando" onkeydown="if(event.key==='Enter')sendFastMsg()">
       <button class="ai-send-btn" id="fast-send-btn" onclick="sendFastMsg()"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
     </div>
   </div>
@@ -280,34 +284,34 @@
   <!-- Tabela Evolutiva -->
   <div id="evolution-card"></div>
 
+  <div class="fast-practice-only">
   <div class="card">
     <div class="card-hd"><div class="card-title" id="proto-eye">PROTOCOLO</div></div>
     <div class="proto-grid" id="proto-grid">
-      <div class="proto-card" onclick="setProto(14,this)"><div class="proto-ratio">14:10</div><div class="proto-tag" id="pt14">Iniciante</div></div>
-      <div class="proto-card on" onclick="setProto(16,this)"><div class="proto-ratio">16:8</div><div class="proto-tag" id="pt16">Popular</div></div>
-      <div class="proto-card" onclick="setProto(18,this)"><div class="proto-ratio">18:6</div><div class="proto-tag" id="pt18">Avançado</div></div>
-      <div class="proto-card" onclick="setProto(20,this)"><div class="proto-ratio">20:4</div><div class="proto-tag" id="pt20">Guerreiro</div></div>
-      <div class="proto-card" onclick="setProto(24,this)"><div class="proto-ratio">OMAD</div><div class="proto-tag" id="pt24">1 refeição</div></div>
-      <div class="proto-card" onclick="setProto(36,this)"><div class="proto-ratio">36H</div><div class="proto-tag" id="pt36">Estendido</div></div>
+      <button type="button" class="proto-card" onclick="setProto(14,this)"><div class="proto-ratio">14:10</div><div class="proto-tag" id="pt14">Mais leve</div></button>
+      <button type="button" class="proto-card on" onclick="setProto(16,this)"><div class="proto-ratio">16:8</div><div class="proto-tag" id="pt16">Mais usado</div></button>
+      <button type="button" class="proto-card" onclick="setProto(18,this)"><div class="proto-ratio">18:6</div><div class="proto-tag" id="pt18">Mais longo</div></button>
     </div>
     <div class="custom-proto" id="cproto" onclick="document.getElementById('ch').focus()">
-      <label style="font-size:13px;color:var(--mid);flex:1" id="cproto-lbl">Personalizado:</label>
-      <input id="ch" class="custom-input" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="47" placeholder="h" oninput="setCustom(this.value)" onclick="event.stopPropagation()">
-      <span style="font-size:13px;color:var(--dim)" id="cproto-h">horas</span>
+      <label for="ch" style="font-size:13px;color:var(--mid);flex:1" id="cproto-lbl">Personalizado:</label>
+      <input id="ch" class="custom-input" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="16" placeholder="h" onchange="setCustom(this.value)" onclick="event.stopPropagation()">
+      <span style="font-size:13px;color:var(--dim)" id="cproto-h">horas (até 16)</span>
     </div>
   </div>
 
   <div class="card">
-    <div class="card-hd"><div class="card-title" id="streak-title">CONSISTÊNCIA</div><div style="font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--gold)" id="streak-n">0</div></div>
+    <div class="card-hd"><div class="card-title" id="streak-title">ESTA SEMANA</div><div style="font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--gold)" id="streak-n">0</div></div>
     <div class="week-strip" id="week-strip"></div>
+  </div>
   </div>
 
   <div class="card">
     <div class="card-hd"><div class="card-title" id="zones-eye">ZONAS DE JEJUM</div></div>
     <div class="zones-list" id="zones-list"></div>
+    <div style="font-size:12px;color:var(--dim);line-height:1.5;margin-top:10px">Tendências gerais descritas em estudos. O ritmo varia de pessoa para pessoa e não há hora marcada para cetose ou autofagia.</div>
   </div>
 
-  <div class="window-card" id="win-card"><div class="wc-eye" id="win-eye">JANELA DE ALIMENTAÇÃO</div><div class="wc-info" id="win-info"></div></div>
+  <div class="fast-practice-only"><div class="window-card" id="win-card"><div class="wc-eye" id="win-eye">JANELA DE ALIMENTAÇÃO</div><div class="wc-info" id="win-info"></div></div></div>
 
   <div class="card">
     <div class="card-hd"><div><div class="card-title" id="fh-title">HISTÓRICO</div></div><div style="font-size:11px;color:var(--dim)" id="fh-stats"></div></div>
@@ -399,13 +403,18 @@
 
     <!-- Macros summary -->
     <div class="stat-row" id="nut-macros-row">
-      <div class="stat-cell"><div class="stat-val gold" id="nut-kcal">—</div><div class="stat-lbl">kcal</div></div>
+      <div class="stat-cell"><div class="stat-val gold" id="nut-kcal">—</div><div class="stat-lbl">kcal do cardápio</div></div>
       <div class="stat-cell"><div class="stat-val green" id="nut-prot">—</div><div class="stat-lbl">Proteína</div></div>
       <div class="stat-cell"><div class="stat-val" id="nut-carb">—</div><div class="stat-lbl">Carbs</div></div>
       <div class="stat-cell"><div class="stat-val" id="nut-fat">—</div><div class="stat-lbl">Gordura</div></div>
     </div>
 
+    <div id="nut-target-note" style="margin:0 14px 10px;font-size:13px;color:var(--mid);line-height:1.5"></div>
+    <div id="carnivore-card" style="margin:0 14px 10px"></div>
+
     <div id="nut-meals-container"></div>
+
+    <button type="button" onclick="goPage('cut')" class="btn btn-outline" style="display:block;width:calc(100% - 28px);margin:0 14px 12px;min-height:48px">6-DAY CUT · fase curta de 6 dias</button>
 
     <!-- Extra foods -->
     <div style="margin:4px 14px 12px;background:var(--s1);border:1px solid rgba(220,80,80,.25);border-radius:var(--r);overflow:hidden">
@@ -489,8 +498,8 @@
             </div>
           </div>
           <div style="margin-top:4px">
-            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-bottom:5px;font-weight:600;letter-spacing:.5px;text-transform:uppercase"><span id="bmi-l0">Abaixo</span><span id="bmi-l1">Normal</span><span id="bmi-l2">Sobre</span><span id="bmi-l3">Obeso</span></div>
-            <div style="height:6px;border-radius:4px;background:linear-gradient(90deg,#5090D9 0%,#52A878 28%,#E8C040 58%,#C97A7A 82%,#A03030 100%);position:relative;margin-bottom:6px">
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-bottom:5px;font-weight:600;letter-spacing:.5px;text-transform:uppercase"><span id="bmi-l0">Abaixo</span><span id="bmi-l1">Faixa de referência</span><span id="bmi-l2">Acima</span></div>
+            <div style="height:6px;border-radius:4px;background:linear-gradient(90deg,var(--s3) 0%,var(--s3) 14%,var(--green) 14%,var(--green) 40%,var(--s3) 40%,var(--s3) 100%);position:relative;margin-bottom:6px">
               <div id="bmi-cursor" style="position:absolute;top:-5px;width:16px;height:16px;border-radius:50%;background:var(--s1);border:2px solid var(--text);box-shadow:var(--sh);transform:translateX(-50%);transition:left .7s cubic-bezier(.4,0,.2,1);left:50%"></div>
             </div>
             <div style="text-align:center;font-size:13px;color:var(--mid);font-weight:600" id="bmi-status">—</div>
@@ -618,7 +627,7 @@
     <div id="ob-prog-2" class="ob-progress"></div>
     <div class="ob-step">PASSO 2 DE 11</div>
     <div class="ob-title">Sobre você</div>
-    <div class="ob-sub">Usado para calcular calorias, BMI e personalizar o plano.</div>
+    <div class="ob-sub">Usado para calcular calorias, IMC e personalizar o plano.</div>
     <div class="ob-label">SEXO</div>
     <div class="ob-grid cols3" style="margin-bottom:24px">
       <div class="ob-option" id="sex-m" onclick="obSel('sex','m',this)"><div class="ob-option-icon">♂</div><div class="ob-option-title">Masculino</div></div>
@@ -699,10 +708,10 @@
     <div class="ob-field">
       <div class="ob-label">COMO VOCÊ VAI USAR O OPUS X?</div>
       <div class="ob-grid">
-        <div class="ob-option sel" id="mode-full" onclick="obSetMode('full',this)"><div class="ob-option-icon">🏋️⏱️🥗</div><div class="ob-option-title">Tudo</div><div class="ob-option-sub">Treino + Jejum + Nutrição</div></div>
+        <div class="ob-option sel" id="mode-full" onclick="obSetMode('full',this)"><div class="ob-option-icon">🏋️⏱️🥗</div><div class="ob-option-title">Tudo</div><div class="ob-option-sub">Treino + Nutrição + estudo do jejum</div></div>
         <div class="ob-option" id="mode-wo" onclick="obSetMode('wo',this)"><div class="ob-option-icon">🏋️</div><div class="ob-option-title">Só Treino</div><div class="ob-option-sub">Plano de treino</div></div>
         <div class="ob-option" id="mode-nut" onclick="obSetMode('nut',this)"><div class="ob-option-icon">🥗</div><div class="ob-option-title">Só Nutrição</div><div class="ob-option-sub">Dieta e refeições</div></div>
-        <div class="ob-option" id="mode-fast" onclick="obSetMode('fast',this)"><div class="ob-option-icon">⏱️</div><div class="ob-option-title">Só Jejum</div><div class="ob-option-sub">Protocolo de jejum</div></div>
+        <div class="ob-option" id="mode-fast" onclick="obSetMode('fast',this)"><div class="ob-option-icon">⏱️</div><div class="ob-option-title">Só Jejum</div><div class="ob-option-sub">Biblioteca de estudo</div></div>
         <div class="ob-option" id="mode-nutfast" onclick="obSetMode('nutfast',this)"><div class="ob-option-icon">🥗⏱️</div><div class="ob-option-title">Nutrição + Jejum</div><div class="ob-option-sub">Sem treino</div></div>
         <div class="ob-option" id="mode-wonut" onclick="obSetMode('wonut',this)"><div class="ob-option-icon">🏋️🥗</div><div class="ob-option-title">Treino + Nutrição</div><div class="ob-option-sub">Sem jejum</div></div>
         <div class="ob-option" id="mode-wofast" onclick="obSetMode('wofast',this)"><div class="ob-option-icon">🏋️⏱️</div><div class="ob-option-title">Treino + Jejum</div><div class="ob-option-sub">Sem plano de dieta</div></div>
@@ -1274,14 +1283,15 @@
   <div class="sheet">
     <div class="sheet-handle"></div>
     <div class="sheet-title">TROCAR PLANO</div>
-    <div class="sheet-desc">Escolha seu tipo de dieta. O plano de 7 dias será atualizado.</div>
+    <div class="sheet-desc">Escolha o tipo de cardápio. Sua meta de calorias e proteína continua a mesma; o que muda são os alimentos.</div>
     <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px" id="diet-options-list">
-      <button onclick="switchDietType('balanced')" class="diet-opt-btn" data-diet="balanced"><span class="diet-opt-name">Balanceada</span><span class="diet-opt-desc">2000 kcal · equilibrada</span></button>
-      <button onclick="switchDietType('keto')" class="diet-opt-btn" data-diet="keto"><span class="diet-opt-name">Keto</span><span class="diet-opt-desc">1800 kcal · alto gordura, zero carb</span></button>
-      <button onclick="switchDietType('paleo')" class="diet-opt-btn" data-diet="paleo"><span class="diet-opt-name">Paleo</span><span class="diet-opt-desc">2000 kcal · sem grãos/laticínios</span></button>
-      <button onclick="switchDietType('lowcarb')" class="diet-opt-btn" data-diet="lowcarb"><span class="diet-opt-name">Low Carb</span><span class="diet-opt-desc">1900 kcal · carbs reduzidos</span></button>
-      <button onclick="switchDietType('6meals')" class="diet-opt-btn" data-diet="6meals"><span class="diet-opt-name">6 Refeições</span><span class="diet-opt-desc">2200 kcal · 6 refeições/dia</span></button>
-      <button onclick="switchDietType('veg')" class="diet-opt-btn" data-diet="veg"><span class="diet-opt-name">Vegetariana</span><span class="diet-opt-desc">1950 kcal · sem carnes</span></button>
+      <button type="button" onclick="switchDietType('balanced')" class="diet-opt-btn" data-diet="balanced"><span class="diet-opt-name">Balanceada</span><span class="diet-opt-desc">proteína, carboidrato e gordura em equilíbrio</span></button>
+      <button type="button" onclick="switchDietType('lowcarb')" class="diet-opt-btn" data-diet="lowcarb"><span class="diet-opt-name">Low Carb</span><span class="diet-opt-desc">menos de 100 g de carboidrato por dia</span></button>
+      <button type="button" onclick="switchDietType('carnivore')" class="diet-opt-btn" data-diet="carnivore"><span class="diet-opt-name">Carnívora</span><span class="diet-opt-desc">só alimentos de origem animal · fase com prazo</span></button>
+      <button type="button" onclick="switchDietType('keto')" class="diet-opt-btn" data-diet="keto"><span class="diet-opt-name">Keto</span><span class="diet-opt-desc">gordura alta, carboidrato bem baixo</span></button>
+      <button type="button" onclick="switchDietType('paleo')" class="diet-opt-btn" data-diet="paleo"><span class="diet-opt-name">Paleo</span><span class="diet-opt-desc">sem grãos nem laticínios</span></button>
+      <button type="button" onclick="switchDietType('6meals')" class="diet-opt-btn" data-diet="6meals"><span class="diet-opt-name">6 Refeições</span><span class="diet-opt-desc">porções menores, 6 vezes ao dia</span></button>
+      <button type="button" onclick="switchDietType('veg')" class="diet-opt-btn" data-diet="veg"><span class="diet-opt-name">Vegetariana</span><span class="diet-opt-desc">sem carnes</span></button>
     </div>
     <button class="btn btn-outline btn-full" onclick="closeSheet('diet-switch-ov')">Fechar</button>
   </div>
@@ -1551,6 +1561,7 @@
 <script src="core/util.js"></script>
 <script src="core/schema.js"></script>
 <script src="core/merge.js"></script>
+<script src="core/limits.js"></script>
 <script src="core/auth.js"></script>
 <script src="core/analytics.js"></script>
 <script src="ui/dialogs.js"></script>
@@ -1560,6 +1571,7 @@
 <script src="core/privacy.js"></script>
 <script src="core/ai.js"></script>
 <script src="core/sync.js"></script>
+<script src="core/nutrition.js"></script>
 <script src="data/workout-plan.js"></script>
 <script src="data/nutrition-plans.js"></script>
 <script src="data/shopping.js"></script>

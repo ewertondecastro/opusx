@@ -149,12 +149,13 @@ function obSetDiet(diet, el){
 
 function applyTrainingMode(){
   const trainOn = !D.noTraining;
-  const fastOn  = D.useFasting !== false;
+  const fastTab = D.fastTab !== false;                     // aba Jejum: biblioteca de estudo (e cronômetro, se a prática estiver ativa)
+  const fastOn  = (typeof fastingOn==='function' && fastingOn()) || !!D.fastStart;   // prática: cronômetro e atalhos na Home
   const nutOn   = D.useNutrition !== false;
   const set = (id,show)=>{ const e=document.getElementById(id); if(e) e.style.display = show ? '' : 'none'; };
   // Abas
   set('nav-workout', trainOn);
-  set('nav-fast', fastOn);
+  set('nav-fast', fastTab);
   set('nav-nutrition', nutOn);
   // Seções da Home
   set('h-today-workout', trainOn);
@@ -162,11 +163,12 @@ function applyTrainingMode(){
   set('h-cardio-bar', trainOn);
   set('h-fast-bar-wrap', fastOn);
   set('st-jejum', fastOn); set('st-nutri', nutOn);
+  if(typeof renderFastGate==='function') renderFastGate();
 }
 
 // liga/desliga um módulo mantendo pelo menos um ativo
 function toggleModule(k){
-  const s = { treino:!D.noTraining, jejum:D.useFasting!==false, dieta:D.useNutrition!==false };
+  const s = { treino:!D.noTraining, jejum:D.fastTab!==false, dieta:D.useNutrition!==false };
   const next = { ...s, [k]: !s[k] };
   if(!next.treino && !next.jejum && !next.dieta){ toast('Deixe pelo menos um módulo ligado'); return; }
   applyModuleState(next);
@@ -182,7 +184,8 @@ function setModulePreset(p){
 }
 function applyModuleState(s){
   D.noTraining   = !s.treino;
-  D.useFasting   = s.jejum;
+  D.fastTab      = s.jejum;                 // liga ou esconde a aba; a prática do jejum só muda dentro da aba, por decisão
+  if(!s.jejum){ D.useFasting = false; D.fastManualAt = null; }
   D.useNutrition = s.dieta;
   save();
   applyTrainingMode();
@@ -202,13 +205,13 @@ function renderTrainingToggle(){
   wrap.style.display = 'block';
   const mods = [
     {k:'treino', on:!D.noTraining,          icon:'🏋️', label:'Treino'},
-    {k:'jejum',  on:D.useFasting!==false,   icon:'⏱️', label:'Jejum'},
+    {k:'jejum',  on:D.fastTab!==false,      icon:'⏱️', label:'Jejum', onTxt:(typeof fastingOn==='function'&&fastingOn())?'PRÁTICA':'ESTUDO'},
     {k:'dieta',  on:D.useNutrition!==false, icon:'🥗', label:'Dieta'},
   ];
   const chips = mods.map(m=>`<div onclick="toggleModule(${jsArg(m.k)})" style="flex:1;text-align:center;cursor:pointer;padding:14px 8px;border-radius:12px;border:1.5px solid ${esc(m.on?'var(--gold)':'var(--bdr)')};background:${esc(m.on?'var(--gold-bg)':'var(--s2)')}">
       <div style="font-size:22px;margin-bottom:4px;opacity:${esc(m.on?1:.45)}">${esc(m.icon)}</div>
       <div style="font-size:13px;font-weight:700;color:${esc(m.on?'var(--gold)':'var(--mid)')}">${esc(m.label)}</div>
-      <div style="font-size:9px;margin-top:3px;letter-spacing:1px;color:${esc(m.on?'var(--gold)':'var(--dim)')}">${esc(m.on?'LIGADO':'DESLIGADO')}</div>
+      <div style="font-size:9px;margin-top:3px;letter-spacing:1px;color:${esc(m.on?'var(--gold)':'var(--dim)')}">${esc(m.on?(m.onTxt||'LIGADO'):'DESLIGADO')}</div>
     </div>`).join('');
   const presets = [['🏋️⏱️🥗 Tudo','all'],['Só Treino','treino'],['Só Jejum','jejum'],['Só Dieta','dieta']]
     .map(([lbl,p])=>`<div onclick="setModulePreset(${jsArg(p)})" style="flex:1;text-align:center;cursor:pointer;padding:9px 4px;border-radius:8px;background:var(--s2);border:1px solid var(--bdr);font-size:11px;font-weight:700;color:var(--mid)">${esc(lbl)}</div>`).join('');
@@ -276,9 +279,8 @@ function installWeeklyPlanSilent(sessions, schedMap){
 function autoSetupFromProfile(){
   const p=D.userProfile||{};
   // Metas de calorias/proteína (se ainda não definidas manualmente)
-  try{ const t=estTargets(); if(!D.calGoal) D.calGoal=t.cal; if(!D.proteinGoal) D.proteinGoal=t.protein; }catch(e){}
+  // metas de caloria e proteína ficam automáticas (estTargets) até a pessoa editar
   // Protocolo de jejum sugerido pelo objetivo
-  if(D.useFasting!==false){ try{ const s=suggestFastProtocol(); if(s&&s.h){ D.fastH=s.h; if(typeof buildZones==='function') buildZones(); } }catch(e){} }
   // Plano de treino semanal (só se treino ligado e ainda sem plano ativo)
   if(!D.noTraining && !(D.customPlan&&D.customPlan.active)){
     try{
@@ -295,7 +297,6 @@ function autoSetupFromProfile(){
 // Re-monta jejum + plano de treino a partir do objetivo atual (preserva sessões próprias)
 function rebuildFromGoal(){
   const p=D.userProfile||{};
-  if(D.useFasting!==false){ try{ const s=suggestFastProtocol(); if(s&&s.h){ D.fastH=s.h; if(typeof buildZones==='function') buildZones(); } }catch(e){} }
   if(!D.noTraining){
     try{
       const goals=Array.isArray(p.goals)?p.goals:[];
@@ -412,7 +413,8 @@ function obFinish() {
   D.dietType = obProfile.dietType || 'balanced';
   D.noTraining = !obProfile.training;
   D.useNutrition = obProfile.useNutrition !== false;
-  D.useFasting = obProfile.useFasting !== false;
+  D.fastTab = obProfile.useFasting !== false;   // o onboarding só decide se a aba de estudo aparece
+  D.useFasting = false;                          // a prática do jejum nunca liga sozinha
   D.onboarded = true;
   if(!D.weightLog) D.weightLog=[];
   if(wLbs) {

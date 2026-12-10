@@ -12,7 +12,7 @@ var _isISODate = _U ? _U.isISODate : isISODate;
 
 // v1 = formato original (datas em toDateString, marcações sem data)
 // v2 = datas ISO, marcações de treino/refeição presas ao dia, campo log removido, meta de data genérica
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 const DEFAULT_GOAL_DATE = '2027-07-31';
 
 function defaultState() {
@@ -36,7 +36,9 @@ function defaultState() {
     woExLoad: {},
     woExpand: {},
     dietStartDate: null,
-    appMode: 'full', dietType: 'balanced', useNutrition: true, useFasting: true,
+    appMode: 'full', dietType: 'balanced', useNutrition: true,
+    useFasting: false,       // jejum nasce em modo estudo; a prática só liga por decisão (ver core/limits.js fastGate)
+    fastTab: true,           // aba Jejum (biblioteca de estudo) visível
     weightUnit: 'lbs',
     nutDay: 0,
     coachChats: { trainer: [], nutritionist: [] },
@@ -149,7 +151,19 @@ function _migrate_1_to_2(d, ctx) {
   return notes;
 }
 
-const MIGRATIONS = { 1: _migrate_1_to_2 };
+// v3 (Fase 2): jejum em modo estudo, protocolos extremos fora, restos de biohacking e de sequências punitivas fora.
+function _migrate_2_to_3(d, ctx) {
+  const notes = [];
+  // A aba continua onde estava; a prática desliga até a pessoa ativar de novo, por decisão.
+  if (d.fastTab === undefined) d.fastTab = d.useFasting !== false;
+  if (d.useFasting !== false && !d.fastManualAt) { d.useFasting = false; notes.push('jejum passou para o modo estudo (o histórico continua)'); }
+  if (Number(d.fastH) > 18) { d.fastH = 16; notes.push('protocolo de jejum acima de 18 h voltou para 16 h'); }
+  if (d.biohack !== undefined) { delete d.biohack; notes.push('checklist diário de biohacking removido'); }
+  d.schemaVersion = 3;
+  return notes;
+}
+
+const MIGRATIONS = { 1: _migrate_1_to_2, 2: _migrate_2_to_3 };
 
 // Leva um estado de qualquer versão até SCHEMA_VERSION. Não lança: devolve o relatório.
 //   { state, from, to, notes, newer }

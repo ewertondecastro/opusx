@@ -94,9 +94,15 @@ function save() {
 function saveFailed() { return _saveFailed; }
 
 // Virou o dia? Zera o que é diário, solta as marcações de treino antigas e poda o que é velho.
+// Meta de sono em horas. Configurável, padrão 7, nunca abaixo de 7.
+const SLEEP_GOAL_MIN = 7, SLEEP_GOAL_MAX = 10;
+function sleepGoalH() { const v = Number(D && D.sleepGoal); return (v >= SLEEP_GOAL_MIN && v <= SLEEP_GOAL_MAX) ? v : SLEEP_GOAL_MIN; }
+
 function checkDayRollover(opts) {
   const r = rollDay(D, todayISO(), Date.now());
-  if (r.dayChanged || r.exCleared || r.pruned) {
+  let cutDone = false;
+  try { cutDone = typeof cutAutoFinish === 'function' && cutAutoFinish(); } catch (e) {}
+  if (r.dayChanged || r.exCleared || r.pruned || cutDone) {
     save();
     if (!(opts && opts.silent) && typeof refreshUI === 'function') { try { refreshUI(); } catch (e) {} }
   }

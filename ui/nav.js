@@ -10,7 +10,7 @@ function goPage(id) {
   if(navEl) navEl.classList.add('on');
   if (id==='history') { renderWeightPage(); renderWorkoutHistory(); renderFastHistory2(); renderNutHistory(); }
   if (id==='profile') { renderProfilePage(); }
-  if (id==='fast') { renderFastCoach(); renderBiohack(); renderFastLibrary(); renderFastChips(); renderEvolution(); }
+  if (id==='fast') { renderFastGate(); if(fastingOn()) renderFastCoach(); renderFastLibrary(); renderFastChips(); renderEvolution(); }
   if (id==='nutrition') { renderNutDay(); renderFoodGuide(); }
   if (id==='home' && typeof initHome==='function') { initHome(); }
   if (id==='cut' && typeof renderCutPage==='function') { renderCutPage(); }
@@ -31,21 +31,13 @@ function suggestFastProtocol(){
   let h, why;
   if(exp < 3){
     h = 14;
-    why = 'Você está no começo do jejum. O 14:10 adapta seu corpo sem sofrimento — domine-o por 1-2 semanas antes de subir.';
+    why = 'Para quem está começando, o 14:10 costuma ser o mais fácil de manter. Vale ficar nele uma ou duas semanas antes de pensar em mudar.';
   } else if(goals.includes('hyper')){
     h = 14;
-    why = 'Seu foco é ganho de massa. Uma janela de alimentação maior (14:10) facilita comer proteína e calorias suficientes pra crescer.';
-  } else if(goals.includes('fat')){
-    h = exp > 15 ? 18 : 16;
-    why = exp > 15
-      ? 'Pra perda de gordura, o 18:6 estende a queima — e você já tem rodagem suficiente pra encarar.'
-      : 'Pra perda de gordura, o 16:8 é o ponto ideal entre resultado e algo que dá pra manter todo dia.';
-  } else if(goals.includes('recomp')){
-    h = 16;
-    why = 'Recomposição pede equilíbrio: o 16:8 favorece a queima de gordura sem comprometer a recuperação muscular.';
+    why = 'Com foco em ganho de massa, uma janela maior para comer (14:10) facilita bater proteína e calorias.';
   } else {
     h = 16;
-    why = 'O 16:8 é o protocolo mais estudado e equilibrado — ótima escolha pra saúde, energia e constância.';
+    why = 'O 16:8 é o formato mais estudado. O resultado depende do total que você come no dia, não só do horário.';
   }
   return { h, why };
 }
