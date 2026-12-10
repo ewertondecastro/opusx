@@ -28,7 +28,8 @@ function exDefaults(m){
 function orderedPool(m, kneeSafe){
   let pool = (MUSCLE_ALTS[m]||[]).slice();
   if(kneeSafe && ['quadriceps','posterior','gluteo'].includes(m)) pool = pool.filter(e=>!KNEE_AVOID.includes(e.name));
-  return pool;
+  // limitações do perfil são filtro rígido: o que está bloqueado nem entra no sorteio
+  return filterExercises(pool, D);
 }
 // cardio final de 15 min (baixo impacto) — mantém o treino dentro de 1h
 function _cardioFinisher(){
@@ -135,15 +136,15 @@ async function runAIWorkout(){
   try{
     const _hist = (typeof recentTrainingText==='function') ? recentTrainingText() : '';
     const _rd = (typeof readinessToday==='function') ? readinessToday() : null;
-    const _rdTxt = _rd==='low' ? 'HOJE ele marcou que está FRACO/cansado: reduza volume e carga, treino mais curto, foco em técnica e recuperação.' : _rd==='high' ? 'Hoje ele está bem disposto.' : '';
-    const sys=`Você é um personal trainer de elite montando UM treino para HOJE. PERFIL DO USUÁRIO: ${userProfileText()}. ${_rdTxt} ${_hist?('HISTÓRICO RECENTE: '+_hist+'. Não repita à toa o mesmo grupo do último treino; se fizer sentido repetir, tudo bem. Sobre carga: o usuário anda se sentindo FRACO — por padrão sugira REPETIR a última carga conhecida (não aumente), e só proponha subir se claramente fizer sentido.'):''} ${kneeSafe?'IMPORTANTE: poupe o joelho — evite agachamento livre profundo, afundo, búlgaro e qualquer impacto; prefira leg press, cadeira extensora, mesa flexora, hip thrust e máquinas.':''} Respeite as PRIORIDADES/FOCO do perfil acima (ex: postura, grupos que ele quer priorizar). RESTRIÇÃO DE TEMPO: o treino TODO cabe em 1 HORA — faça 5 a 6 exercícios de FORÇA (~45 min) e SEMPRE inclua como ÚLTIMO exercício um cardio de 15 min de baixo impacto (bike/remo/elíptico/esteira), com reps "15 min". Retorne SOMENTE um JSON válido, sem markdown, neste formato exato: {"title":"título curto","focus":"grupos separados por vírgula","exercises":[{"name":"nome do exercício em português","sets":number,"reps":"faixa ex 10-12","rest":"ex 60s","notes":"uma dica curta de execução em português","muscle":"um de: peito,costas,ombro,biceps,triceps,quadriceps,posterior,gluteo,panturrilha,abdomen"}]}. Use nomes de exercícios comuns e reconhecíveis.`;
+    const _rdTxt = _rd==='low' ? 'HOJE o usuário marcou que está fraco ou cansado: reduza o volume, treino mais curto, foco em técnica e recuperação.' : _rd==='high' ? 'Hoje o usuário está bem disposto.' : '';
+    const sys=`Você é um personal trainer de elite montando UM treino para HOJE. PERFIL DO USUÁRIO: ${userProfileText()}. ${_rdTxt} ${_hist?('HISTÓRICO RECENTE: '+_hist+'. Não repita à toa o mesmo grupo do último treino; se fizer sentido repetir, tudo bem. Não defina carga: o app calcula a carga de cada exercício pela progressão.'):''} REGRAS DE SEGURANÇA (obrigatórias): ${coachSafetyRules()} ${kneeSafe?'O usuário pediu para poupar o joelho neste treino: evite agachamento livre profundo, afundo, búlgaro e qualquer impacto; prefira leg press, mesa flexora, hip thrust e máquinas.':''} Respeite as prioridades do perfil. O treino cabe em 1 hora: 5 a 6 exercícios de força. Se couber, termine com um cardio leve em Zona 2 (reps "10 min" a "15 min"), sem HIIT e sem saltos. Retorne SOMENTE um JSON válido, sem markdown, neste formato exato: {"title":"título curto","focus":"grupos separados por vírgula","exercises":[{"name":"nome do exercício em português","sets":number,"reps":"faixa ex 10-12","rest":"ex 60s","notes":"uma dica curta de execução em português","muscle":"um de: peito,costas,ombro,biceps,triceps,quadriceps,posterior,gluteo,panturrilha,abdomen"}]}. Use nomes de exercícios comuns e reconhecíveis.`;
     const parsed=await askClaudeJson({system:sys,messages:[{role:'user',content:'Pedido: '+txt}],effort:'medium'});
     const exs=(parsed.exercises||[]).filter(e=>e&&e.name).map(e=>({
       name:String(e.name), sets:parseInt(e.sets)||3, reps:String(e.reps||'10-12'),
       rest:String(e.rest||'60s'), load:'', notes:String(e.notes||''), muscle:e.muscle||''
     }));
     if(!exs.length) throw new Error('vazio');
-    D.quickWorkout={ id:Date.now(), name:parsed.title||'✨ Treino IA', focus:(parsed.focus||'Personalizado')+(kneeSafe?' · poupa joelho':''), exercises:exs, ts:Date.now(), quick:true, ai:true };
+    D.quickWorkout={ id:Date.now(), name:parsed.title||'✨ Treino IA', focus:(parsed.focus||'Personalizado')+(kneeSafe?' · poupa joelho':''), exercises:guardExercises(exs), ts:Date.now(), quick:true, ai:true };
     save();
     closeSheet('bodypart-ov');
     renderQuickWorkout();
@@ -333,11 +334,11 @@ function renderCustomPlan(){
 }
 
 // ── PRESET: Plano "Queima 60" — força + cárdio em 1h, adaptado p/ joelho ──
-function loadBurnPlan(){
+async function loadBurnPlan(){
   D.customPlan = D.customPlan || { active:false, sessions:[] };
   D.customPlan.sessions = D.customPlan.sessions || [];
   if(D.customPlan.sessions.some(s=>s.preset==='burn60')){
-    if(!confirm('Recarregar o plano Queima 60? Isso substitui as sessões deste preset (suas outras sessões ficam intactas).')) return;
+    if(!(await uiConfirm('Isso substitui as sessões deste preset. As suas outras sessões ficam como estão.', { title:'Recarregar o Queima 60?', ok:'Recarregar' }))) return;
   }
   // remove versão anterior deste preset, preserva sessões criadas por você
   D.customPlan.sessions = D.customPlan.sessions.filter(s=>s.preset!=='burn60');
@@ -356,7 +357,7 @@ function loadBurnPlan(){
       {name:'🏁 Finalizador — Intervalado Bike/Remo',sets:1,reps:'15 min',rest:'—',load:'30s forte / 75s leve',notes:'Baixo impacto pro joelho. 30s puxando forte, 75s leve pra recuperar. Fecha o treino em 1h e conta na meta de cardio.'},
     ]),
     mk(2,'🔥 Força B — Corpo Inteiro','Variação · supersets · ~60 min',[
-      {name:'A1) Elevação Pélvica (Hip Thrust)',sets:3,reps:'12-15',rest:'60s',load:'',notes:'Costas apoiadas no banco, queixo no peito. Suba pelo calcanhar e aperte o glúteo no topo 1s. Não force a lombar.'},
+      {name:'A1) Elevação Pélvica (Hip Thrust)',sets:3,reps:'12-15',rest:'60s',load:'',notes:'Costas apoiadas no banco, olhar para a frente. Suba pelo calcanhar e aperte o glúteo no topo 1s. Não force a lombar.'},
       {name:'A2) Crucifixo / Peck Deck',sets:3,reps:'12-15',rest:'60s',load:'',notes:'Cotovelos levemente flexionados e fixos. Abra controlando o alongamento do peito, feche apertando no centro.'},
       {name:'B1) Stiff com Halteres',sets:3,reps:'10-12',rest:'60s',load:'',notes:'Igual ao RDL: empurre o quadril pra trás, joelhos quase retos, costas neutras. Desça até sentir o posterior, sem arredondar.'},
       {name:'B2) Remada Baixa (Cabo)',sets:3,reps:'10-12',rest:'60s',load:'',notes:'Tronco firme, puxe até o umbigo, aperte as escápulas. Não use impulso da lombar.'},
@@ -375,7 +376,7 @@ function loadBurnPlan(){
     ]),
   ];
   // preset primeiro, depois suas sessões
-  D.customPlan.sessions = presets.concat(D.customPlan.sessions);
+  D.customPlan.sessions = guardSessions(presets).concat(D.customPlan.sessions);
   D.customPlan.active = true;
   // cronograma semanal padrão: Força A/B 4x + cárdio 2x + descanso domingo
   const idA = base+1, idB = base+2, idC = base+3;

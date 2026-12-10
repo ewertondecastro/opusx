@@ -78,6 +78,19 @@ Legenda: [x] feito e testado · [~] parcial (ver nota) · [ ] pendente
 - [x] `TRAINER_SYSTEM`, `NUT_SYSTEM`, `COACH_SYSTEM` e `FAST_COACH_SYSTEM` com regras de segurança tiradas do perfil, sem diagnóstico nem prescrição
 - [~] O preset 18:6 ficou (o pedido listou só 20:4, OMAD e 36H), embora o personalizado pare em 16 h. Decidir se sai também
 
+### 3. Treino, limitações e progressão (em andamento)
+- [x] `rxDecide` (função pura em `core/progression.js`): retorno pós-pausa (mais de 14 dias reduz 10%, mais de 28 reduz 20%, mais de 56 reduz 30%, nunca sobe), igual depois de doença ou dor, RIR em 1 toque (RIR 0 ou dor nunca sobe carga), sessão parcial não sobe carga, teto de 20 séries por grupo na semana, semana leve por sinais de fadiga, kg e lb
+- [x] Séries reais do exercício no lugar de `NSERIES = 3`; linha de série única (`seriesRowHTML`) com META separada do FEITO
+- [x] Sessão parcial com motivo (dor, tempo, cansaço) em `logSession` e `logCustomSession`
+- [x] Fora: `_progressionTip`, `progressionInsight`, `saveWoExLoad`, `_VOL_FOCO`
+- [x] `ui/safety.js`: geradores passam por `guardExercises` (treino por músculo, IA, coach, plano semanal, Queima 60, cut); aviso com troca em 1 toque no que já estava salvo; aquecimento de 5 a 8 min; liberação profissional declarada
+- [x] `buildAutoSchedule`: máximo 5 dias de força; `sanitizeSchedule` no plano semanal
+- [x] `openAlternatives` ordenado por risco, com regressão, equivalente e progressão; remada alta fora do padrão; cues do pulldown e da elevação lateral corrigidas
+- [ ] Plano padrão (`WORKOUT_PLAN`) com membros inferiores de baixo impacto e sem cargas pessoais
+- [ ] Módulo Stamina & Energia (`core/stamina.js`) e cartão no lugar do cardio diário
+- [ ] "BOM DIA, EWERTON" fixo no `index.html`; `#clearance-banner` no HTML; seletor kg/lb na tela; checkbox "poupar o joelho" pelo perfil
+- [ ] Testes novos de `rxDecide`, filtros de limitação, agenda e conversão kg/lb
+
 ## Bugs reproduzidos no código original (commit 3b65b0e)
 Os testes de `tests/fase1-dados.test.js` foram escritos antes das correções e rodados contra o código original: 20 de 20 falharam. Os de `tests/fase1-seguranca.test.js` rodados contra o código antes do escape: 4 de 7 falharam (os outros 3 testam helpers novos).
 

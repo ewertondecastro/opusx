@@ -71,15 +71,11 @@ function buildSessionHTML(key, session, idx) {
     </div>`;
   }
 
-  const NSERIES = 3;
   const exercises = (session.exercises||[]);
   const checked = D.exChecked||{};
 
-  // exercise done = all series checked OR exercise-level checked
-  const doneCount = exercises.filter((_,i)=>{
-    const ek = key+'_ex_'+i;
-    return !!checked[ek] || Array.from({length:NSERIES},(_,s)=>!!checked['wos_'+ek+'_s'+s]).every(Boolean);
-  }).length;
+  // concluído = marcado no exercício (as séries marcam isso sozinhas ao fechar a última)
+  const doneCount = exercises.filter((_,i)=>!!checked[key+'_ex_'+i]).length;
   const progPct = exercises.length?Math.round(doneCount/exercises.length*100):0;
 
   const exHTML = exercises.map((origEx,i)=>{
@@ -97,15 +93,19 @@ function buildSessionHTML(key, session, idx) {
     window._exKeyName = window._exKeyName || {}; window._exKeyName[exKey] = ex.name;
     window._exMeta = window._exMeta || {};
     window._exMeta[exKey] = { name:ex.name, sets:ex.sets, reps:ex.reps, notes:ex.notes||'', siblings:(exercises||[]).map(e=>e.name+' '+e.sets+'×'+e.reps) };
-    const exAllDone = Array.from({length:NSERIES},(_,s)=>!!checked['wos_'+exKey+'_s'+s]).every(Boolean);
+    const isCardio = /min/i.test(ex.reps||'');
+    // 📈 prescrição de hoje (dupla progressão) com as séries reais do exercício
+    const rx = (!isCardio && typeof prescribe==='function') ? prescribe(ex.name, ex) : null;
+    const nSeries = isCardio ? 0 : exSetCount(ex, rx);
+    window._exMeta[exKey].nSets = nSeries;
+    const exAllDone = nSeries>0 && Array.from({length:nSeries},(_,s)=>!!checked['wos_'+exKey+'_s'+s]).every(Boolean);
     const exDone = !!checked[exKey] || exAllDone;
+    const block = (typeof limitBannerHTML==='function') ? limitBannerHTML(ex.name, 'wo', exKey) : '';
     const fbKey = key+'_'+i+'_fb';
     const fb = (D.exFeedback||{})[fbKey]||'';
     const isExpanded = !!(D.woExpand||{})[exKey];
     const restSecs = parseRestSecs(ex.rest);
     const isTimed = isTimedEx(ex);
-    // 📈 prescrição de hoje (dupla progressão) — plano pronto tem 3 séries fixas
-    const rx = (typeof prescribe==='function') ? prescribe(ex.name, ex, {fixedSets:NSERIES}) : null;
     if(rx) window._exMeta[exKey].target = rxShort(rx)+' — '+rx.why;
 
     // Last session reference: per-series history → woExLoad → carga por NOME (qualquer aba)
@@ -123,59 +123,12 @@ function buildSessionHTML(key, session, idx) {
       return '';
     })();
 
-    // Per-series rows
-    const seriesRows = Array.from({length:NSERIES},(_,s)=>{
-      const sk = 'wos_'+exKey+'_s'+s;
-      const sdone = !!checked[sk];
-      const sd = (D.seriesData||{})[sk]||{};
-      const refReps = (rx && rx.repsTarget) ? String(rx.repsTarget) : (lastSeries?.[s]?.reps || (s===0&&legacyLast?.reps)||'');
-      const refLoad = (rx && rx.load!=null) ? String(rx.load) : (lastSeries?.[s]?.load || (s===0&&legacyLast?.load)||'');
-      const ck = 'wo_'+exKey+'_'+s; // timer key
-      // Pre-fill with previous session values if no current session data
-      const fillReps = sd.reps || refReps || '';
-      const fillLoad = sd.load || refLoad || '';
-      const repsHasRef = !sd.reps && refReps;
-      const loadHasRef = !sd.load && refLoad;
-
-      return `<div id="srow-${esc(sk)}" style="display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--bdr);background:${esc(sdone?'rgba(82,168,120,.06)':'')}">
-        <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;width:32px">
-          <span style="font-size:10px;color:var(--dim);font-weight:700;letter-spacing:.5px">S${esc(s+1)}</span>
-          <div id="wochk-${esc(sk)}" onclick="woSeriesDone(${jsArg(sk)},${jsArg(exKey)},${jsVal(s)},${jsVal(NSERIES)})" style="width:26px;height:26px;border-radius:6px;border:1.5px solid ${esc(sdone?'var(--green)':'var(--bdr2)')};background:${esc(sdone?'var(--green)':'transparent')};display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;flex-shrink:0">
-            <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;display:${esc(sdone?'block':'none')}"><polyline points="20 6 9 17 4 12"/></svg>
-          </div>
-        </div>
-        <div style="flex:1;min-width:0">
-          <div style="font-size:9px;color:var(--dim);font-weight:700;letter-spacing:1px;margin-bottom:3px">${esc(isTimed?'TEMPO (seg)':'REPS')}</div>
-          <div style="position:relative">
-            <input type="number" inputmode="numeric" id="woreps-${esc(sk)}"
-              placeholder="${esc(isTimed?'seg':ex.reps.split(/[-–]/)[0].trim()||'10')}" value="${esc(fillReps)}"
-              style="width:${esc(isTimed?'80px':'56px')};background:var(--s2);border:1px solid ${esc(repsHasRef?'rgba(201,169,110,.35)':'var(--bdr)')};color:${esc(repsHasRef?'var(--gold)':'var(--text)')};font-family:'Bebas Neue',sans-serif;font-size:20px;padding:6px 8px;border-radius:6px;outline:none;text-align:center"
-              onfocus="this.style.borderColor='var(--gold)';this.style.color='var(--text)'" onblur="this.style.borderColor='var(--bdr)'"
-              onchange="saveWoSeriesData(${jsArg(sk)},${jsArg(exKey)})">
-          </div>
-        </div>
-        ${isTimed ? '' : `<div style="flex:1;min-width:0">
-          <div style="font-size:9px;color:var(--dim);font-weight:700;letter-spacing:1px;margin-bottom:3px">CARGA</div>
-          <div style="position:relative">
-            <input type="text" inputmode="decimal" id="woload-${esc(sk)}"
-              placeholder="lbs" value="${esc(fillLoad)}"
-              style="width:64px;background:var(--s2);border:1px solid ${esc(loadHasRef?'rgba(201,169,110,.35)':'var(--bdr)')};color:var(--gold);font-family:'Bebas Neue',sans-serif;font-size:20px;padding:6px 8px;border-radius:6px;outline:none;text-align:center"
-              onfocus="this.style.borderColor='var(--gold)'" onblur="this.style.borderColor='var(--bdr)'"
-              onchange="saveWoSeriesData(${jsArg(sk)},${jsArg(exKey)})">
-          </div>
-        </div>`}
-        <button onclick="woSeriesDone(${jsArg(sk)},${jsArg(exKey)},${jsVal(s)},${jsVal(NSERIES)},true);startRestTimer(${jsArg(ck)},${jsVal(restSecs)})"
-          style="padding:8px 10px;background:var(--gold-bg);border:1px solid rgba(201,169,110,.3);border-radius:6px;color:var(--gold);font-size:10px;font-weight:700;cursor:pointer;flex-shrink:0;white-space:nowrap">
-          ✓ ${esc(restSecs>=60?Math.floor(restSecs/60)+'m':restSecs+'s')}
-        </button>
-      </div>
-      <div class="rest-timer-wrap" id="timer-${esc(ck)}">
-        <div class="rest-timer-num" id="timer-num-${esc(ck)}">${esc(restSecs)}</div>
-        <div class="rest-timer-bar"><div class="rest-timer-fill" id="timer-bar-${esc(ck)}" style="width:100%"></div></div>
-        <button class="btn-start-rest" onclick="startRestTimer(${jsArg(ck)},${jsVal(restSecs)})">RESET</button>
-        <button class="btn-start-rest" onclick="stopRestTimer(${jsArg(ck)})" style="background:var(--s2);color:var(--mid);border:1px solid var(--bdr)">✕</button>
-      </div>`;
-    }).join('');
+    const seriesRows = Array.from({length:nSeries},(_,s)=>seriesRowHTML({
+      exKey, idx:s, total:nSeries, timed:isTimed, restSecs, ck:'wo_'+exKey+'_'+s,
+      tReps:(rx && rx.repsTarget) ? String(rx.repsTarget) : (lastSeries?.[s]?.reps || (s===0&&legacyLast?.reps)||''),
+      tLoad:(rx && rx.load!=null) ? String(rx.load) : (lastSeries?.[s]?.load || (s===0&&legacyLast?.load)||''),
+      repsPh:(ex.reps||'').split(/[-–]/)[0].trim()||'10',
+    })).join('');
 
     return `<div class="ex-row${esc(exDone?' done-ex':'')}" id="exrow-${esc(exKey)}">
       <div class="ex-top" style="cursor:pointer" onclick="toggleWoExpand(${jsArg(exKey)})">
@@ -200,9 +153,11 @@ function buildSessionHTML(key, session, idx) {
         </div>
       </div>
       <div id="woexp-${esc(exKey)}" style="display:${esc(isExpanded?'block':'none')}">
+        ${block}
         ${rx ? rxBoxHTML(rx, ex, exKey, `openAlternatives(${jsArg(ex._substituted?ex._origName:ex.name)},'wo',${jsArg(exKey)})`) : ''}
-        ${warmupHint((rx&&rx.load!=null) ? rx.load : ((!isTimed&&ex.load) ? ex.load : (lastSeries&&lastSeries[0]&&lastSeries[0].load)))}
-        <div style="background:var(--s1);border-top:1px solid var(--bdr)">${seriesRows}</div>
+        ${isCardio ? `<div style="padding:12px 14px;border-top:1px solid var(--bdr);font-size:13px;color:var(--mid);line-height:1.6">⏱️ <strong style="color:var(--text)">${esc(ex.reps)}</strong>${ex.load?` · <span style="color:var(--gold)">${esc(ex.load)}</span>`:''}<div style="font-size:12px;color:var(--dim);margin-top:6px">Marque no ✓ ao lado quando terminar: os minutos entram na sua semana de stamina.</div></div>` : warmupHint((rx&&rx.load!=null) ? rx.load : ((!isTimed&&ex.load) ? ex.load : (lastSeries&&lastSeries[0]&&lastSeries[0].load)))}
+        ${nSeries ? `<div style="background:var(--s1);border-top:1px solid var(--bdr)">${seriesRows}</div>` : ''}
+        ${(!rx && nSeries) ? `<div style="padding:0 14px 10px;background:var(--s1)">${rirButtonsHTML(ex.name)}</div>` : ''}
         <div style="padding:10px 14px;border-top:1px solid var(--bdr)">
           <div class="ex-notes"><strong>${esc(lang==='pt'?'EXECUÇÃO':'EXECUTION')}</strong>${esc(ex.notes)}</div>
           <textarea class="ex-feedback-input" id="fb-${esc(fbKey)}" placeholder="${esc(tr('feedback_ph'))}">${esc(fb)}</textarea>
@@ -227,7 +182,8 @@ function buildSessionHTML(key, session, idx) {
       <div class="badge badge-gold">${esc(doneCount)}/${esc(exercises.length)}</div>
     </div>
     <div class="session-progress-bar"><div class="spb-fill" id="spb-${esc(key)}" style="width:${esc(progPct)}%"></div></div>
-    ${typeof rxSessionSummary==='function' ? rxSessionSummary(exercises,{fixedSets:NSERIES}) : ''}
+    ${typeof warmupBlockHTML==='function' && session.type==='lift' ? warmupBlockHTML('wo_'+key) : ''}
+    ${typeof rxSessionSummary==='function' ? rxSessionSummary(exercises.filter(e=>!/min/i.test(e.reps||''))) : ''}
     <div class="exercise-list">${exHTML}</div>
     ${renderExtraEx('wo_'+key, 'Adicionar ao treino de hoje.')}
     <div class="session-feedback">
@@ -299,12 +255,45 @@ function toggleWoExpand(exKey) {
   if(btn)   btn.textContent      = D.woExpand[exKey] ? '−' : '+';
 }
 
-function saveWoSeriesData(sk, exKey) {
+// Linha de uma série. À esquerda fica a META sugerida (só leitura); nos campos entra o que foi FEITO.
+// Campo vazio + ✓ = fez exatamente a meta. Usada pelo plano padrão e pelos treinos próprios.
+function seriesRowHTML(o) {
+  const sk = 'wos_'+o.exKey+'_s'+o.idx;
+  const sdone = !!(D.exChecked||{})[sk];
+  const sd = (D.seriesData||{})[sk]||{};
+  const unit = (typeof loadUnit==='function') ? loadUnit() : 'lb';
+  const meta = o.tReps ? (o.tReps+(o.timed?'s':'')+((!o.timed&&o.tLoad)?' × '+o.tLoad:'')) : '—';
+  const restLbl = o.restSecs>=60 ? Math.floor(o.restSecs/60)+'m' : o.restSecs+'s';
+  return `<div id="srow-${esc(sk)}" class="srow${sdone?' done':''}">
+    <button type="button" id="wochk-${esc(sk)}" class="s-chk" aria-pressed="${sdone?'true':'false'}" aria-label="Série ${esc(o.idx+1)} feita" onclick="woSeriesDone(${jsArg(sk)},${jsArg(o.exKey)},${jsVal(o.idx)},${jsVal(o.total)})">
+      <span>S${esc(o.idx+1)}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+    </button>
+    <div class="s-meta"><small>META</small><span>${esc(meta)}</span></div>
+    <label class="s-f"><small>${esc(o.timed?'FEITO (seg)':'FEITO · REPS')}</small>
+      <input type="number" inputmode="numeric" id="woreps-${esc(sk)}" placeholder="${esc(o.tReps||o.repsPh||'')}" data-target="${esc(o.tReps||'')}" value="${esc(sd.reps||'')}" onchange="saveWoSeriesData(${jsArg(sk)},${jsArg(o.exKey)})">
+    </label>
+    ${o.timed ? '' : `<label class="s-f"><small>CARGA (${esc(unit)})</small>
+      <input type="text" inputmode="decimal" id="woload-${esc(sk)}" placeholder="${esc(o.tLoad||unit)}" data-target="${esc(o.tLoad||'')}" value="${esc(sd.load||'')}" onchange="saveWoSeriesData(${jsArg(sk)},${jsArg(o.exKey)})">
+    </label>`}
+    <button type="button" class="s-rest" aria-label="Série feita e iniciar descanso de ${esc(restLbl)}" onclick="woSeriesDone(${jsArg(sk)},${jsArg(o.exKey)},${jsVal(o.idx)},${jsVal(o.total)},true);startRestTimer(${jsArg(o.ck)},${jsVal(o.restSecs)})">✓ ${esc(restLbl)}</button>
+  </div>
+  <div class="rest-timer-wrap" id="timer-${esc(o.ck)}">
+    <div class="rest-timer-num" id="timer-num-${esc(o.ck)}">${esc(o.restSecs)}</div>
+    <div class="rest-timer-bar"><div class="rest-timer-fill" id="timer-bar-${esc(o.ck)}" style="width:100%"></div></div>
+    <button class="btn-start-rest" onclick="startRestTimer(${jsArg(o.ck)},${jsVal(o.restSecs)})">RESET</button>
+    <button class="btn-start-rest" onclick="stopRestTimer(${jsArg(o.ck)})" style="background:var(--s2);color:var(--mid);border:1px solid var(--bdr)">✕</button>
+  </div>`;
+}
+
+// Grava o que foi feito na série. Com useTarget (ao marcar ✓), campo vazio assume a meta sugerida.
+function saveWoSeriesData(sk, exKey, useTarget) {
   const r = document.getElementById('woreps-'+sk);
   const l = document.getElementById('woload-'+sk);
   if(!D.seriesData) D.seriesData = {};
   if(D.exDay !== TODAY && !Object.keys(D.exChecked||{}).length && !Object.keys(D.seriesData).length) D.exDay = TODAY;
-  D.seriesData[sk] = { reps: r?.value||'', load: l?.value||'', ts: Date.now() };
+  const val = el => { if(!el) return ''; if(!el.value && useTarget && el.dataset.target) el.value = el.dataset.target; return el.value||''; };
+  D.seriesData[sk] = { reps: val(r), load: val(l), ts: Date.now() };
   save();
 }
 
@@ -361,19 +350,13 @@ function woSeriesDone(sk, exKey, si, total, withTimer) {
   if(D.exDay !== TODAY && !Object.keys(D.exChecked).length) D.exDay = TODAY;
   const nowDone = !D.exChecked[sk];
   if(nowDone) D.exChecked[sk] = true; else delete D.exChecked[sk];
-  saveWoSeriesData(sk, exKey);
+  saveWoSeriesData(sk, exKey, nowDone);
 
   // linha e caixa da série
   const row = document.getElementById('srow-'+sk);
   const chk = document.getElementById('wochk-'+sk);
-  if(row) row.style.background = nowDone ? 'rgba(82,168,120,.06)' : '';
-  if(chk) {
-    chk.style.borderColor = nowDone ? 'var(--green)' : 'var(--bdr2)';
-    chk.style.background  = nowDone ? 'var(--green)' : 'transparent';
-    chk.setAttribute('aria-pressed', nowDone ? 'true' : 'false');
-    const svg = chk.querySelector('svg');
-    if(svg) svg.style.display = nowDone ? 'block' : 'none';
-  }
+  if(row) row.classList.toggle('done', nowDone);
+  if(chk) chk.setAttribute('aria-pressed', nowDone ? 'true' : 'false');
 
   // ⏱️ Timer de descanso AUTOMÁTICO ao marcar a série (menos toques)
   if(nowDone && !withTimer && si < total-1){
@@ -409,93 +392,6 @@ function woSeriesDone(sk, exKey, si, total, withTimer) {
   }
 }
 
-function saveWoExLoad(exKey) {
-  const repsEl = document.getElementById('wo-reps-'+exKey);
-  const loadEl = document.getElementById('wo-load-'+exKey);
-  if(!repsEl || !loadEl) return;
-  const reps = repsEl.value.trim();
-  const load = loadEl.value.trim();
-  if(!reps && !load) { toast('Informe reps ou carga'); return; }
-  if(!D.woExLoad) D.woExLoad = {};
-  if(!D.woExLoad[exKey]) D.woExLoad[exKey] = [];
-  D.woExLoad[exKey].unshift({ date: TODAY, reps, load, ts: Date.now() });
-  // Keep last 10 entries per exercise
-  if(D.woExLoad[exKey].length > 10) D.woExLoad[exKey] = D.woExLoad[exKey].slice(0,10);
-  save();
-  toast('✓ Carga registrada');
-  renderWoExLoadHist(exKey);
-  // Atualiza o hint sutil no header do exercício
-  const hint = document.getElementById('wo-hint-'+exKey);
-  if(hint) {
-    const e = D.woExLoad[exKey][0];
-    hint.textContent = '↑ '+(e.reps?e.reps+'× ':'')+( e.load||'—');
-  }
-}
-
-function _parseLoad(str) {
-  if(!str) return null;
-  const n = parseFloat(String(str).replace(/[^0-9.]/g,''));
-  return isNaN(n) ? null : n;
-}
-
-function _progressionTip(entries) {
-  if(!entries || entries.length < 2) return null;
-  const recent = entries.slice(0, 3);
-  const loads = recent.map(e => _parseLoad(e.load));
-  if(!loads[0] || !loads[1]) return null;
-  const diff = Math.round((loads[0] - loads[1]) * 100) / 100;
-  if(diff > 0) {
-    return { color:'var(--green)', text:`🔥 +${diff} desde a sessão anterior — progressão happening!` };
-  } else if(diff < 0) {
-    return { color:'var(--red)', text:`📉 Carga caiu ${Math.abs(diff)}. Foque na técnica e volte ao patamar anterior.` };
-  } else {
-    const sameCount = loads.filter(l => l === loads[0]).length;
-    if(sameCount >= 2) {
-      const next = parseFloat((loads[0] + 2.5).toFixed(1));
-      return { color:'var(--gold)', text:`🎯 Mesma carga ${sameCount}x seguidas — hora de tentar ${next} lbs!` };
-    }
-    return { color:'var(--mid)', text:`= Carga mantida. Conquiste mais reps antes de subir.` };
-  }
-}
-
-function renderWoExLoadHist(exKey) {
-  const histEl = document.getElementById('wo-load-hist-'+exKey);
-  if(!histEl) return;
-  const entries = (D.woExLoad||{})[exKey]||[];
-
-  if(!entries.length) {
-    histEl.innerHTML = '<div style="font-size:12px;color:var(--dim);padding:8px 0;text-align:center">Nenhum registro — log sua carga abaixo ↓</div>';
-    return;
-  }
-
-  const rows = entries.slice(0,5).map((e,i)=>{
-    const prev = entries[i+1];
-    const curLoad  = _parseLoad(e.load);
-    const prevLoad = prev ? _parseLoad(prev.load) : null;
-    let arrow = '', arrowColor = 'transparent';
-    if(curLoad !== null && prevLoad !== null) {
-      if(curLoad > prevLoad)      { arrow='↑'; arrowColor='var(--green)'; }
-      else if(curLoad < prevLoad) { arrow='↓'; arrowColor='var(--red)'; }
-      else                        { arrow='='; arrowColor='var(--dim)'; }
-    }
-    const dateLabel = e.date === TODAY ? 'Hoje' : fmtDateShort(e.date);
-    const loadTxt = (e.reps ? e.reps+' × ' : '') + (e.load||'—');
-    const isLatest = i===0;
-    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:6px;margin-bottom:3px;${esc(isLatest?'background:rgba(201,169,110,.09);border:1px solid rgba(201,169,110,.18)':'border-bottom:1px solid var(--bdr)')}">
-      <span style="font-size:11px;min-width:52px;color:${esc(isLatest?'var(--gold)':'var(--dim)')};${esc(isLatest?'font-weight:700':'')}">${esc(dateLabel)}</span>
-      <span style="font-family:'Bebas Neue',sans-serif;font-size:${esc(isLatest?21:16)}px;color:${esc(isLatest?'var(--text)':'var(--mid)')};flex:1;text-align:center;letter-spacing:.5px">${esc(loadTxt)}</span>
-      <span style="font-size:14px;color:${esc(arrowColor)};font-weight:700;min-width:20px;text-align:right">${esc(arrow)}</span>
-    </div>`;
-  }).join('');
-
-  const tip = _progressionTip(entries);
-  const tipHtml = tip
-    ? `<div style="margin-top:8px;padding:8px 10px;background:rgba(255,255,255,.03);border-radius:6px;border-left:3px solid ${esc(tip.color)};font-size:12px;color:${esc(tip.color)};font-weight:600;line-height:1.4">${esc(tip.text)}</div>`
-    : '';
-
-  histEl.innerHTML = rows + tipHtml;
-}
-
 function saveExFeedback(key) {
   const inp = document.getElementById('fb-'+key);
   if(!inp) return;
@@ -504,7 +400,45 @@ function saveExFeedback(key) {
   save(); toast(tr('t_ex_saved'));
 }
 
-function logSession(dayKey) {
+// Encerrar antes do fim: pergunta o motivo em 1 toque. Não é falha e não mexe na carga para cima.
+const PARTIAL_REASONS = { pain:'Dor ou desconforto', time:'Faltou tempo', tired:'Cansaço' };
+async function askPartialReason(done, total) {
+  return uiChoose({
+    title: 'Encerrar por aqui?',
+    text: `Você fez ${done} de ${total}. Parar antes do fim não é falha: a sessão fica salva e a próxima repete a meta, sem subir carga. Qual foi o motivo?`,
+    options: [
+      { label: PARTIAL_REASONS.time, value: 'time' },
+      { label: PARTIAL_REASONS.tired, value: 'tired' },
+      { label: PARTIAL_REASONS.pain, value: 'pain', note: 'A próxima vem mais leve' },
+      { label: 'Continuar treinando', value: 'keep', kind: 'ghost' },
+    ],
+  });
+}
+// Registra o que foi feito nos exercícios que ficaram pela metade (séries marcadas, mas não todas).
+function recordPartialExercises(exKeys, reason) {
+  let n = 0;
+  (exKeys||[]).forEach(exKey=>{
+    if((D.exChecked||{})[exKey]) return;                      // concluído: já registrado
+    const meta = (window._exMeta||{})[exKey]; if(!meta || !meta.nSets) return;
+    const series = [];
+    for(let s=0; s<meta.nSets; s++){ const sk='wos_'+exKey+'_s'+s; if((D.exChecked||{})[sk]) series.push((D.seriesData||{})[sk]||null); }
+    const done = series.filter(x=>x && x.reps);
+    if(!done.length) return;
+    if(typeof registerSetStats==='function') registerSetStats(meta.name, done, done.length);
+    if(typeof recordProgression==='function') recordProgression(meta.name, done, meta.reps, done.length, false, { partial:true, reason });
+    n++;
+  });
+  if(reason==='pain'){
+    D.dayState = D.dayState||{};
+    if(!D.dayState[TODAY]) D.dayState[TODAY] = { state:'pain', mode:'normal', src:'session', ts:Date.now() };
+  }
+  return n;
+}
+function partialToast(reason) {
+  toast(reason==='pain' ? 'Sessão parcial salva. A próxima vem mais leve. Dor aguda ou que não passa pede avaliação.' : 'Sessão parcial salva. Sem cobrança: a próxima repete a meta.');
+}
+
+async function logSession(dayKey) {
   const sfKey = dayKey+'_session_fb';
   const sfEl = document.getElementById('sfb-'+sfKey);
   if(sfEl){
@@ -515,6 +449,12 @@ function logSession(dayKey) {
   const session = plan[dayKey];
   const total = (session.exercises||[]).length;
   const done = (session.exercises||[]).filter((_,i)=>(D.exChecked||{})[dayKey+'_ex_'+i]).length;
+  let reason = null;
+  if(done<total){
+    reason = await askPartialReason(done, total);
+    if(!reason || reason==='keep') return;
+    recordPartialExercises((session.exercises||[]).map((_,i)=>dayKey+'_ex_'+i), reason);
+  }
   track('workout_logged', {day:dayKey, done, total, complete:done===total});
   const _woStartTs = (D.woSessionStart||{})[TODAY] || null;
   const _woEndTs = Date.now();
@@ -522,9 +462,11 @@ function logSession(dayKey) {
   D.workoutHistory.unshift({
     date:TODAY, ts:Date.now(), day:dayKey,
     title:session.title, done, total, complete:done===total,
+    partial: done<total, reason: reason||undefined,
     feedback:(D.sessionFeedback||{})[sfKey]||'',
     startTs: _woStartTs, endTs: _woEndTs
   });
   D.workoutHistory = D.workoutHistory.slice(0,60);
-  save(); toast(tr('t_wo_logged')); renderWorkoutHistory();
+  save(); if(reason) partialToast(reason); else toast(tr('t_wo_logged')); renderWorkoutHistory();
+  if(reason && typeof refreshWorkoutViews==='function') refreshWorkoutViews();
 }

@@ -151,7 +151,7 @@ function installCoachWorkout(p){
   if(!exs.length) return false;
   // garante o cardio final (regra de 1h) se a IA não incluiu
   if(!/min/i.test(exs[exs.length-1].reps||'') && typeof _cardioFinisher==='function') exs.push(_cardioFinisher());
-  D.quickWorkout={ id:Date.now(), name:(p.title||'🤖 Treino do Coach'), focus:(p.focus||'Personalizado'), exercises:exs, ts:Date.now(), quick:true, ai:true };
+  D.quickWorkout={ id:Date.now(), name:(p.title||'🤖 Treino do Coach'), focus:(p.focus||'Personalizado'), exercises:guardExercises(exs), ts:Date.now(), quick:true, ai:true };
   save();
   if(typeof renderQuickWorkout==='function') renderQuickWorkout();
   // cartão no chat com resumo + botão pra abrir

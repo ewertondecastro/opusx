@@ -255,12 +255,15 @@ function obSetUnit(type, unit, el) {
 }
 
 // Ativa protocolo de jejum, metas e plano de treino a partir do perfil do onboarding
+// Agenda automática: de 2 a 5 dias de força, nunca 3 dias pesados seguidos e sempre com descanso de verdade.
+// Quem pede 6 ou 7 dias recebe 5 de força; os outros dias ficam para stamina leve ou descanso total.
+const AUTO_SCHEDULE = {
+  2:['Mon','Thu'], 3:['Mon','Wed','Fri'], 4:['Mon','Tue','Thu','Fri'], 5:['Mon','Tue','Thu','Fri','Sat']
+};
+const MAX_STRENGTH_DAYS = 5;
+function strengthDaysFor(days){ const n=parseInt(days)||3; return Math.max(2, Math.min(MAX_STRENGTH_DAYS, n)); }
 function buildAutoSchedule(nSessions, days){
-  const pick={
-    2:['Mon','Thu'], 3:['Mon','Wed','Fri'], 4:['Mon','Tue','Thu','Fri'],
-    5:['Mon','Tue','Wed','Fri','Sat'], 6:['Mon','Tue','Wed','Thu','Fri','Sat'],
-    7:['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
-  }[days] || ['Mon','Wed','Fri'];
+  const pick=AUTO_SCHEDULE[strengthDaysFor(days)];
   const sched={}; DAY_ORDER.forEach(d=>sched[d]='rest');
   pick.forEach((d,i)=>{ sched[d]= nSessions>0 ? (i%nSessions) : 'rest'; });
   return sched;
@@ -270,7 +273,7 @@ function installWeeklyPlanSilent(sessions, schedMap){
   D.customPlan = D.customPlan || {active:false, sessions:[]};
   D.customPlan.sessions = (D.customPlan.sessions||[]).filter(s=>s.preset!=='aiplan');
   const base=Date.now();
-  const installed=sessions.map((s,i)=>({...s, preset:'aiplan', id:base+i}));
+  const installed=guardSessions(sessions).map((s,i)=>({...s, preset:'aiplan', id:base+i}));
   D.customPlan.sessions = installed.concat(D.customPlan.sessions);
   const sch={};
   DAY_ORDER.forEach(day=>{ const v=schedMap[day]; if(v==='rest'||v==null) sch[day]='rest'; else { const si=parseInt(v); sch[day]=installed[si]?installed[si].id:'rest'; } });

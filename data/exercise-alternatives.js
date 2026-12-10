@@ -39,7 +39,7 @@ const MUSCLE_ALTS = {
     { name:'Elevação Frontal', detail:'Halter/anilha · Deltóide anterior' },
     { name:'Crucifixo Invertido', detail:'Halteres · Deltóide posterior' },
     { name:'Facepull na Polia', detail:'Polia · Ombro posterior e postura' },
-    { name:'Remada Alta', detail:'Barra/halteres · Ombro e trapézio' },
+    { name:'Elevação Lateral na Polia', detail:'Polia baixa · Tensão constante, até a linha do ombro' },
     { name:'Desenvolvimento com Barra', detail:'Barra · Força de ombro' },
     { name:'Elevação Lateral com Elástico', detail:'Elástico · Em casa' },
   ],
@@ -159,7 +159,7 @@ const ALTERNATIVES = {
   ],
   'Elevação Lateral': [
     { name: 'Cabecinho na Polia Baixa', detail: '3×15 cada lado · 5lb · Mais resistência constante' },
-    { name: 'Remada Alta com Halteres', detail: '3×12 · 20lb total · Ombro + trapézio' },
+    { name: 'Face Pull na Polia', detail: '3×15 · Corda na altura do rosto · Ombro posterior e postura' },
     { name: 'Elevação Lateral na Máquina', detail: '3×15 · Se disponível · Trajetória guiada e segura' },
     { name: 'Elevação Lateral com Elástico', detail: '3×20 · Elástico médio · Em casa, sem peso' },
   ],
@@ -200,7 +200,7 @@ const ALTERNATIVES = {
     { name: 'Trapézio na Polia', detail: '4×15 · 25lb · Polia baixa, movimento de elevação' },
   ],
   'Facepull': [
-    { name: 'Remada Alta com Halteres', detail: '3×15 · 15lb cada · Ativa ombro posterior e trapézio' },
+    { name: 'Crucifixo Invertido com Halteres', detail: '3×15 · Leve · Ombro posterior, tronco apoiado' },
     { name: 'Crucifixo Invertido (Bent Over)', detail: '3×15 · 10lb cada · Posterior do ombro' },
     { name: 'Facepull com Elástico', detail: '3×20 · Elástico médio · Mesma função, em casa' },
   ],
@@ -336,8 +336,14 @@ function openAlternatives(exName, type, i) {
   }
   // remove exercícios marcados como "não tenho acesso"
   const unavailable = D.unavailable || [];
-  const alts = (allAlts||[]).filter(a => !unavailable.includes(a.name));
-  const hiddenCount = (allAlts||[]).length - alts.length;
+  const avail = (allAlts||[]).filter(a => !unavailable.includes(a.name));
+  const hiddenCount = (allAlts||[]).length - avail.length;
+  // limitações do perfil tiram o que está bloqueado; o resto vem do menor para o maior risco,
+  // marcado como regressão (mais fácil ou mais seguro), equivalente ou progressão
+  const ranked = rankAlternatives(exName, avail, D);
+  const alts = ranked.map(x => x.alt);
+  const blockedCount = avail.length - alts.length;
+  const KIND_LBL = { regressao:'regressão', equivalente:'equivalente', progressao:'progressão' };
 
   let html = '';
 
@@ -355,7 +361,7 @@ function openAlternatives(exName, type, i) {
     html += alts.map((a,ai)=>{
       const ytUrl = 'https://www.youtube.com/results?search_query='+encodeURIComponent(a.name+' execução técnica');
       return `<div style="background:var(--s2);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px">
-        <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:4px">${esc(a.name)}</div>
+        <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:4px">${esc(a.name)}<span class="alt-kind ${esc(ranked[ai].kind)}">${esc(KIND_LBL[ranked[ai].kind])}</span></div>
         <div style="font-size:13px;color:var(--mid);margin-bottom:10px">${esc(a.detail)}</div>
         <div style="display:flex;gap:7px;flex-wrap:wrap">
           <a href="${esc(ytUrl)}" target="_blank" style="padding:8px 11px;background:var(--s1);border:1px solid var(--bdr);border-radius:6px;color:var(--text);font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;display:flex;align-items:center;gap:5px">▶ Vídeo</a>
@@ -367,6 +373,10 @@ function openAlternatives(exName, type, i) {
   }
   if(hiddenCount>0){
     html += `<div style="text-align:center;padding:6px"><span onclick="restoreUnavailable()" style="font-size:12px;color:var(--dim);cursor:pointer;text-decoration:underline">${esc(hiddenCount)} exercício(s) oculto(s) — restaurar todos</span></div>`;
+  }
+  if(blockedCount>0){
+    const lim = limitsOf(D).map(id=>LIMIT_LABELS[id]).join(', ');
+    html += `<div style="font-size:12px;color:var(--dim);padding:6px 2px;line-height:1.5">${esc(blockedCount)} opção(ões) fora da lista por causa do seu perfil (${esc(lim)}).</div>`;
   }
   // guarda os alts atuais (filtrados) pra o substituteExercise
   _altContext && (_altContext.alts = alts || []);

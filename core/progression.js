@@ -13,11 +13,42 @@ function progRange(repsStr){
   return null;
 }
 function _pnum(v){ const n=parseFloat(String(v==null?'':v).replace(',','.').replace(/[^0-9.]/g,'')); return isNaN(n)?null:n; }
-function progRound(x){ return Math.round(x/2.5)*2.5; }
-function progStep(load){ return load<50 ? 2.5 : 5; }
+// ── Unidade de carga: lb (padrão) ou kg. Os números guardados estão sempre na unidade atual. ──
+function loadUnit(){ return (typeof D!=='undefined' && D && D.loadUnit==='kg') ? 'kg' : 'lb'; }
+function loadUnitLabel(){ return loadUnit(); }
+function progRound(x, unit){ const q=(unit||loadUnit())==='kg' ? 0.5 : 2.5; return Math.round(x/q)*q; }
+function progStep(load, unit){ return (unit||loadUnit())==='kg' ? (load<20 ? 1 : 2.5) : (load<50 ? 2.5 : 5); }
 function isDeloadActive(){ return !!(D.deloadUntil && Date.now()<D.deloadUntil); }
+function _rxDays(a,b){
+  if(typeof diffDaysISO==='function') return diffDaysISO(a,b);
+  return Math.round((new Date(b+'T00:00:00').getTime()-new Date(a+'T00:00:00').getTime())/86400000);
+}
+// Converte os registros de carga ao trocar de unidade (lb ↔ kg). Devolve quantos números mudaram.
+const LOAD_LB_PER_KG = 2.20462;
+function convertLoadNumber(n, toUnit){
+  const v = toUnit==='kg' ? n/LOAD_LB_PER_KG : n*LOAD_LB_PER_KG;
+  return progRound(v, toUnit);
+}
+function _convLoadStr(s, toUnit){
+  const n=_pnum(s); if(n==null || n<=0) return s;
+  return String(convertLoadNumber(n, toUnit));
+}
+function convertLoads(st, toUnit){
+  let n=0;
+  const num=o=>{ if(o && typeof o.load==='number' && o.load>0){ o.load=convertLoadNumber(o.load,toUnit); n++; } };
+  const ser=arr=>(arr||[]).forEach(s=>{ if(s && s.load!=null && s.load!==''){ const v=_convLoadStr(s.load,toUnit); if(v!==s.load){ s.load=v; n++; } } });
+  Object.values(st.progLog||{}).forEach(a=>(a||[]).forEach(num));
+  Object.values(st.prByName||{}).forEach(pr=>{ num(pr); if(pr && pr.prev) num(pr.prev); });
+  Object.values(st.loadTrend||{}).forEach(a=>(a||[]).forEach(num));
+  Object.values(st.loadHistory||{}).forEach(a=>(a||[]).forEach(h=>ser(h && h.series)));
+  Object.values(st.loadByName||{}).forEach(v=>ser(Array.isArray(v)?v:(v && v.series)));
+  ser(Object.values(st.seriesData||{}));
+  st.loadUnit = toUnit==='kg' ? 'kg' : 'lb';
+  return n;
+}
 
-function recordProgression(name, series, repsStr, sets, fixedRange){
+// extra: { partial:true, reason:'pain'|'time'|'tired' } quando a sessão foi encerrada antes do fim
+function recordProgression(name, series, repsStr, sets, fixedRange, extra){
   const k=exNameNorm(name); if(!k) return;
   const done=(series||[]).filter(Boolean);
   const reps=done.map(s=>_pnum(s.reps)).filter(n=>n!=null&&n>0);
@@ -27,6 +58,7 @@ function recordProgression(name, series, repsStr, sets, fixedRange){
   D.progLog=D.progLog||{};
   const arr=D.progLog[k]=D.progLog[k]||[];
   const entry={date:TODAY, ts:Date.now(), load:loads.length?Math.max(...loads):null, reps, lo:rg?rg.lo:null, hi:rg?rg.hi:null, sets:sets||reps.length, deload:isDeloadActive()};
+  if(extra && extra.partial){ entry.partial=true; if(extra.reason) entry.reason=extra.reason; }
   const i=arr.findIndex(e=>e.date===TODAY);
   if(i>=0) arr[i]=entry; else arr.push(entry);
   arr.sort((a,b)=>a.ts-b.ts);
@@ -71,7 +103,7 @@ function ensureProgBackfill(){
 
 // sessões seguidas (até a última) sem subir carga nem reps totais
 function progStallSessions(arr){
-  const a=arr.filter(e=>!e.deload);
+  const a=arr.filter(e=>!e.deload && !e.partial);
   let n=0;
   for(let i=a.length-1;i>0;i--){
     const cur=a[i], prev=a[i-1];
@@ -120,6 +152,50 @@ function repRangeFor(ex){
   return rg;
 }
 
+// ── Sinais do dia que travam aumento: prontidão, sono, dor ou doença ──
+const VOLUME_CAP_SETS = 20;          // teto semanal de séries por grupo muscular
+const VOLUME_BAND = [10, 20];        // faixa útil de séries por grupo na semana
+const RETURN_GAP = [14, 28, 56];     // dias sem o exercício: -10%, -20%, -30%
+function lowSleepStreak(n){
+  const log=D.sleepLog||{}, goal=(typeof sleepGoalH==='function')?sleepGoalH():7;
+  let d=TODAY;
+  if(!(log[d] && log[d].h>0)) d=addDaysISO(d,-1);
+  for(let i=0;i<(n||2);i++){ const e=log[d]; if(!(e && e.h>0 && e.h<goal)) return false; d=addDaysISO(d,-1); }
+  return true;
+}
+function dayStateOf(iso){ return (D.dayState||{})[iso||TODAY]||null; }
+// dor ou doença marcada hoje ou nos 3 dias anteriores
+function healthFlagRecent(){
+  for(let i=0;i<=3;i++){ const e=dayStateOf(addDaysISO(TODAY,-i)); if(e && (e.state==='sick'||e.state==='pain')) return e.state; }
+  return null;
+}
+function recoveryToday(){
+  const rd=(typeof readinessToday==='function')?readinessToday():null;
+  if(rd==='low') return {low:true, why:'Você marcou FRACO hoje'};
+  const ds=dayStateOf(TODAY);
+  if(ds && ds.state==='sleep') return {low:true, why:'Você marcou sono ruim hoje'};
+  if(lowSleepStreak(2)) return {low:true, why:'Sono abaixo de '+String((typeof sleepGoalH==='function')?sleepGoalH():7).replace('.',',')+' h nas 2 últimas noites'};
+  return {low:false, why:''};
+}
+// séries já feitas nesta semana (segunda a domingo) para o grupo, sem contar hoje
+function weeklySetsFor(muscle){
+  if(!muscle) return null;
+  const from=weekStartISO(TODAY);
+  let n=0;
+  (D.volumeLog||[]).forEach(v=>{
+    if(v.muscle!==muscle) return;
+    const d=v.date||isoDate(new Date(v.ts));
+    if(d>=from && d<TODAY) n+=(v.sets||0);
+  });
+  return n;
+}
+function rxContext(name){
+  const rec=recoveryToday();
+  const m=(typeof muscleOf==='function')?muscleOf(name):null;
+  return { deload:isDeloadActive(), lowRecovery:rec.low, recoveryWhy:rec.why, health:healthFlagRecent(),
+    weeklySets:weeklySetsFor(m), volumeCap:VOLUME_CAP_SETS, muscleLabel:m?((typeof _VOL_LABEL!=='undefined' && _VOL_LABEL[m])||m).toLowerCase():'' };
+}
+
 // ── Exercícios de tempo (prancha, isometria): progride segundos ──
 function prescribeTimed(name, ex, opts){
   const s=String(ex.reps||'');
@@ -129,41 +205,41 @@ function prescribeTimed(name, ex, opts){
   if(!rg) return null;
   ensureProgBackfill();
   const hist=((D.progLog||{})[exNameNorm(name)]||[]).filter(e=>e.date!==TODAY);
-  const sets=opts.fixedSets||Math.max(1,parseInt(ex.sets)||3);
+  const rec=recoveryToday();
+  let sets=opts.fixedSets||Math.max(1,parseInt(ex.sets)||3);
+  if(rec.low) sets=Math.max(1,sets-1);
   if(!hist.length) return {action:'calibrate', load:null, repsTarget:rg.hi, sets, range:rg, unit:'s', why:`Primeira vez: segure ${rg.hi}s com boa postura. O app aumenta o tempo a partir daqui.`};
   const last=hist[hist.length-1], minR=Math.min(...last.reps);
-  const rd=(typeof readinessToday==='function')?readinessToday():null;
-  if(minR>=rg.hi && rd!=='low') return {action:'reps', load:null, repsTarget:minR+5, sets, range:rg, unit:'s', why:`Você segurou ${last.reps.join('/')}s. Hoje: ${minR+5}s em cada série.`};
-  return {action:'hold', load:null, repsTarget:Math.max(rg.hi,minR), sets, range:rg, unit:'s', why:`Última: ${last.reps.join('/')}s. Meta: ${Math.max(rg.hi,minR)}s em todas.`};
+  const gap=_rxDays(last.date, TODAY);
+  if(gap>RETURN_GAP[0]) return {action:'return', load:null, repsTarget:rg.lo, sets, range:rg, unit:'s', gap, why:`${gap} dias sem este exercício. Recomeça em ${rg.lo}s, sem pressa.`};
+  if(minR>=rg.hi && !rec.low && !last.partial) return {action:'reps', load:null, repsTarget:minR+5, sets, range:rg, unit:'s', why:`Você segurou ${last.reps.join('/')}s. Hoje: ${minR+5}s em cada série.`};
+  return {action:'hold', load:null, repsTarget:Math.max(rg.hi,minR), sets, range:rg, unit:'s', why:`Última: ${last.reps.join('/')}s. Meta: ${Math.max(rg.hi,minR)}s em todas.${rec.low?' '+rec.why+': 1 série a menos.':''}`};
 }
 
-function prescribe(name, ex, opts){
-  if(!ex) return null;
-  opts=opts||{};
-  if(typeof isTimedEx==='function' && isTimedEx(ex)) return prescribeTimed(name, ex, opts);
-  const rg = opts.fixedRange ? progRange(ex.reps) : repRangeFor(ex);
-  if(!rg) return null;
-  ensureProgBackfill();
-  const k=exNameNorm(name);
-  const hist=((D.progLog||{})[k]||[]).filter(e=>e.date!==TODAY);   // estável durante o dia
-  const baseSets=opts.fixedSets || Math.max(1, parseInt(ex.sets)||3);
-  const rd=(typeof readinessToday==='function')?readinessToday():null;
-  const deload=isDeloadActive();
+// Decisão pura da prescrição. Não lê D: tudo chega em `inp`, para poder ser testada no Node.
+// inp: { rg:{lo,hi}, baseSets, fixedSets, hist (sem hoje, em ordem), today, unit, lastLoad, effort:{r,rir,pain,ts}, ctx }
+// ctx: { deload, lowRecovery, recoveryWhy, health:'sick'|'pain'|null, weeklySets, volumeCap, muscleLabel }
+function rxDecide(inp){
+  const rg=inp.rg, unit=inp.unit||'lb', U=' '+unit, ctx=inp.ctx||{};
+  const hist=inp.hist||[], baseSets=inp.baseSets||3, fixed=!!inp.fixedSets;
   const R=`${rg.lo}–${rg.hi}`;
+  const round=x=>progRound(x,unit), step=l=>progStep(l,unit);
 
   if(!hist.length){
-    const ls=(typeof lastLoadByName==='function')?lastLoadByName(name):null;
-    const L=ls?Math.max(0,...ls.filter(Boolean).map(s=>_pnum(s.load)||0)):0;
+    const L=inp.lastLoad||0;
     return {action:'calibrate', load:L||null, repsTarget:rg.lo, sets:baseSets, range:rg,
-      why: L ? `Começando o acompanhamento com ${L} lb. Faça ${R} reps; o app ajusta a partir daqui.`
+      why: L ? `Começando o acompanhamento com ${L}${U}. Faça ${R} reps; o app ajusta a partir daqui.`
              : `Primeira vez: escolha uma carga que você faça ${R} reps sobrando 2. O app ajusta a partir daqui.`};
   }
-  const last=hist[hist.length-1];
+  const latest=hist[hist.length-1];
+  const complete=hist.filter(e=>!e.partial);
+  const last=complete.length?complete[complete.length-1]:latest;   // sessão parcial não serve de base para subir
   const reps=last.reps, minR=Math.min(...reps);
   const lastSets=last.sets||reps.length;
-  const eff=(D.effortByName||{})[k];
-  const nearLast = eff && Math.abs((eff.ts||0)-(last.ts||0)) < 36*3600000;
-  const hardLast = nearLast && eff.r==='hard';
+  const eff=inp.effort;
+  const nearLast = !!(eff && Math.abs((eff.ts||0)-(latest.ts||0)) < 36*3600000);
+  const painLast = nearLast && !!eff.pain;
+  const hardLast = nearLast && (eff.r==='hard' || (eff.rir!=null && eff.rir<1));
   const allTop = reps.length>=Math.min(baseSets,lastSets) && minR>=rg.hi;
   const inRange = minR>=rg.lo;
   const repsTxt = reps.join('/');
@@ -175,12 +251,12 @@ function prescribe(name, ex, opts){
     const e1rm = last.load*(1+reps.reduce((a,b)=>a+b,0)/reps.length/30);
     const tooLight = minR >= rg.hi+2;
     const tr = tooLight ? rg.hi : rg.lo;                   // conservador: carga pro topo da faixa
-    const nl = Math.max(progStep(last.load), progRound(e1rm/(1+tr/30)));
+    const nl = Math.max(step(last.load), round(e1rm/(1+tr/30)));
     r={action: nl>last.load?'load':'reduce', load:nl, from:last.load, repsTarget:tr, sets:baseSets, range:rg,
-       why:`Você fez ${repsTxt} com ${last.load} lb, fora da faixa ${rg.lo}–${rg.hi}. Pela sua força estimada, comece com ${nl} lb × ${tr}. O app progride a partir daqui.`};
+       why:`Você fez ${repsTxt} com ${last.load}${U}, fora da faixa ${R}. Pela sua força estimada, comece com ${nl}${U} × ${tr}. O app progride a partir daqui.`};
   } else if(last.load==null){                              // peso corporal / sem carga
     if(allTop){
-      if(opts.fixedSets) r={action:'load', load:null, repsTarget:rg.lo, sets:baseSets, range:rg, why:`Você fez ${repsTxt} com o peso do corpo, topo da faixa. Segure um halter ou anilha leve e recomece em ${rg.lo} reps.`};
+      if(fixed) r={action:'load', load:null, repsTarget:rg.lo, sets:baseSets, range:rg, why:`Você fez ${repsTxt} com o peso do corpo, topo da faixa. Segure um halter ou anilha leve e recomece em ${rg.lo} reps.`};
       else if(lastSets<5) r={action:'volume', load:null, repsTarget:rg.lo, sets:lastSets+1, range:rg, why:`Você fez ${repsTxt} (topo da faixa). Adiciona 1 série: ${lastSets+1}×${rg.lo}.`};
       else r={action:'swap', load:null, repsTarget:rg.lo, sets:baseSets, range:rg, why:`Já está em ${lastSets} séries no topo da faixa. Troque por uma variação mais difícil (toque em ALT).`};
     } else {
@@ -188,35 +264,107 @@ function prescribe(name, ex, opts){
       r={action:'reps', load:null, repsTarget:t, sets:Math.max(baseSets,lastSets), range:rg, why:`Última: ${repsTxt}. Meta de hoje: ${t} reps em todas as séries.`};
     }
   } else if(allTop && !hardLast){
-    const nl=progRound(last.load+progStep(last.load));
-    r={action:'load', load:nl, from:last.load, repsTarget:rg.lo, sets:baseSets, range:rg, why:`Você fez ${repsTxt} com ${last.load} lb, topo da faixa. Sobe para ${nl} lb e recomeça em ${rg.lo} reps.`};
+    const nl=round(last.load+step(last.load));
+    r={action:'load', load:nl, from:last.load, repsTarget:rg.lo, sets:baseSets, range:rg, why:`Você fez ${repsTxt} com ${last.load}${U}, topo da faixa. Sobe para ${nl}${U} e recomeça em ${rg.lo} reps.`};
+  } else if(allTop && hardLast){
+    r={action:'hold', load:last.load, repsTarget:rg.hi, sets:baseSets, range:rg, why:`Você fez ${repsTxt} com ${last.load}${U}, mas foi no limite (sem reps sobrando). Repete até sobrar pelo menos 1 rep; aí a carga sobe.`};
   } else if(inRange){
     const t=Math.min(rg.hi, minR+1);
-    r={action:'reps', load:last.load, repsTarget:t, sets:baseSets, range:rg, why:`Mesma carga (${last.load} lb). Última: ${repsTxt}. Meta: ${t} reps em todas; ao chegar em ${rg.hi} em todas, a carga sobe.`};
+    r={action:'reps', load:last.load, repsTarget:t, sets:baseSets, range:rg, why:`Mesma carga (${last.load}${U}). Última: ${repsTxt}. Meta: ${t} reps em todas; ao chegar em ${rg.hi} em todas, a carga sobe.`};
   } else if(hardLast){
-    const nl=progRound(last.load*0.9);
-    r={action:'reduce', load:nl, from:last.load, repsTarget:rg.lo, sets:baseSets, range:rg, why:`Última ficou abaixo de ${rg.lo} reps (${repsTxt}) e foi difícil. Alivia para ${nl} lb e firma a técnica.`};
+    const nl=round(last.load*0.9);
+    r={action:'reduce', load:nl, from:last.load, repsTarget:rg.lo, sets:baseSets, range:rg, why:`Última ficou abaixo de ${rg.lo} reps (${repsTxt}) e foi no limite. Alivia para ${nl}${U} e firma a técnica.`};
   } else {
-    r={action:'hold', load:last.load, repsTarget:rg.lo, sets:baseSets, range:rg, why:`Última ficou abaixo de ${rg.lo} reps (${repsTxt}). Mantém ${last.load} lb e busca ${rg.lo} em todas.`};
+    r={action:'hold', load:last.load, repsTarget:rg.lo, sets:baseSets, range:rg, why:`Última ficou abaixo de ${rg.lo} reps (${repsTxt}). Mantém ${last.load}${U} e busca ${rg.lo} em todas.`};
   }
+
+  // trava: troca qualquer aumento de carga ou de séries por "manter"
+  const lockRaise=(why)=>{
+    if(r.action!=='load' && r.action!=='volume') return false;
+    const keep=r.from!=null?r.from:last.load;
+    r={...r, action:'hold', load:keep, sets:Math.min(r.sets,lastSets||baseSets), repsTarget:Math.max(rg.lo,Math.min(rg.hi,minR)), locked:true, why};
+    return true;
+  };
+  const keepTxt=last.load!=null?last.load+U:'o mesmo volume';
 
   // estagnação: 3+ sessões sem progresso → trocar exercício
   const stall=progStallSessions(hist);
   if(stall>=3 && r.action!=='load' && r.action!=='volume'){
     r={...r, action:'swap', stall, why:`Travado há ${stall} sessões sem subir carga nem reps. Troque por uma variação (toque em ALT) ou faça a semana leve.`};
   }
-  // prontidão baixa: nunca sobe carga nem volume
-  if(rd==='low' && (r.action==='load' || r.action==='volume')){
-    r={...r, action:'hold', load:r.from!=null?r.from:last.load, sets:Math.min(r.sets,lastSets||baseSets), repsTarget:Math.min(rg.hi,minR), why:`Você marcou FRACO hoje: sem aumento. Mantém ${r.from!=null?r.from:(last.load!=null?last.load+' lb':'o mesmo')} e foca na técnica.`};
+  // sessão parcial na última vez: sem cobrança e sem subir carga
+  if(latest.partial) lockRaise(`A última sessão foi encerrada antes do fim. Sem problema: repete ${keepTxt} hoje e a progressão segue daqui.`);
+  // dor neste exercício na última vez: alivia e nunca sobe
+  if(painLast){
+    const nl=last.load!=null?round(last.load*0.9):null;
+    r={action:'reduce', load:nl, from:last.load, repsTarget:rg.lo, sets:Math.min(baseSets,lastSets||baseSets), range:rg, pain:true,
+       why:`Você marcou dor neste exercício. ${nl!=null?'Alivia para '+nl+U:'Reduz a amplitude'} e só continua se não doer. Se a dor voltar, pare e troque (toque em ALT).`};
+  }
+  // retorno depois de pausa, doença ou dor: mantém ou reduz, nunca sobe
+  const gap=(inp.today && latest.date) ? _rxDays(latest.date, inp.today) : 0;
+  let back=null;
+  if(gap>RETURN_GAP[2]) back={f:0.7, less:true, txt:`${gap} dias sem este exercício`};
+  else if(gap>RETURN_GAP[1]) back={f:0.8, less:true, txt:`${gap} dias sem este exercício`};
+  else if(gap>RETURN_GAP[0]) back={f:0.9, less:false, txt:`${gap} dias sem este exercício`};
+  else if(ctx.health==='sick') back={f:0.9, less:false, txt:'Voltando de doença'};
+  else if(ctx.health==='pain' && !painLast) back={f:0.9, less:false, txt:'Voltando de dor'};
+  if(back){
+    const nl=last.load!=null?Math.max(step(last.load), round(last.load*back.f)):null;
+    const sets=back.less ? Math.max(Math.min(baseSets,2), baseSets-1) : baseSets;
+    const pct=Math.round((1-back.f)*100);
+    r={action:'return', load:nl, from:last.load, repsTarget:rg.lo, sets, range:rg, gap, locked:true,
+       why:`${back.txt}. ${nl!=null?`Recomeça em ${nl}${U} (${pct}% abaixo de ${last.load}${U})`:`Recomeça em ${rg.lo} reps`}, ${sets} séries de ${rg.lo}. A carga volta a subir quando fechar a faixa de novo.`};
+  }
+  // recuperação baixa (prontidão fraca ou sono abaixo da meta): 1 série a menos e sem aumento
+  if(ctx.lowRecovery){
+    const w=ctx.recoveryWhy||'Recuperação baixa hoje';
+    lockRaise(`${w}: sem aumento. Mantém ${keepTxt}.`);
+    const s=Math.max(1, r.sets-1);
+    if(s<r.sets) r={...r, sets:s, locked:true, why:r.why+(r.why.indexOf(w)<0?` ${w}:`:'')+' 1 série a menos hoje.'};
+  }
+  // teto semanal de volume por grupo
+  if(ctx.weeklySets!=null){
+    const cap=ctx.volumeCap||VOLUME_CAP_SETS, left=cap-ctx.weeklySets;
+    if(left<r.sets){
+      if(r.action==='volume') lockRaise(`Teto semanal de ${cap} séries${ctx.muscleLabel?' de '+ctx.muscleLabel:''} quase atingido: sem série extra.`);
+      const s=Math.max(Math.min(r.sets,2), Math.min(r.sets,left));
+      if(s<r.sets) r={...r, sets:s, capHit:true, why:r.why+` Teto semanal de ${cap} séries${ctx.muscleLabel?' de '+ctx.muscleLabel:''}: hoje ${s}.`};
+      else r={...r, capHit:true};
+    }
   }
   // semana leve
-  if(deload){
-    const dl=r.load!=null?progRound(r.load*0.85):null;
-    const ds=opts.fixedSets ? baseSets : Math.max(2,baseSets-1);
-    r={...r, action:'deload', load:dl, sets:ds, repsTarget:rg.lo, why:`Semana leve: ${dl!=null?dl+' lb, ':''}${ds} séries de ${rg.lo}, sem ir à falha. Recuperação = progresso.`};
+  if(ctx.deload && r.action!=='return'){
+    const dl=r.load!=null?round(r.load*0.85):null;
+    const ds=fixed ? baseSets : Math.max(Math.min(baseSets,2),baseSets-1);
+    r={...r, action:'deload', load:dl, sets:Math.min(ds,r.sets), repsTarget:rg.lo, why:`Semana leve: ${dl!=null?dl+U+', ':''}${Math.min(ds,r.sets)} séries de ${rg.lo}, sem ir à falha. Recuperação também é progresso.`};
   }
   r.range=rg;
   return r;
+}
+
+// Prescrição de hoje para um exercício (lê o estado e chama rxDecide)
+function prescribe(name, ex, opts){
+  if(!ex) return null;
+  opts=opts||{};
+  if(typeof isTimedEx==='function' && isTimedEx(ex)) return prescribeTimed(name, ex, opts);
+  const rg = opts.fixedRange ? progRange(ex.reps) : repRangeFor(ex);
+  if(!rg) return null;
+  ensureProgBackfill();
+  const k=exNameNorm(name);
+  const hist=((D.progLog||{})[k]||[]).filter(e=>e.date!==TODAY);   // estável durante o dia
+  const baseSets=opts.fixedSets || Math.max(1, Math.min(8, parseInt(ex.sets)||3));
+  let lastLoad=0;
+  if(!hist.length){
+    const ls=(typeof lastLoadByName==='function')?lastLoadByName(name):null;
+    lastLoad=ls?Math.max(0,...ls.filter(Boolean).map(s=>_pnum(s.load)||0)):0;
+  }
+  return rxDecide({ rg, baseSets, fixedSets:opts.fixedSets, hist, today:TODAY, unit:loadUnit(), lastLoad,
+    effort:(D.effortByName||{})[k]||null, ctx:rxContext(name) });
+}
+// quantas séries o exercício tem hoje (as reais do treino, ajustadas pela prescrição)
+function exSetCount(ex, rx){
+  if(rx && rx.sets) return Math.max(1, Math.min(8, rx.sets));
+  return Math.max(1, Math.min(8, parseInt(ex && ex.sets)||3));
 }
 
 const RX_STYLE = {
@@ -227,40 +375,51 @@ const RX_STYLE = {
   reduce:   {icon:'⬇️', color:'var(--red)',   label:'ALIVIAR'},
   swap:     {icon:'🔁', color:'var(--red)',   label:'TROCAR EXERCÍCIO'},
   deload:   {icon:'🌙', color:'var(--blue)',  label:'SEMANA LEVE'},
+  return:   {icon:'↩️', color:'var(--blue)',  label:'RETORNO'},
   calibrate:{icon:'🎯', color:'var(--gold)',  label:'CALIBRAR'},
 };
+function rxTargetText(rx){ return `${rx.sets}×${rx.repsTarget}${rx.unit||''}${rx.load!=null?' · '+rx.load+' '+loadUnit():''}`; }
 function rxShort(rx){
   const st=RX_STYLE[rx.action]||RX_STYLE.hold;
-  return `${st.icon} Hoje: ${rx.sets}×${rx.repsTarget}${rx.unit||''}${rx.load!=null?' · '+rx.load+' lb':''}`;
+  return `${st.icon} Meta de hoje: ${rxTargetText(rx)}`;
+}
+// RIR em 1 toque: quantas reps sobraram na última série. "Dor" trava aumento e alivia a próxima.
+const RIR_OPTS=[{v:'3',l:'3+',s:'sobrou muito'},{v:'2',l:'2',s:'na medida'},{v:'1',l:'1',s:'puxado'},{v:'0',l:'0',s:'no limite'},{v:'pain',l:'Dor',s:'senti dor'}];
+function rirButtonsHTML(name){
+  const enc=encodeURIComponent(name);
+  const cur=(D.effortByName||{})[exNameNorm(name)];
+  const fresh=cur && (Date.now()-(cur.ts||0))<12*3600000;
+  const curV=fresh ? (cur.pain?'pain':(cur.rir!=null?String(Math.min(3,cur.rir)):'')) : '';
+  return `<div class="rir-wrap">
+    <div class="rir-q">Quantas reps sobraram na última série?</div>
+    <div class="rir-row" role="group" aria-label="Reps em reserva">${RIR_OPTS.map(o=>{
+      const on=curV===o.v;
+      return `<button type="button" class="rir-btn${on?' on':''}${o.v==='pain'?' pain':''}" aria-pressed="${on?'true':'false'}" onclick="rateRir(${jsArg(enc)},${jsArg(o.v)},this)"><strong>${esc(o.l)}</strong><span>${esc(o.s)}</span></button>`;
+    }).join('')}</div>
+  </div>`;
 }
 function rxBoxHTML(rx, ex, exKey, altCall){
   const st=RX_STYLE[rx.action]||RX_STYLE.hold;
-  const enc=encodeURIComponent(ex.name);
   const altName=(ex._substituted?ex._origName:ex.name).replace(/^[A-D]\d\)\s*/,'').trim();
   const swapCall = altCall || `openAlternatives(${jsArg(altName)},'cu',${jsArg(exKey)})`;
   const rg=rx.range;
   const schemeLbl = (!rx.unit && rg) ? `faixa ${rg.lo}–${rg.hi}${activeRepScheme()!=='plan'?' · '+REP_SCHEMES[activeRepScheme()].label.toLowerCase():''}` : '';
-  return `<div style="padding:12px 14px;border-top:1px solid var(--bdr);background:rgba(201,169,110,.06)">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
-      <span style="font-size:10px;letter-spacing:1.5px;font-weight:800;color:${esc(st.color)}">${esc(st.icon)} ${esc(st.label)}</span>
-      <span style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--text);font-style:italic;line-height:1">${esc(rx.sets)}×${esc(rx.repsTarget)}${esc(rx.unit||'')}${rx.load!=null?`<span style="font-size:14px;color:var(--gold);font-style:normal"> · ${esc(rx.load)} lb</span>`:''}</span>
+  return `<div class="rx-box">
+    <div class="rx-head">
+      <span class="rx-tag" style="color:${esc(st.color)}">${esc(st.icon)} ${esc(st.label)}</span>
+      <span class="rx-meta"><small>META SUGERIDA</small>${esc(rx.sets)}×${esc(rx.repsTarget)}${esc(rx.unit||'')}${rx.load!=null?`<em> · ${esc(rx.load)} ${esc(loadUnit())}</em>`:''}</span>
     </div>
-    ${schemeLbl?`<div style="font-size:10px;color:var(--dim);letter-spacing:.5px;margin-bottom:6px;text-transform:uppercase;font-weight:700">${esc(schemeLbl)}</div>`:''}
-    <div style="font-size:13px;color:var(--mid);line-height:1.5">${esc(rx.why)}</div>
-    <div style="font-size:12px;color:var(--text);line-height:1.5;margin-top:8px;padding:8px 10px;background:var(--s2);border-radius:8px">✍️ As séries abaixo já vêm com o alvo. <strong>Fez exatamente isso? Só marque ✓.</strong> Fez menos ou mais? <strong>Troque o número antes de marcar.</strong></div>
-    ${rx.action==='swap'?`<button onclick="${swapCall}" style="width:100%;margin-top:10px;padding:9px;background:var(--red-bg);border:1px solid rgba(224,82,82,.35);border-radius:8px;color:var(--red);font-size:12px;font-weight:700;cursor:pointer">🔁 Ver substitutos</button>`:''}
-    <div style="font-size:10px;color:var(--dim);margin-top:10px;margin-bottom:4px">Como foi a carga hoje? (ajusta a próxima)</div>
-    <div style="display:flex;gap:6px">
-      <button onclick="rateEffort(${jsArg(enc)},'easy')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">😅 Fácil</button>
-      <button onclick="rateEffort(${jsArg(enc)},'ok')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">👍 Na medida</button>
-      <button onclick="rateEffort(${jsArg(enc)},'hard')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">🥵 Difícil</button>
-    </div>
+    ${schemeLbl?`<div class="rx-scheme">${esc(schemeLbl)}</div>`:''}
+    <div class="rx-why">${esc(rx.why)}</div>
+    <div class="rx-how">Abaixo você anota <strong>o que fez de verdade</strong>. Fez a meta? Só toque em ✓. Fez diferente? Digite as reps e a carga reais antes do ✓.</div>
+    ${(rx.action==='swap'||rx.pain)?`<button type="button" onclick="${swapCall}" class="rx-swap">🔁 Ver alternativas</button>`:''}
+    ${rirButtonsHTML(ex.name)}
   </div>`;
 }
 
 // resumo da sessão: quantos sobem, mantêm, trocam
 function rxSessionSummary(exercises, opts){
-  const c={load:0,reps:0,volume:0,hold:0,reduce:0,swap:0,deload:0,calibrate:0};
+  const c={load:0,reps:0,volume:0,hold:0,reduce:0,swap:0,deload:0,calibrate:0,return:0};
   (exercises||[]).forEach(e=>{ const rx=prescribe(e.name,e,opts); if(rx) c[rx.action]=(c[rx.action]||0)+1; });
   const parts=[];
   if(c.load) parts.push(`<span style="color:var(--green)">⬆️ carga em ${esc(c.load)}</span>`);
@@ -269,6 +428,7 @@ function rxSessionSummary(exercises, opts){
   if(c.hold+c.reduce) parts.push(`<span style="color:var(--mid)">⏸️ manter ${esc(c.hold+c.reduce)}</span>`);
   if(c.swap) parts.push(`<span style="color:var(--red)">🔁 trocar ${esc(c.swap)}</span>`);
   if(c.deload) parts.push(`<span style="color:var(--blue)">🌙 semana leve</span>`);
+  if(c.return) parts.push(`<span style="color:var(--blue)">↩️ retorno em ${esc(c.return)}</span>`);
   if(c.calibrate) parts.push(`<span style="color:var(--dim)">🎯 calibrar ${esc(c.calibrate)}</span>`);
   if(!parts.length) return '';
   return `<div style="padding:10px 16px;border-bottom:1px solid var(--bdr);background:var(--s1);font-size:12px;font-weight:700;line-height:1.7">
@@ -280,14 +440,14 @@ function rxSessionSummary(exercises, opts){
 function progHistoryText(name){
   const arr=((D.progLog||{})[exNameNorm(name)]||[]).slice(-5);
   if(!arr.length) return '';
-  return 'HISTÓRICO RECENTE DESTE EXERCÍCIO: '+arr.map(e=>`${new Date(e.ts).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} ${e.load!=null?e.load+' lb':'corporal'} × ${e.reps.join('/')}`).join('; ')+'.';
+  return 'HISTÓRICO RECENTE DESTE EXERCÍCIO: '+arr.map(e=>`${new Date(e.ts).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} ${e.load!=null?e.load+' '+loadUnit():'corporal'} × ${e.reps.join('/')}${e.partial?' (sessão parcial)':''}`).join('; ')+'.';
 }
 function progSummaryText(){
   const log=D.progLog||{}; const keys=Object.keys(log);
   if(!keys.length) return '';
   const rows=keys.map(k=>{ const a=log[k]; const l=a[a.length-1]; return {k,l,stall:progStallSessions(a),n:a.length}; })
     .sort((a,b)=>b.l.ts-a.l.ts).slice(0,10);
-  const txt=rows.map(r=>`${r.k}: ${r.l.load!=null?r.l.load+' lb':'corporal'} × ${r.l.reps.join('/')}${r.l.lo?` (faixa ${r.l.lo}-${r.l.hi})`:''}${r.stall>=3?' [TRAVADO '+r.stall+' sessões]':''}`).join('; ');
+  const txt=rows.map(r=>`${r.k}: ${r.l.load!=null?r.l.load+' '+loadUnit():'corporal'} × ${r.l.reps.join('/')}${r.l.lo?` (faixa ${r.l.lo}-${r.l.hi})`:''}${r.stall>=3?' [TRAVADO '+r.stall+' sessões]':''}`).join('; ');
   return 'PROGRESSÃO DOS LIFTS (última sessão de cada; o app usa dupla progressão: topo da faixa em todas as séries → sobe carga; travado 3 sessões → trocar exercício): '+txt+(isDeloadActive()?' | SEMANA LEVE ATIVA.':'');
 }
 
@@ -297,9 +457,30 @@ function progTrainingDaysSince(since){
   Object.values(D.progLog||{}).forEach(arr=>arr.forEach(e=>{ if(e.ts>=since) days.add(e.date); }));
   return days.size;
 }
+// Sinais de fadiga dos últimos 7 dias. Dois ou mais sugerem a semana leve antes do calendário.
+function deloadSignals(){
+  const out=[];
+  let lowRd=0, lowSl=0, slN=0, pain=0;
+  const goal=(typeof sleepGoalH==='function')?sleepGoalH():7;
+  for(let i=0;i<7;i++){
+    const d=addDaysISO(TODAY,-i);
+    if((D.readiness||{})[d]==='low') lowRd++;
+    const s=(D.sleepLog||{})[d]; if(s && s.h>0){ slN++; if(s.h<goal) lowSl++; }
+    const ds=dayStateOf(d); if(ds && (ds.state==='pain'||ds.state==='sick')) pain++;
+  }
+  Object.values(D.effortByName||{}).forEach(e=>{ if(e && e.pain && (Date.now()-(e.ts||0))<7*86400000) pain++; });
+  if(lowRd>=2) out.push(lowRd+' dias marcados como fraco');
+  if(slN>=3 && lowSl>=3) out.push(lowSl+' noites abaixo da meta de sono');
+  if(pain>=2) out.push('dor ou doença em '+pain+' registros');
+  const stalled=Object.values(D.progLog||{}).filter(a=>{ const l=a[a.length-1]; return l && (Date.now()-l.ts)<21*86400000 && progStallSessions(a)>=3; }).length;
+  if(stalled>=3) out.push(stalled+' exercícios travados');
+  return out;
+}
 function deloadDue(){
   if(isDeloadActive()) return false;
   if(D.deloadSnoozeUntil && Date.now()<D.deloadSnoozeUntil) return false;
+  if(D.lastDeloadAt && (Date.now()-D.lastDeloadAt)<14*86400000) return false;
+  if(deloadSignals().length>=2) return true;
   const since=D.lastDeloadAt||D.progStartAt; if(!since) return false;
   return (Date.now()-since)>=42*86400000 && progTrainingDaysSince(since)>=12;
 }
@@ -319,7 +500,7 @@ function renderDeloadCard(){
   } else if(deloadDue()){
     el.innerHTML=`<div style="margin:0 14px 12px;padding:14px 16px;background:var(--s1);border:1px solid rgba(82,137,201,.45);border-radius:var(--r)">
       <div style="font-size:13px;color:var(--blue);font-weight:800;margin-bottom:4px">🌙 Hora da semana leve</div>
-      <div style="font-size:12px;color:var(--mid);line-height:1.5;margin-bottom:10px">Você treina há mais de 6 semanas sem descanso programado. Uma semana com menos carga recupera articulações e destrava a progressão.</div>
+      <div style="font-size:12px;color:var(--mid);line-height:1.5;margin-bottom:10px">${(()=>{ const sg=deloadSignals(); return sg.length>=2 ? 'Sinais de fadiga nos últimos 7 dias: '+esc(sg.join(', '))+'. Uma semana com menos carga recupera o corpo e destrava a progressão.' : 'Você treina há mais de 6 semanas sem descanso programado. Uma semana com menos carga recupera articulações e destrava a progressão.'; })()}</div>
       <div style="display:flex;gap:8px">
         <button onclick="startDeload()" class="btn btn-gold" style="flex:2;margin:0;padding:10px;font-size:12px">Iniciar semana leve</button>
         <button onclick="snoozeDeload()" class="btn btn-outline" style="flex:1;padding:10px;font-size:12px">Agora não</button>
@@ -380,15 +561,22 @@ function unrecordProgression(name){
   if(!D.progLog[k].length) delete D.progLog[k];
 }
 
-// 🎚️ como foi a carga → guia a sugestão da próxima vez
-function rateEffort(nameEnc, r){
+// 🎚️ RIR em 1 toque (reps em reserva) → guia a próxima prescrição. Dor nunca deixa a carga subir.
+function rateRir(nameEnc, v, btn){
   const name = decodeURIComponent(nameEnc);
   const k = exNameNorm(name);
   if(!D.effortByName) D.effortByName={};
-  D.effortByName[k] = { r:r, ts:Date.now() };
+  const pain = v==='pain';
+  const rir = pain ? null : Math.max(0, Math.min(3, parseInt(v)||0));
+  D.effortByName[k] = { r: pain?'hard':(rir>=3?'easy':rir>=1?'ok':'hard'), rir, pain, ts:Date.now() };
   save();
-  toast(r==='easy'?'Anotado: fácil — subo um pouco na próxima':r==='hard'?'Anotado: difícil — alivio na próxima':'Anotado 👍');
+  if(btn && btn.parentNode){
+    btn.parentNode.querySelectorAll('.rir-btn').forEach(b=>{ b.classList.toggle('on', b===btn); b.setAttribute('aria-pressed', b===btn?'true':'false'); });
+  }
+  toast(pain ? 'Anotado. A próxima vem mais leve. Se a dor for aguda, pare e troque o exercício.' : rir<1 ? 'Anotado: no limite. A carga não sobe na próxima.' : 'Anotado ✓');
 }
+// compatibilidade com botões antigos (fácil / na medida / difícil)
+function rateEffort(nameEnc, r){ rateRir(nameEnc, r==='easy'?'3':r==='hard'?'0':'2'); }
 
 // 🧍 rotina de postura (anti-corcunda) — casa/academia
 function startPostureRoutine(){
@@ -410,25 +598,30 @@ function startPostureRoutine(){
 // 📊 volume por músculo nos últimos 7 dias
 const _VOL_ORDER=['costas','ombro','biceps','triceps','peito','quadriceps','posterior','gluteo','panturrilha','abdomen'];
 const _VOL_LABEL={costas:'Costas',ombro:'Ombro',biceps:'Bíceps',triceps:'Tríceps',peito:'Peito',quadriceps:'Quadríceps',posterior:'Posterior',gluteo:'Glúteo',panturrilha:'Panturrilha',abdomen:'Abdômen'};
-const _VOL_FOCO=['costas','ombro','biceps','triceps']; // grupos-foco dele
+// séries por grupo nesta semana (segunda a domingo), incluindo hoje
+function weekVolumeByMuscle(){
+  const from=weekStartISO(TODAY), by={};
+  (D.volumeLog||[]).forEach(v=>{ const d=v.date||isoDate(new Date(v.ts)); if(d>=from) by[v.muscle]=(by[v.muscle]||0)+(v.sets||0); });
+  return by;
+}
 function renderVolumeWeek(){
   const el=document.getElementById('volume-week-body'); if(!el) return;
-  const since=Date.now()-7*86400000;
-  const by={};
-  (D.volumeLog||[]).filter(v=>v.ts>=since).forEach(v=>{ by[v.muscle]=(by[v.muscle]||0)+(v.sets||0); });
+  const by=weekVolumeByMuscle();
   const entries=_VOL_ORDER.filter(m=>by[m]).map(m=>({m,sets:by[m]}));
-  if(!entries.length){ el.innerHTML='<div style="font-size:12px;color:var(--dim);text-align:center;padding:8px 0">Sem séries registradas nos últimos 7 dias. Marque as séries dos treinos pra ver aqui.</div>'; return; }
-  const max=Math.max(12,...entries.map(e=>e.sets));
+  if(!entries.length){ el.innerHTML='<div style="font-size:12px;color:var(--dim);text-align:center;padding:8px 0">Sem séries registradas nesta semana. Marque as séries dos treinos para ver aqui.</div>'; return; }
+  const lo=VOLUME_BAND[0], cap=VOLUME_CAP_SETS, max=Math.max(cap+4,...entries.map(e=>e.sets));
   el.innerHTML = entries.map(e=>{
-    const foco=_VOL_FOCO.includes(e.m);
-    const low=foco && e.sets<10;
-    const col = low?'var(--red)':(e.sets>=10?'var(--green)':'var(--gold)');
+    const over=e.sets>cap, inBand=e.sets>=lo && !over;
+    const col = over?'var(--red)':(inBand?'var(--green)':'var(--gold)');
     return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:7px">
-      <div style="width:80px;font-size:12px;color:${esc(foco?'var(--gold)':'var(--mid)')};font-weight:${esc(foco?'700':'500')}">${esc(_VOL_LABEL[e.m])}</div>
-      <div style="flex:1;height:10px;background:var(--s2);border-radius:5px;overflow:hidden"><div style="height:100%;width:${Math.round(e.sets/max*100)}%;background:${esc(col)}"></div></div>
-      <div style="width:56px;text-align:right;font-size:12px;color:var(--text);font-weight:700">${esc(e.sets)} séries</div>
+      <div style="width:84px;font-size:12px;color:var(--mid);font-weight:600">${esc(_VOL_LABEL[e.m])}</div>
+      <div style="flex:1;height:10px;background:var(--s2);border-radius:5px;overflow:hidden;position:relative">
+        <div style="position:absolute;left:${Math.round(lo/max*100)}%;width:${Math.round((cap-lo)/max*100)}%;top:0;bottom:0;background:rgba(82,168,120,.16)"></div>
+        <div style="position:relative;height:100%;width:${Math.round(e.sets/max*100)}%;background:${esc(col)}"></div>
+      </div>
+      <div style="width:64px;text-align:right;font-size:12px;color:var(--text);font-weight:700">${esc(e.sets)} séries</div>
     </div>`;
-  }).join('') + `<div style="font-size:10px;color:var(--dim);margin-top:6px;line-height:1.5">Alvo p/ crescer: ~10–16 séries por grupo/semana. Em <span style="color:var(--gold)">dourado</span> seus grupos-foco (costas, ombro, braço). <span style="color:var(--red)">Vermelho</span> = está baixo.</div>`;
+  }).join('') + `<div style="font-size:12px;color:var(--dim);margin-top:6px;line-height:1.5">Faixa útil: ${lo} a ${cap} séries por grupo na semana (área verde). Acima de ${cap} o app segura o volume: mais que isso rende pouco e cobra da recuperação.</div>`;
 }
 function toggleVolumeWeek(){
   const b=document.getElementById('volume-week-body'); const c=document.getElementById('volume-week-chev');
@@ -495,3 +688,7 @@ function setReadiness(level){
   toast(level==='low'?'Anotado. Hoje a gente vai com calma. 🧘':level==='high'?'Boa! Bora com tudo. 🔥':'Anotado 👍');
 }
 function clearReadiness(){ if(D.readiness) delete D.readiness[TODAY]; save(); renderReadiness(); }
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { progRange, progRound, progStep, progStallSessions, rxDecide, convertLoads, convertLoadNumber, VOLUME_CAP_SETS, VOLUME_BAND, RETURN_GAP };
+}

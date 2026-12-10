@@ -92,13 +92,13 @@ const _AI_PLAN_DATA = {
       {title:'PUSH — Peito / Ombro / Tríceps', focus:'Volume e sobrecarga progressiva', exercises:[
         {name:'Supino Reto com Halteres',sets:'4',reps:'8–12',rest:'90s',load:'30–50 lb cada',notes:'Descida controlada 3s. Contração no topo.',yt:'supino+reto+halter+execução'},
         {name:'Desenvolvimento com Halteres',sets:'3',reps:'10–12',rest:'90s',load:'20–30 lb cada',notes:'Cotovelos 90° na descida. Sem arquear lombar.',yt:'desenvolvimento+halter+ombro'},
-        {name:'Elevação Lateral',sets:'3',reps:'15',rest:'60s',load:'10–15 lb',notes:'Sem balançar. Pivô fora da articulação.',yt:'elevação+lateral+ombro'},
+        {name:'Elevação Lateral',sets:'3',reps:'15',rest:'60s',load:'10–15 lb',notes:'Suba até a linha do ombro, cotovelo levemente dobrado. Sem balançar o tronco.',yt:'elevação+lateral+ombro'},
         {name:'Tríceps na Polia',sets:'3',reps:'12–15',rest:'60s',load:'25–35 lb',notes:'Cotovelos fixos. Extensão completa.',yt:'tríceps+polia+corda'},
         {name:'Flexão de Peito',sets:'3',reps:'15–20',rest:'60s',load:'Corporal',notes:'Corpo reto. Descida até tocar o chão.',yt:'flexão+peito+técnica'},
       ]},
       {title:'PULL — Costas / Bíceps',focus:'Amplitude e contração escápula',exercises:[
         {name:'Remada com Halteres (Unilateral)',sets:'4',reps:'10–12',rest:'90s',load:'35–50 lb',notes:'Puxar até o quadril. Retrair escápula.',yt:'remada+unilateral+halter+costas'},
-        {name:'Pulldown na Polia',sets:'3',reps:'12',rest:'90s',load:'40–60 lb',notes:'Pegada aberta. Puxar até o queixo.',yt:'pulldown+polia+costas'},
+        {name:'Pulldown na Polia',sets:'3',reps:'12',rest:'90s',load:'40–60 lb',notes:'Pegada aberta. Puxe a barra até a parte alta do peito, cotovelos para baixo.',yt:'pulldown+polia+costas'},
         {name:'Remada Inclinada com Halteres',sets:'3',reps:'12',rest:'90s',load:'25–35 lb cada',notes:'Apoio no banco. Cotovelos próximos ao corpo.',yt:'remada+inclinada+halter'},
         {name:'Rosca Direta com Halteres',sets:'3',reps:'12',rest:'60s',load:'20–30 lb cada',notes:'Supinação no topo. Cotovelos fixos.',yt:'rosca+direta+halter'},
         {name:'Rosca Martelo',sets:'3',reps:'12',rest:'60s',load:'20–25 lb cada',notes:'Pegada neutra. Controle a descida.',yt:'rosca+martelo+bíceps'},
@@ -115,8 +115,8 @@ const _AI_PLAN_DATA = {
   fat: {
     label:'Perda de gordura', color:'var(--red)',
     sessions:[
-      {title:'FULL BODY A — Circuito',focus:'Alta intensidade, pouco descanso',exercises:[
-        {name:'Agachamento com Salto',sets:'3',reps:'15',rest:'45s',load:'Corporal',notes:'Aterrisse suavemente. Joelhos absorvendo o impacto.',yt:'agachamento+salto+técnica'},
+      {title:'FULL BODY A — Circuito',focus:'Circuito de baixo impacto, pouco descanso',exercises:[
+        {name:'Leg Press (amplitude confortável)',sets:'3',reps:'15',rest:'45s',load:'Moderada',notes:'Pés na largura do quadril. Desça até onde for confortável e empurre pelo calcanhar.',yt:'leg+press+execução'},
         {name:'Supino com Halteres',sets:'3',reps:'15',rest:'45s',load:'20–30 lb cada',notes:'Movimento controlado. Respiração constante.',yt:'supino+halter+técnica'},
         {name:'Remada com Halteres',sets:'3',reps:'15',rest:'45s',load:'25–35 lb',notes:'Puxar até o quadril. Sem girar o tronco.',yt:'remada+halter+técnica'},
         {name:'Passada com Halteres',sets:'3',reps:'12 cada',rest:'45s',load:'15–25 lb cada',notes:'Passo largo. Joelho traseiro quase no chão.',yt:'passada+halter+técnica'},
@@ -125,9 +125,9 @@ const _AI_PLAN_DATA = {
       {title:'FULL BODY B — Força + Cardio',focus:'Compostos pesados + intervalo',exercises:[
         {name:'Levantamento Terra com Halteres',sets:'4',reps:'10',rest:'60s',load:'30–50 lb cada',notes:'Barra junto ao corpo. Quadril empurra para frente.',yt:'levantamento+terra+halter+técnica'},
         {name:'Desenvolvimento com Halteres',sets:'3',reps:'12',rest:'60s',load:'20–30 lb cada',notes:'Cotovelos 90°. Core contraído.',yt:'desenvolvimento+halter+ombro'},
-        {name:'Pulldown na Polia',sets:'3',reps:'12',rest:'60s',load:'40–55 lb',notes:'Puxar até o queixo. Escápula retraída.',yt:'pulldown+polia+técnica'},
+        {name:'Pulldown na Polia',sets:'3',reps:'12',rest:'60s',load:'40–55 lb',notes:'Puxe até a parte alta do peito. Escápulas para baixo e para trás.',yt:'pulldown+polia+técnica'},
         {name:'Afundo (Lunges)',sets:'3',reps:'12 cada',rest:'45s',load:'Corporal / Halteres',notes:'Tronco ereto. Joelho traseiro quase no chão.',yt:'afundo+lunges+técnica'},
-        {name:'Burpee',sets:'3',reps:'10',rest:'60s',load:'Corporal',notes:'Movimento fluido. Salto com braços para cima.',yt:'burpee+técnica+execução'},
+        {name:'Bike em ritmo forte',sets:'1',reps:'8 min',rest:'—',load:'1 min forte / 1 min leve',notes:'Baixo impacto. Forte é um ritmo em que falar fica difícil, sem chegar ao limite.',yt:'bike+intervalado+baixo+impacto'},
       ]},
     ]
   },
@@ -251,7 +251,7 @@ async function generateWeeklyPlan(goal){
 
   setStatus('✨ Montando seu plano semanal…');
   try{
-    const sys=`Você é um personal trainer de elite. Monte um PLANO SEMANAL para o objetivo "${LBL[goal]||goal}". PERFIL DO USUÁRIO: ${userProfileText()}. Poupe o joelho (sem agachamento profundo/impacto; prefira máquinas, leg press, mesa flexora, hip thrust). Respeite as PRIORIDADES/FOCO do perfil (postura, grupos a priorizar, progressão conservadora). RESTRIÇÃO: cada sessão cabe em 1 HORA — ~45 min de força (5-6 exercícios) + terminar SEMPRE com um cardio de 15 min de baixo impacto (reps "15 min"). Crie de 3 a 4 SESSÕES coerentes com o objetivo e um cronograma de 7 dias. Retorne SOMENTE JSON válido, sem markdown: {"plan_name":"nome curto","sessions":[{"name":"nome da sessão","focus":"grupos","exercises":[{"name":"exercício em português","sets":number,"reps":"faixa ex 10-12","rest":"ex 60s","notes":"dica curta de execução","muscle":"peito|costas|ombro|biceps|triceps|quadriceps|posterior|gluteo|panturrilha|abdomen"}]}],"schedule":{"Mon":0,"Tue":"rest","Wed":1,"Thu":"rest","Fri":2,"Sat":"rest","Sun":"rest"}}. No schedule, cada dia recebe o ÍNDICE da sessão (0,1,2,...) ou "rest".`;
+    const sys=`Você é um personal trainer de elite. Monte um PLANO SEMANAL para o objetivo "${LBL[goal]||goal}". PERFIL DO USUÁRIO: ${userProfileText()}. REGRAS DE SEGURANÇA (obrigatórias): ${coachSafetyRules()} Respeite as prioridades do perfil. Inclua membros inferiores de baixo impacto (leg press, mesa flexora, ponte ou hip thrust, panturrilha). Cada sessão cabe em 1 hora: 5 a 6 exercícios de força. Crie de 3 a 4 SESSÕES coerentes com o objetivo e um cronograma de 7 dias com NO MÁXIMO 5 dias de força, nunca 3 dias pesados seguidos e pelo menos 1 dia de descanso total. Não coloque HIIT nem saltos: o cardio do app é Zona 2 e entra nos dias sem força. Retorne SOMENTE JSON válido, sem markdown: {"plan_name":"nome curto","sessions":[{"name":"nome da sessão","focus":"grupos","exercises":[{"name":"exercício em português","sets":number,"reps":"faixa ex 10-12","rest":"ex 60s","notes":"dica curta de execução","muscle":"peito|costas|ombro|biceps|triceps|quadriceps|posterior|gluteo|panturrilha|abdomen"}]}],"schedule":{"Mon":0,"Tue":"rest","Wed":1,"Thu":"rest","Fri":2,"Sat":"rest","Sun":"rest"}}. No schedule, cada dia recebe o ÍNDICE da sessão (0,1,2,...) ou "rest".`;
     const parsed=await askClaudeJson({system:sys,messages:[{role:'user',content:'Gere o plano de '+(LBL[goal]||goal)+'.'}],effort:'medium'});
     const sessions=(parsed.sessions||[]).filter(s=>s&&s.name).map(s=>({name:String(s.name),focus:String(s.focus||''),exercises:(s.exercises||[]).filter(e=>e&&e.name).map(e=>({name:String(e.name),sets:parseInt(e.sets)||3,reps:String(e.reps||'10-12'),rest:String(e.rest||'60s'),load:'',notes:String(e.notes||'')}))}));
     if(!sessions.length) throw new Error('vazio');
@@ -268,7 +268,7 @@ function installWeeklyPlan(sessions, schedule, planName){
   // remove um plano-IA anterior; preserva Queima 60 e suas sessões
   D.customPlan.sessions = (D.customPlan.sessions||[]).filter(s=>s.preset!=='aiplan');
   const base = Date.now();
-  const installed = sessions.map((s,i)=>({ ...s, preset:'aiplan', id: base+i }));
+  const installed = guardSessions(sessions).map((s,i)=>({ ...s, preset:'aiplan', id: base+i }));
   D.customPlan.sessions = installed.concat(D.customPlan.sessions);
   // cronograma
   const sch = {};
@@ -283,7 +283,8 @@ function installWeeklyPlan(sessions, schedule, planName){
     installed.forEach((s,i)=>{ if(spread[i]) sch[spread[i]]=s.id; });
     DAY_ORDER.forEach(d=>{ if(!sch[d]) sch[d]='rest'; });
   }
-  D.customPlan.schedule = sch;
+  // no máximo 5 dias de força e pelo menos 1 dia livre, mesmo que a IA peça 7
+  D.customPlan.schedule = sanitizeSchedule(sch, 5);
   D.customPlan.active = true;
   D.cuOpen = {}; // recolhe tudo; a sessão de hoje reabre sozinha
   save();
@@ -323,16 +324,4 @@ function lastLoadByName(name){
   const k = exNameNorm(name); if(!k) return null;
   const r = (D.loadByName||{})[k];
   return (r && r.series && r.series.length) ? r.series : null;
-}
-// Motor de progressão: analisa a tendência de carga por nome
-function progressionInsight(name){
-  const arr=(D.loadTrend||{})[exNameNorm(name)]||[];
-  if(arr.length<2) return null;
-  const L=arr.map(e=>e.load);
-  const last=L[L.length-1], prev=L[L.length-2];
-  if(last>prev) return {state:'up', msg:'📈 Progredindo: '+prev+' → '+last+' lb. Boa, mantenha o ritmo.', color:'var(--green)'};
-  const best=Math.max(...L);
-  const sinceBest=L.length-1-L.indexOf(best);
-  if(sinceBest>=2) return {state:'flat', msg:'⚠️ Sem novo recorde há '+sinceBest+' sessões (topo '+best+' lb). Faça 1 deload (−10%) e volte subindo, ou baixe 2 reps e aumente a carga.', color:'var(--gold)'};
-  return null;
 }

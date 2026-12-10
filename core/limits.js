@@ -65,6 +65,9 @@ function exerciseAllowed(name, st) { return !exerciseBlock(name, st); }
 function filterExercises(list, st) {
   return (Array.isArray(list) ? list : []).filter(e => exerciseAllowed(typeof e === 'string' ? e : (e && e.name), st));
 }
+// Prefixos que os treinos usam antes do nome ("A1) ", "🏁 Finalizador — ") e que a troca precisa manter.
+const EX_PREFIX_RE = /^\s*(?:[A-D]\d\)\s*|🏁\s*Finalizador\s*—\s*)/;
+function exBaseName(name) { return String(name == null ? '' : name).replace(EX_PREFIX_RE, '').trim(); }
 // Troca cada exercício bloqueado pela opção segura da regra, mantendo séries e reps.
 function swapBlocked(list, st) {
   const seen = {};
@@ -75,12 +78,33 @@ function swapBlocked(list, st) {
     let item = e;
     if (b) {
       if (!b.swap || exerciseBlock(b.swap, st)) continue;
-      item = typeof e === 'string' ? b.swap : Object.assign({}, e, { name: b.swap, load: '', notes: 'No lugar de ' + name + ' (' + b.why + ').', swappedFrom: name });
+      const pre = (EX_PREFIX_RE.exec(String(name)) || [''])[0];
+      const nn = pre + b.swap;
+      item = typeof e === 'string' ? nn : Object.assign({}, e, { name: nn, load: '', notes: 'No lugar de ' + exBaseName(name) + ' (' + b.why + ').', swappedFrom: name });
     }
-    const key = limNorm(typeof item === 'string' ? item : item.name);
+    const key = limNorm(exBaseName(typeof item === 'string' ? item : item.name));
     if (seen[key]) continue;
     seen[key] = true;
     out.push(item);
+  }
+  return out;
+}
+// Agenda semanal segura: no máximo `maxDays` dias de força e pelo menos 1 dia livre.
+// Tira primeiro o dia do meio da maior sequência seguida. `sch` é { Mon: id | 'rest', ... }.
+const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+function sanitizeSchedule(sch, maxDays, isStrength) {
+  const max = Math.max(1, Math.min(6, maxDays || 5));
+  const out = {};
+  WEEK_DAYS.forEach(d => { const v = sch ? sch[d] : null; out[d] = (v == null || v === '' || v === 'rest') ? 'rest' : v; });
+  const strong = d => out[d] !== 'rest' && (!isStrength || isStrength(out[d]));
+  const on = () => WEEK_DAYS.filter(strong);
+  let guard = 0;
+  while (on().length > max && guard++ < 7) {
+    let best = null, run = [];
+    const flush = () => { if (run.length && (!best || run.length > best.length)) best = run.slice(); run = []; };
+    WEEK_DAYS.forEach(d => { if (strong(d)) run.push(d); else flush(); });
+    flush();
+    out[best[Math.floor(best.length / 2)]] = 'rest';
   }
   return out;
 }
@@ -136,5 +160,5 @@ function clampFastHours(h, max) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { LIMIT_LABELS, LIMIT_RULES, PRO_CLEARANCE_LIMITS, limNorm, limitsOf, hasLimit, hasClearance, pendingClearance, exerciseBlock, exerciseAllowed, filterExercises, swapBlocked, hiitBlocked, exerciseRisk, rankAlternatives, FAST_UNLOCK_DEFAULT, FAST_MAX_CUSTOM_H, FAST_MAX_H, FAST_PRESET_HOURS, fastGate, clampFastHours };
+  module.exports = { LIMIT_LABELS, LIMIT_RULES, PRO_CLEARANCE_LIMITS, limNorm, limitsOf, hasLimit, hasClearance, pendingClearance, exerciseBlock, exerciseAllowed, filterExercises, swapBlocked, exBaseName, sanitizeSchedule, WEEK_DAYS, hiitBlocked, exerciseRisk, rankAlternatives, FAST_UNLOCK_DEFAULT, FAST_MAX_CUSTOM_H, FAST_MAX_H, FAST_PRESET_HOURS, fastGate, clampFastHours };
 }

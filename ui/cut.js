@@ -339,7 +339,7 @@ function cutStart(){
 
   const dates = cutDateList(startISO);
   const plan = cutComputePlan({stepsBaseline: stepsBase});
-  const sessions = cutBuildSessions();
+  const sessions = guardSessions(cutBuildSessions());
   D.cut = {
     startISO, dates, startedAt: Date.now(),
     windowStart, trainTime, stepsBaseline: stepsBase,
@@ -382,7 +382,7 @@ function cutRestoreTraining(){
 function cutRebuildTraining(){
   const c=cutState(); if(!c) return;
   cutRestoreTraining();
-  c.sessions = cutBuildSessions();
+  c.sessions = guardSessions(cutBuildSessions());
   c.planInstalled = false;
   cutInstallTraining();
   save();
@@ -713,7 +713,7 @@ function renderCutPage(){
   // split mudou de versão → refaz os treinos sem mexer no resto
   if(c.planInstalled && c.splitVer!==CUT_SPLIT_VER){
     cutRestoreTraining();
-    c.sessions = cutBuildSessions();
+    c.sessions = guardSessions(cutBuildSessions());
     c.planInstalled = false;
     cutInstallTraining();
     save();

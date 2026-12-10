@@ -241,7 +241,9 @@ function buildCustomExerciseHTML(s, origEx, i){
   // 📈 prescrição de hoje (dupla progressão)
   const rx = (!isCardio && typeof prescribe==='function') ? prescribe(ex.name, ex) : null;
   if(rx) window._exMeta[exKey].target = rxShort(rx)+' — '+rx.why;
-  const nSeries  = isCardio ? 0 : Math.max(1, (rx&&rx.sets) ? rx.sets : (parseInt(ex.sets)||3));
+  const nSeries  = isCardio ? 0 : exSetCount(ex, rx);
+  window._exMeta[exKey].nSets = nSeries;
+  const block = (typeof limitBannerHTML==='function') ? limitBannerHTML(ex.name, 'cu', exKey) : '';
   const restSecs = parseRestSecs(ex.rest);
   const isExpanded = !!(D.woExpand||{})[exKey];
 
@@ -271,86 +273,26 @@ function buildCustomExerciseHTML(s, origEx, i){
       <div style="font-size:11px;color:var(--dim);margin-top:8px">Marque no ✓ ao lado quando terminar.</div>
     </div>`;
   } else {
-    const seriesRows = Array.from({length:nSeries},(_,sx)=>{
-      const sk = 'wos_'+exKey+'_s'+sx;
-      const sdone = !!checked[sk];
-      const sd = (D.seriesData||{})[sk]||{};
+    const seriesRows = Array.from({length:nSeries},(_,sx)=>seriesRowHTML({
+      exKey, idx:sx, total:nSeries, timed:isTimed, restSecs, ck:'cu_'+exKey+'_'+sx,
       // alvo da prescrição tem prioridade sobre "igual à última vez"
-      const refReps = (rx && rx.repsTarget) ? String(rx.repsTarget) : (lastSeries?.[sx]?.reps || '');
-      const refLoad = (rx && rx.load!=null) ? String(rx.load) : (lastSeries?.[sx]?.load || '');
-      const fillReps = sd.reps || refReps || '';
-      const fillLoad = sd.load || refLoad || '';
-      const repsHasRef = !sd.reps && refReps;
-      const loadHasRef = !sd.load && refLoad;
-      const ck = 'cu_'+exKey+'_'+sx;
-      const repsPh = isTimed ? 'seg' : ((ex.reps||'').split(/[-–]/)[0].trim()||'10');
-      return `<div id="srow-${esc(sk)}" style="display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--bdr);background:${esc(sdone?'rgba(82,168,120,.06)':'')}">
-        <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;width:32px">
-          <span style="font-size:10px;color:var(--dim);font-weight:700;letter-spacing:.5px">S${esc(sx+1)}</span>
-          <div id="wochk-${esc(sk)}" onclick="woSeriesDone(${jsArg(sk)},${jsArg(exKey)},${jsVal(sx)},${jsVal(nSeries)})" style="width:26px;height:26px;border-radius:6px;border:1.5px solid ${esc(sdone?'var(--green)':'var(--bdr2)')};background:${esc(sdone?'var(--green)':'transparent')};display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">
-            <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;display:${esc(sdone?'block':'none')}"><polyline points="20 6 9 17 4 12"/></svg>
-          </div>
-        </div>
-        <div style="flex:1;min-width:0">
-          <div style="font-size:9px;color:var(--dim);font-weight:700;letter-spacing:1px;margin-bottom:3px">${esc(isTimed?'TEMPO (seg)':'REPS')}</div>
-          <input type="number" inputmode="numeric" id="woreps-${esc(sk)}" placeholder="${esc(repsPh)}" value="${esc(fillReps)}"
-            style="width:${esc(isTimed?'80px':'56px')};background:var(--s2);border:1px solid ${esc(repsHasRef?'rgba(201,169,110,.35)':'var(--bdr)')};color:${esc(repsHasRef?'var(--gold)':'var(--text)')};font-family:'Bebas Neue',sans-serif;font-size:20px;padding:6px 8px;border-radius:6px;outline:none;text-align:center"
-            onfocus="this.style.borderColor='var(--gold)';this.style.color='var(--text)'" onblur="this.style.borderColor='var(--bdr)'" onchange="saveWoSeriesData(${jsArg(sk)},${jsArg(exKey)})">
-        </div>
-        ${isTimed ? '' : `<div style="flex:1;min-width:0">
-          <div style="font-size:9px;color:var(--dim);font-weight:700;letter-spacing:1px;margin-bottom:3px">CARGA</div>
-          <input type="text" inputmode="decimal" id="woload-${esc(sk)}" placeholder="lbs" value="${esc(fillLoad)}"
-            style="width:64px;background:var(--s2);border:1px solid ${esc(loadHasRef?'rgba(201,169,110,.35)':'var(--bdr)')};color:var(--gold);font-family:'Bebas Neue',sans-serif;font-size:20px;padding:6px 8px;border-radius:6px;outline:none;text-align:center"
-            onfocus="this.style.borderColor='var(--gold)'" onblur="this.style.borderColor='var(--bdr)'" onchange="saveWoSeriesData(${jsArg(sk)},${jsArg(exKey)})">
-        </div>`}
-        <button onclick="woSeriesDone(${jsArg(sk)},${jsArg(exKey)},${jsVal(sx)},${jsVal(nSeries)},true);startRestTimer(${jsArg(ck)},${jsVal(restSecs)})"
-          style="padding:8px 10px;background:var(--gold-bg);border:1px solid rgba(201,169,110,.3);border-radius:6px;color:var(--gold);font-size:10px;font-weight:700;cursor:pointer;flex-shrink:0;white-space:nowrap">✓ ${esc(restSecs>=60?Math.floor(restSecs/60)+'m':restSecs+'s')}</button>
-      </div>
-      <div class="rest-timer-wrap" id="timer-${esc(ck)}">
-        <div class="rest-timer-num" id="timer-num-${esc(ck)}">${esc(restSecs)}</div>
-        <div class="rest-timer-bar"><div class="rest-timer-fill" id="timer-bar-${esc(ck)}" style="width:100%"></div></div>
-        <button class="btn-start-rest" onclick="startRestTimer(${jsArg(ck)},${jsVal(restSecs)})">RESET</button>
-        <button class="btn-start-rest" onclick="stopRestTimer(${jsArg(ck)})" style="background:var(--s2);color:var(--mid);border:1px solid var(--bdr)">✕</button>
-      </div>`;
-    }).join('');
+      tReps:(rx && rx.repsTarget) ? String(rx.repsTarget) : (lastSeries?.[sx]?.reps || ''),
+      tLoad:(rx && rx.load!=null) ? String(rx.load) : (lastSeries?.[sx]?.load || ''),
+      repsPh:(ex.reps||'').split(/[-–]/)[0].trim()||'10',
+    })).join('');
     const noteTxt = ex.notes || (ex.load ? 'Carga sugerida: '+ex.load : '');
     const noteLbl = ex.notes ? (lang==='pt'?'EXECUÇÃO':'EXECUTION') : (lang==='pt'?'NOTA':'NOTE');
-    // Sugestão de carga: histórico do app inteiro (por nome) + como você avaliou o esforço.
+    // sem prescrição (faixa não numérica): só a última carga e o RIR em 1 toque
     const suggestBox = (()=>{
-      if(isTimed || !lastSeries) return '';
-      const loads = lastSeries.filter(Boolean).map(s2=>s2.load).filter(Boolean);
-      if(!loads.length) return '';
-      const lastLoad = loads[loads.length-1];
-      const L = parseFloat(String(lastLoad).replace(/[^0-9.]/g,''));
-      const eff = (D.effortByName||{})[exNameNorm(ex.name)];
-      let suggested = lastLoad, note = 'repita a carga — sem forçar';
-      if(eff && !isNaN(L)){
-        if(eff.r==='easy'){ suggested=(L+2.5); note='da última vez tava fácil → tente '+suggested+' lb'; }
-        else if(eff.r==='hard'){ suggested=Math.max(0,L-5); note='tava difícil → alivie pra '+suggested+' lb'; }
-        else { suggested=L; note='tava na medida → mantenha '+L+' lb'; }
-      }
-      // ☀️ prontidão do dia sobrepõe: se está fraco, não sobe carga
-      const _rd = (typeof readinessToday==='function') ? readinessToday() : null;
-      if(_rd==='low' && !isNaN(L)){
-        if(eff && eff.r==='hard'){ suggested=Math.max(0,L-5); note='você marcou FRACO hoje → vá leve, '+suggested+' lb'; }
-        else { suggested=L; note='você marcou FRACO hoje → mantenha '+L+' lb, foco na técnica'; }
-      }
+      if(isTimed) return '';
+      const loads = (lastSeries||[]).filter(Boolean).map(s2=>s2.load).filter(Boolean);
       const pr = (D.prByName||{})[exNameNorm(ex.name)];
-      const enc = encodeURIComponent(ex.name);
-      const insight = (typeof progressionInsight==='function') ? progressionInsight(ex.name) : null;
       return `<div style="padding:10px 14px;border-top:1px solid var(--bdr);background:rgba(201,169,110,.06)">
-        <div style="font-size:12px;color:var(--mid)">Última vez: <strong style="color:var(--text)">${esc(loads.join(' / '))} lb</strong>${pr?` · 🏆 recorde ${esc(pr.load)} lb`:''}.</div>
-        ${insight?`<div style="font-size:12px;color:${esc(insight.color)};font-weight:700;margin-top:4px;line-height:1.4">${esc(insight.msg)}</div>`:''}
-        <div style="font-size:13px;color:var(--gold);font-weight:700;margin-top:2px">💡 Sugestão hoje: ${esc(suggested)} lb — ${esc(note)}.</div>
-        <div style="font-size:10px;color:var(--dim);margin-top:8px;margin-bottom:4px">Como foi a carga hoje?</div>
-        <div style="display:flex;gap:6px">
-          <button onclick="rateEffort(${jsArg(enc)},'easy')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">😅 Fácil</button>
-          <button onclick="rateEffort(${jsArg(enc)},'ok')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">👍 Na medida</button>
-          <button onclick="rateEffort(${jsArg(enc)},'hard')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">🥵 Difícil</button>
-        </div>
+        ${loads.length?`<div style="font-size:12px;color:var(--mid)">Última vez: <strong style="color:var(--text)">${esc(loads.join(' / '))} ${esc(loadUnit())}</strong>${pr?` · recorde ${esc(pr.load)} ${esc(loadUnit())}`:''}.</div>`:''}
+        ${rirButtonsHTML(ex.name)}
       </div>`;
     })();
-    body = `${rx ? rxBoxHTML(rx, ex, exKey) : ''}
+    body = `${block}${rx ? rxBoxHTML(rx, ex, exKey) : ''}
       ${warmupHint((rx&&rx.load!=null) ? rx.load : (ex.load || (lastSeries&&lastSeries[0]&&lastSeries[0].load)))}
       <div style="background:var(--s1);border-top:1px solid var(--bdr)">${seriesRows}</div>
       ${rx ? '' : suggestBox}
@@ -451,26 +393,34 @@ function refreshCustomProgress(sid){
   if(bar) bar.style.width = (total?Math.round(done/total*100):0)+'%';
 }
 
-function logCustomSession(sid){
+async function logCustomSession(sid){
   const s = findCuSession(sid);
   if(!s) return;
   const sfEl = document.getElementById('cu-sfb-'+sid);
   if(sfEl){ if(!D.sessionFeedback) D.sessionFeedback={}; D.sessionFeedback['cu_'+sid+'_fb'] = sfEl.value; }
   const total = (s.exercises||[]).length;
   const done = (s.exercises||[]).filter((_,i)=>(D.exChecked||{})['cu_'+sid+'_ex_'+i]).length;
+  let reason = null;
+  if(done<total){
+    reason = await askPartialReason(done, total);
+    if(!reason || reason==='keep') return;
+    recordPartialExercises((s.exercises||[]).map((_,i)=>'cu_'+sid+'_ex_'+i), reason);
+  }
   track('workout_logged', {day:'cu_'+sid, done, total, complete:done===total});
   const startTs = (D.customStart||{})[sid+'_'+TODAY] || null;
   if(!D.workoutHistory) D.workoutHistory=[];
   D.workoutHistory.unshift({
     date:TODAY, ts:Date.now(), day:'cu_'+sid,
     title:s.name, done, total, complete:done===total,
+    partial: done<total, reason: reason||undefined,
     feedback:(D.sessionFeedback||{})['cu_'+sid+'_fb']||'',
     startTs:startTs, endTs:Date.now()
   });
   D.workoutHistory = D.workoutHistory.slice(0,60);
   save();
-  toast(typeof tr==='function'?tr('t_wo_logged'):'Treino registrado ✓');
+  if(reason) partialToast(reason); else toast(typeof tr==='function'?tr('t_wo_logged'):'Treino registrado ✓');
   if(typeof renderWorkoutHistory==='function') renderWorkoutHistory();
   if(typeof initHome==='function') initHome();
   refreshCustomProgress(sid);
+  if(reason && typeof refreshWorkoutViews==='function') refreshWorkoutViews();
 }
