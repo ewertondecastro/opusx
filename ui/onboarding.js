@@ -154,7 +154,6 @@ function applyTrainingMode(){
   const set = (id,show)=>{ const e=document.getElementById(id); if(e) e.style.display = show ? '' : 'none'; };
   // Abas
   set('nav-workout', trainOn);
-  set('nav-seca', trainOn);        // Opus 15 é treino
   set('nav-fast', fastOn);
   set('nav-nutrition', nutOn);
   // Seções da Home
@@ -162,8 +161,6 @@ function applyTrainingMode(){
   set('h-muscle-targets', trainOn);
   set('h-cardio-bar', trainOn);
   set('h-fast-bar-wrap', fastOn);
-  // Abas de stats do Opus 15 (compat)
-  set('st-treino', trainOn); set('st-cardio', trainOn);
   set('st-jejum', fastOn); set('st-nutri', nutOn);
 }
 
@@ -192,7 +189,7 @@ function applyModuleState(s){
   renderTrainingToggle();
   // se a página aberta pertence a um módulo desligado, volta pra Home
   const curPage = (document.querySelector('.page.on')||{}).id;
-  const pageMod = {'pg-workout':'treino','pg-seca':'treino','pg-fast':'jejum','pg-nutrition':'dieta'};
+  const pageMod = {'pg-workout':'treino','pg-fast':'jejum','pg-nutrition':'dieta'};
   const need = pageMod[curPage];
   if(need && !s[need] && typeof goPage==='function') goPage('home');
   else if(curPage==='pg-home' && typeof initHome==='function') initHome();

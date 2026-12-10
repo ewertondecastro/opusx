@@ -133,7 +133,9 @@ async function loadApp(opts = {}) {
   // Espera o boot: o app expõe window.__opusxReady quando existe; senão, um respiro.
   const ready = window.__opusxReady;
   if (ready && typeof ready.then === 'function') {
-    await Promise.race([ready, new Promise(r => setTimeout(r, 4000))]);
+    let to;
+    await Promise.race([ready, new Promise(r => { to = setTimeout(r, 4000); })]);
+    clearTimeout(to);    // sem isto cada teste segura o processo por 4 s
   } else {
     await new Promise(r => setTimeout(r, opts.settle || 150));
   }
@@ -155,4 +157,23 @@ async function loadApp(opts = {}) {
   return app;
 }
 
-module.exports = { loadApp, ROOT, ORIGIN };
+// Registra um teste que sobe o app e SEMPRE fecha a janela no fim (senão um teste que falha deixa
+// timers do jsdom vivos e o node --test nunca termina).
+//   appTest('nome', { now, storage, ... }, async app => { ... })
+function appTest(name, opts, fn) {
+  const test = require('node:test');
+  test(name, { timeout: 8000 }, async () => {
+    const app = await loadApp(opts);
+    try {
+      if (!opts || opts.allowBootErrors !== true) {
+        const errs = app.errors.map(String);
+        if (errs.length) throw new Error('erro de script no boot: ' + errs.join(' | ').slice(0, 600));
+      }
+      await fn(app);
+    } finally {
+      try { app.close(); } catch (e) {}
+    }
+  });
+}
+
+module.exports = { loadApp, appTest, ROOT, ORIGIN };

@@ -609,7 +609,6 @@ function removeExtraEx(key,i){
 }
 function refreshWorkoutViews(){
   try{ if(typeof buildWorkoutUI==='function') buildWorkoutUI(); }catch(e){}
-  try{ if(typeof renderSecaHoje==='function') renderSecaHoje(); }catch(e){}
   try{ if(typeof renderQuickWorkout==='function') renderQuickWorkout(); }catch(e){}
   try{ if(typeof renderCustomPlan==='function') renderCustomPlan(); }catch(e){}
 }
@@ -641,13 +640,17 @@ function deleteCustomSession(idx){
 
 function renderNutHistory() {
   const list = document.getElementById('nutrition-history-list'); if(!list) return;
-  const hist = (D.nutritionHistory||[]).filter(h=>h.logged);
-  if(!hist.length){list.innerHTML='<div class="empty">'+(lang==='pt'?'Nenhum registro ainda. Use a aba Nutrição para registrar suas refeições.':'No records yet. Use the Nutrition tab to log your meals.')+'</div>';return;}
-  list.innerHTML = hist.slice(0,20).map(h=>{
-    const d=new Date(h.ts).toLocaleDateString(lang==='pt'?'pt-BR':'en-US',{month:'short',day:'numeric'});
+  const days = nutritionDays(30);
+  if(!days.length){ list.innerHTML='<div class="empty">Nenhum registro ainda. Marque as refeições feitas ou registre o que comeu na aba Nutrição.</div>'; return; }
+  const t = (typeof estTargets==='function') ? estTargets() : null;
+  list.innerHTML = days.map(h=>{
+    const parts=[];
+    if(h.meals) parts.push(h.meals+(h.meals===1?' refeição do plano':' refeições do plano'));
+    if(h.items) parts.push(h.items+(h.items===1?' item registrado':' itens registrados'));
+    const vs = (t && t.cal) ? ' · '+Math.round(h.kcal/t.cal*100)+'% da meta' : '';
     return `<div class="hist-row">
-      <div class="hist-date">${d}</div>
-      <div class="hist-content"><div class="hist-title">${lang==='pt'?'Dia':'Day'} ${h.day}</div><div class="hist-sub">${h.kcal} kcal · ${h.prot}g ${lang==='pt'?'proteína':'protein'}</div></div>
+      <div class="hist-date">${escapeHtml(h.date===TODAY?'Hoje':fmtDateShort(h.date))}</div>
+      <div class="hist-content"><div class="hist-title">${h.kcal} kcal · ${h.prot} g de proteína</div><div class="hist-sub">${escapeHtml(parts.join(' · '))}${vs}</div></div>
       <div class="hist-val">${h.kcal}</div>
     </div>`;
   }).join('');

@@ -16,7 +16,7 @@ function cutDateList(startISO){
   for(let i=0;i<CUT_TOTAL_DAYS;i++){ const d=new Date(s); d.setDate(s.getDate()+i); out.push(cutISO(d)); }
   return out;
 }
-function cutKeyOf(iso){ return cutParseISO(iso).toDateString(); }
+function cutKeyOf(iso){ return isoDate(cutParseISO(iso)); }
 function cutTodayISO(){ return cutISO(new Date()); }
 function cutDayLabel(iso){
   const d=cutParseISO(iso);
@@ -786,7 +786,7 @@ function cutSetupHTML(){
 function cutPreHTML(){
   const c=cutState();
   const d=cutParseISO(c.dates[0]);
-  const days=Math.ceil((d-new Date(new Date().toDateString()))/86400000);
+  const days=diffDaysISO(todayISO(), isoDate(d));
   return cutCard(`
     <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">Pronto para começar</div>
     <div style="font-family:'Bebas Neue',sans-serif;font-size:34px;color:var(--text);letter-spacing:1px;line-height:1.1;margin:6px 0">COMEÇA EM ${days} DIA${days===1?'':'S'}</div>
@@ -1235,7 +1235,7 @@ function renderCutHome(){
     return;
   }
   if(i<0){
-    const d=Math.max(0, Math.ceil((cutParseISO(c.dates[0])-new Date(new Date().toDateString()))/86400000));
+    const d=Math.max(0, diffDaysISO(todayISO(), c.dates[0]));
     el.innerHTML=`<div onclick="goPage('cut')" style="background:linear-gradient(150deg,var(--gold-bg),var(--s1));border:1px solid rgba(201,169,110,.35);border-radius:18px;padding:15px;cursor:pointer">
       <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">6-DAY CUT</div>
       <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);letter-spacing:1px;line-height:1.1">COMEÇA EM ${d} DIA${d===1?'':'S'}</div>

@@ -32,9 +32,9 @@ function logWeight(){
 
 function renderWeightPage(){
   const cur=D.weightLog&&D.weightLog.length?D.weightLog[D.weightLog.length-1].lbs:null;
-  const goal=D.targetLbs, hin=D.heightIn;
+  const goal=goalTargetLbs(), hin=D.heightIn;
   setEl('w-cur',cur?dispW(cur):'—');
-  const goalDisp=goal?(D.weightUnit==='kg'?(goal*0.453592).toFixed(1)+' kg':goal.toFixed(1)+' lbs'):'185 lbs';
+  const goalDisp=goal?(D.weightUnit==='kg'?(goal*0.453592).toFixed(1)+' kg':goal.toFixed(1)+' lbs'):'—';
   setEl('w-goal',goalDisp);
   if(cur&&goal){
     const diffLbs=cur-goal;const dDisp=D.weightUnit==='kg'?(Math.abs(diffLbs)*0.453592).toFixed(1)+'kg':Math.abs(diffLbs).toFixed(1)+'lbs';
@@ -47,7 +47,7 @@ function renderWeightPage(){
     const bc=document.getElementById('bmi-cursor');if(bc)bc.style.left=pct+'%';
     setEl('bmi-status','BMI <strong>'+bmi+'</strong> · '+cat);
   }
-  drawWeightChart(); renderWeightHistList(); renderJulyGoal(); renderBodyComposition(); renderWaistCard(); renderPhotoCard();
+  drawWeightChart(); renderWeightHistList(); renderGoalCard(); renderBodyComposition(); renderWaistCard(); renderPhotoCard();
 }
 
 // ── CINTURA — sinal de gordura melhor que a balança ──
@@ -166,16 +166,25 @@ function logBodyFat(){
 }
 
 // ── FOTO DE PROGRESSO (IndexedDB p/ não estourar o localStorage) ──
-let _photoDB=null;
+let _photoDB=null, _photoDBPromise=null;
+// Uma conexão só, mesmo com chamadas simultâneas (conexão vazada bloqueia apagar o banco no reset).
 function photoDB(){
-  return new Promise((resolve,reject)=>{
-    if(_photoDB) return resolve(_photoDB);
-    const req=indexedDB.open('opusx-photos',1);
+  if(_photoDB) return Promise.resolve(_photoDB);
+  if(_photoDBPromise) return _photoDBPromise;
+  _photoDBPromise = new Promise((resolve,reject)=>{
+    let req;
+    try { req=indexedDB.open('opusx-photos',1); } catch(e){ _photoDBPromise=null; return reject(e); }
     req.onupgradeneeded=e=>{ const db=e.target.result; if(!db.objectStoreNames.contains('photos')) db.createObjectStore('photos',{keyPath:'id'}); };
-    req.onsuccess=e=>{ _photoDB=e.target.result; resolve(_photoDB); };
-    req.onerror=e=>reject(e);
+    req.onsuccess=e=>{
+      _photoDB=e.target.result; _photoDBPromise=null;
+      _photoDB.onversionchange=()=>{ try{ _photoDB.close(); }catch(e2){} _photoDB=null; };   // outra aba pediu para apagar/atualizar
+      resolve(_photoDB);
+    };
+    req.onerror=e=>{ _photoDBPromise=null; reject(e); };
   });
+  return _photoDBPromise;
 }
+function photoDBClose(){ try{ if(_photoDB) _photoDB.close(); }catch(e){} _photoDB=null; _photoDBPromise=null; }
 async function photoPut(rec){ const db=await photoDB(); return new Promise((res,rej)=>{ const tx=db.transaction('photos','readwrite'); tx.objectStore('photos').put(rec); tx.oncomplete=res; tx.onerror=rej; }); }
 async function photoAll(){ const db=await photoDB(); return new Promise((res,rej)=>{ const tx=db.transaction('photos','readonly'); const r=tx.objectStore('photos').getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=rej; }); }
 async function photoDel(id){ const db=await photoDB(); return new Promise((res,rej)=>{ const tx=db.transaction('photos','readwrite'); tx.objectStore('photos').delete(id); tx.oncomplete=res; tx.onerror=rej; }); }
@@ -230,10 +239,25 @@ async function delProgressPhoto(id){
   try{ await photoDel(id); renderPhotoCard(); toast('Foto apagada'); }catch(e){ toast('Erro ao apagar'); }
 }
 
-// ── Painel "Meta de Julho": peso + metas de caloria/proteína + lembrete ──
+// ── Meta com data: peso-alvo até um dia escolhido + metas de caloria/proteína ──
+// D.goal = { startLbs, targetLbs, byDate:'YYYY-MM-DD' }. Nada fixo: sem peso registrado, não inventa números.
+function currentWeightLbs(){
+  if(D.weightLbs) return D.weightLbs;
+  const l=D.weightLog; return (l&&l.length) ? l[l.length-1].lbs : null;
+}
+function goalTargetLbs(){ return (D.goal&&D.goal.targetLbs) || D.targetLbs || null; }
+function goalByDate(){ return (D.goal&&isISODate(D.goal.byDate)) ? D.goal.byDate : DEFAULT_GOAL_DATE; }
+function goalDaysLeft(){ return Math.max(0, diffDaysISO(TODAY, goalByDate())); }
+function ensureGoal(){
+  if(!isPlainObject(D.goal)) D.goal={ startLbs:null, targetLbs:null, byDate:DEFAULT_GOAL_DATE };
+  if(!isISODate(D.goal.byDate)) D.goal.byDate=DEFAULT_GOAL_DATE;
+  if(!D.goal.targetLbs && D.targetLbs) D.goal.targetLbs=D.targetLbs;
+  if(!D.goal.startLbs){ const w=currentWeightLbs(); if(w) D.goal.startLbs=w; }
+  return D.goal;
+}
 function estTargets(){
-  const w = D.weightLbs || (D.weightLog&&D.weightLog.length?D.weightLog[D.weightLog.length-1].lbs:235);
-  const goalW = (D.julyGoal&&D.julyGoal.target) || w;
+  const w = currentWeightLbs() || 0;
+  const goalW = goalTargetLbs() || w;
   // durante o 6-DAY CUT o app fala um número só: o do cut
   const _cp = (typeof cutActivePlan==='function') ? cutActivePlan() : null;
   if(_cp) return { maint:_cp.tdee, cal:_cp.kcal, protein:_cp.prot, goalW, cut:true };
@@ -250,24 +274,20 @@ function estTargets(){
   return { maint, cal, protein, goalW };
 }
 
-function renderJulyGoal(){
-  const card = document.getElementById('july-goal-card');
+function renderGoalCard(){
+  const card = document.getElementById('goal-date-card');
   if(!card) return;
-  const w = D.weightLbs || (D.weightLog&&D.weightLog.length?D.weightLog[D.weightLog.length-1].lbs:235);
-  if(!D.julyGoal){
-    D.julyGoal = { start: w, target: Math.round((w-8)*10)/10, byDate:'2026-07-31' };
-    save();
-  }
-  const g = D.julyGoal;
-  const lost = Math.max(0, g.start - w);
-  const totalToLose = Math.max(0.1, g.start - g.target);
-  const pct = Math.max(0, Math.min(100, Math.round(lost/totalToLose*100)));
-  const toGo = Math.max(0, w - g.target);
+  const g = ensureGoal();                 // só em memória: quem salva é a ação do usuário, não o render
+  const w = currentWeightLbs();
   const u = (v)=> D.weightUnit==='kg' ? (v*0.453592).toFixed(1)+' kg' : v.toFixed(1)+' lb';
-  // dias restantes até a data-meta
-  const today = new Date(TODAY+'T00:00:00');
-  const end = new Date((g.byDate||'2026-07-31')+'T00:00:00');
-  const daysLeft = Math.max(0, Math.round((end-today)/86400000));
+  const hasGoal = !!(w && g.targetLbs && g.startLbs);
+  const losing = hasGoal ? g.targetLbs <= g.startLbs : true;
+  const moved = hasGoal ? Math.max(0, losing ? g.startLbs - w : w - g.startLbs) : 0;
+  const total = hasGoal ? Math.max(0.1, Math.abs(g.startLbs - g.targetLbs)) : 1;
+  const pct = hasGoal ? Math.max(0, Math.min(100, Math.round(moved/total*100))) : 0;
+  const toGo = hasGoal ? Math.max(0, losing ? w - g.targetLbs : g.targetLbs - w) : 0;
+  const daysLeft = goalDaysLeft();
+  const dateLabel = parseISO(goalByDate()).toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'});
 
   const t = estTargets();
   const _cons = (typeof consumedToday==='function') ? consumedToday() : {kcal:0,prot:0};
@@ -280,16 +300,21 @@ function renderJulyGoal(){
   card.innerHTML = `
   <div style="background:linear-gradient(135deg,var(--gold-bg),var(--s1));border:1px solid rgba(201,169,110,.35);border-radius:var(--r);padding:16px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-      <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">🎯 Meta de Julho</div>
-      <button onclick="editJulyTarget()" style="background:transparent;border:none;color:var(--dim);font-size:11px;font-weight:700;cursor:pointer">✎ Editar</button>
+      <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">🎯 Meta até ${escapeHtml(dateLabel)}</div>
+      <button type="button" onclick="editGoal()" style="background:transparent;border:none;color:var(--mid);font-size:13px;font-weight:700;cursor:pointer;min-height:44px;padding:0 6px">✎ Editar</button>
     </div>
+    ${hasGoal?`
     <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:8px">
-      <div><div style="font-size:10px;color:var(--dim);letter-spacing:1px;text-transform:uppercase">Atual</div><div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--text);line-height:1">${u(w)}</div></div>
-      <div style="text-align:center;font-size:11px;color:var(--mid)">${lost>0?`▼ ${u(lost)} ${lang==='pt'?'perdidos':'lost'}`:`${lang==='pt'?'comece a registrar':'start logging'}`}<br>${daysLeft} ${lang==='pt'?'dias restantes':'days left'}</div>
-      <div style="text-align:right"><div style="font-size:10px;color:var(--dim);letter-spacing:1px;text-transform:uppercase">Meta</div><div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--green);line-height:1">${u(g.target)}</div></div>
+      <div><div style="font-size:11px;color:var(--dim);letter-spacing:1px;text-transform:uppercase">Atual</div><div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--text);line-height:1">${u(w)}</div></div>
+      <div style="text-align:center;font-size:12px;color:var(--mid)">${moved>0?`${losing?'▼':'▲'} ${u(moved)}`:'ponto de partida'}<br>${daysLeft} dias restantes</div>
+      <div style="text-align:right"><div style="font-size:11px;color:var(--dim);letter-spacing:1px;text-transform:uppercase">Meta</div><div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--green);line-height:1">${u(g.targetLbs)}</div></div>
     </div>
-    <div style="height:8px;background:var(--s2);border-radius:6px;overflow:hidden;margin-bottom:4px"><div style="height:100%;width:${pct}%;background:var(--gold);transition:width .4s"></div></div>
-    <div style="text-align:right;font-size:11px;color:var(--mid)">${pct}% · ${toGo>0?`faltam ${u(toGo)}`:'meta atingida! 🎉'}</div>
+    <div style="height:8px;background:var(--s2);border-radius:6px;overflow:hidden;margin-bottom:4px" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso da meta de peso"><div style="height:100%;width:${pct}%;background:var(--gold);transition:width .4s"></div></div>
+    <div style="text-align:right;font-size:12px;color:var(--mid)">${pct}% · ${toGo>0?`faltam ${u(toGo)}`:'meta atingida'}</div>
+    `:`
+    <div style="font-size:14px;color:var(--mid);line-height:1.5;margin-bottom:6px">${w?'Defina um peso-alvo para acompanhar aqui.':'Registre seu peso para acompanhar a meta aqui.'} Faltam ${daysLeft} dias até a data escolhida.</div>
+    <button type="button" class="btn btn-outline btn-full" onclick="${w?'editGoal()':"document.getElementById('w-input')&&document.getElementById('w-input').focus()"}" style="min-height:44px">${w?'Definir meta':'Registrar peso'}</button>
+    `}
 
     <div style="display:flex;gap:10px;margin-top:16px">
       <div style="flex:1;background:var(--s1);border:1px solid var(--bdr);border-radius:10px;padding:12px">
@@ -316,36 +341,41 @@ function renderJulyGoal(){
   </div>`;
 }
 
-function editJulyTarget(){
+async function editGoal(){
+  const g=ensureGoal();
   const isKg = D.weightUnit==='kg';
-  const cur = D.julyGoal ? D.julyGoal.target : (D.weightLbs||235);
-  const shown = isKg ? (cur*0.453592).toFixed(1) : cur.toFixed(1);
-  const v = prompt(`Meta de peso para Julho (${isKg?'kg':'lb'}):`, shown);
-  if(v==null) return;
-  let lbs = parseFloat(String(v).replace(',','.'));
-  if(isNaN(lbs)){ toast('Valor inválido'); return; }
-  if(isKg) lbs = lbs/0.453592;
-  if(!D.julyGoal) D.julyGoal = { start: D.weightLbs||235, byDate:'2026-07-31' };
-  D.julyGoal.target = Math.round(lbs*10)/10;
-  D.julyGoal.start = D.julyGoal.start || D.weightLbs || 235;
-  save(); renderJulyGoal();
+  const cur = g.targetLbs || currentWeightLbs();
+  const v = await uiPrompt({ title:'Meta de peso', label:'Peso-alvo ('+(isKg?'kg':'lb')+')', value: cur ? (isKg ? (cur*0.453592).toFixed(1) : cur.toFixed(1)) : '', inputmode:'decimal',
+    validate: x => { const n=num(x); return (n===null||n<=0) ? 'Digite um número.' : ''; } });
+  if(v===null) return;
+  let lbs = num(v); if(isKg) lbs = lbs/0.453592;
+  const d = await uiPrompt({ title:'Até quando?', label:'Data da meta', type:'date', value: goalByDate(),
+    validate: x => !isISODate(x) ? 'Escolha uma data.' : (x<=TODAY ? 'Escolha uma data no futuro.' : '') });
+  if(d===null) return;
+  g.targetLbs = Math.round(lbs*10)/10;
+  g.byDate = d;
+  g.startLbs = currentWeightLbs() || g.startLbs || null;
+  D.targetLbs = g.targetLbs;
+  save(); renderWeightPage();
   toast('Meta atualizada ✓');
 }
-function editCalGoal(){
-  const v = prompt('Meta de calorias por dia:', String(estTargets().cal));
-  if(v==null) return; const n=parseInt(v); if(isNaN(n)||n<800){ toast('Valor inválido'); return; }
-  D.calGoal = n; save(); renderJulyGoal(); toast('Meta de calorias salva ✓');
+async function editCalGoal(){
+  const v = await uiPrompt({ title:'Calorias por dia', label:'Meta diária (kcal)', value:String(estTargets().cal||''), inputmode:'numeric',
+    validate: x => { const n=parseInt(x); return (isNaN(n)||n<800) ? 'Valor inválido.' : ''; } });
+  if(v===null) return;
+  D.calGoal = parseInt(v); save(); renderGoalCard(); toast('Meta de calorias salva ✓');
 }
-function editProteinGoal(){
-  const v = prompt('Meta de proteína por dia (g):', String(estTargets().protein));
-  if(v==null) return; const n=parseInt(v); if(isNaN(n)||n<40){ toast('Valor inválido'); return; }
-  D.proteinGoal = n; save(); renderJulyGoal(); toast('Meta de proteína salva ✓');
+async function editProteinGoal(){
+  const v = await uiPrompt({ title:'Proteína por dia', label:'Meta diária (g)', value:String(estTargets().protein||''), inputmode:'numeric',
+    validate: x => { const n=parseInt(x); return (isNaN(n)||n<40) ? 'Valor inválido.' : ''; } });
+  if(v===null) return;
+  D.proteinGoal = parseInt(v); save(); renderGoalCard(); toast('Meta de proteína salva ✓');
 }
 function setReminderTime(){
   const v = prompt('Horário do lembrete (HH:MM, 24h):', D.reminderTime||'18:00');
   if(v==null) return;
   if(!/^([01]?\d|2[0-3]):[0-5]\d$/.test(v.trim())){ toast('Use o formato HH:MM'); return; }
-  D.reminderTime = v.trim(); save(); renderJulyGoal();
+  D.reminderTime = v.trim(); save(); renderGoalCard();
   if(typeof initReminder==='function') initReminder();
   toast('Horário salvo ✓');
 }

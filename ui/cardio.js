@@ -11,7 +11,7 @@ function cardioStreak(){
   (D.cardioLog||[]).forEach(c=>{ by[c.date]=(by[c.date]||0)+(c.mins||0); });
   let streak=0, d=new Date();
   for(let i=0;i<400;i++){
-    const key=d.toDateString(); const met=(by[key]||0)>=goal;
+    const key=isoDate(d); const met=(by[key]||0)>=goal;
     if(met) streak++;
     else if(i>0) break; // dia passado sem bater → para
     d.setDate(d.getDate()-1);

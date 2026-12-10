@@ -15,7 +15,7 @@ function applyTheme(themeKey){
   r.setProperty('--gold2', t.gold2);
   r.setProperty('--gold-d', t.goldD);
   r.setProperty('--gold-bg', t.goldBg);
-  localStorage.setItem('apex_theme', themeKey);
+  _lsSet('apex_theme', themeKey);
 }
 function setTheme(themeKey){
   applyTheme(themeKey);
@@ -25,7 +25,7 @@ function setTheme(themeKey){
 function applyMode(mode){
   const light = mode === 'light';
   document.documentElement.classList.toggle('light', light);
-  localStorage.setItem('apex_mode', light?'light':'dark');
+  _lsSet('apex_mode', light?'light':'dark');
   const tc = document.querySelector('meta[name="theme-color"]');
   if(tc) tc.content = light ? '#F2EEE4' : '#080A0C';
 }
@@ -37,8 +37,8 @@ function setMode(mode){
 function renderThemePicker(){
   const wraps = document.querySelectorAll('.theme-picker');
   if(!wraps.length) return;
-  const current = localStorage.getItem('apex_theme') || 'gold';
-  const mode = localStorage.getItem('apex_mode') || 'dark';
+  const current = _lsGet('apex_theme') || 'gold';
+  const mode = _lsGet('apex_mode') || 'dark';
   const modeRow = `<div style="display:flex;gap:8px;margin-bottom:14px">
     ${[['dark','🌙 Escuro'],['light','☀️ Claro']].map(([m,lbl])=>{
       const on = m===mode;
@@ -55,5 +55,5 @@ function renderThemePicker(){
   }).join('')}</div>`;
   wraps.forEach(w=>{ w.innerHTML = modeRow + swatches; });
 }
-applyTheme(localStorage.getItem('apex_theme') || 'gold');
-applyMode(localStorage.getItem('apex_mode') || 'dark');
+applyTheme(_lsGet('apex_theme') || 'gold');
+applyMode(_lsGet('apex_mode') || 'dark');

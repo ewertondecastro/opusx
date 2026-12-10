@@ -315,7 +315,7 @@ const ALTERNATIVES = {
   ],
 };
 
-let _altContext = null; // {type, i, exName} quando aberto a partir do treino SECA
+let _altContext = null; // {type, i, exName} de quem abriu a lista de alternativas
 
 function openAlternatives(exName, type, i) {
   const list = document.getElementById('alt-list');
@@ -402,7 +402,6 @@ function substituteExercise(altIdx){
   toast('Exercício substituído por: '+a.name);
   if(_altContext.type === 'wo') buildWorkoutUI();
   else if(_altContext.type === 'cu'){ renderCustomPlan(); if(typeof renderQuickWorkout==='function') renderQuickWorkout(); }
-  else renderSecaHoje();
 }
 
 function revertExercise(){
@@ -413,5 +412,4 @@ function revertExercise(){
   toast('Voltou ao exercício original ✓');
   if(_altContext.type === 'wo') buildWorkoutUI();
   else if(_altContext.type === 'cu'){ renderCustomPlan(); if(typeof renderQuickWorkout==='function') renderQuickWorkout(); }
-  else renderSecaHoje();
 }

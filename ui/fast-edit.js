@@ -74,7 +74,7 @@ function applyFastEdit() {
     h.ts = start.getTime();
     h.endTs = end.getTime();
     h.elapsed = elapsedMin;
-    h.date = start.toDateString();
+    h.date = isoDate(start);
     h.complete = elapsedMin/60 >= (h.goal||D.fastH||16);
     D.fastHistory.sort((a,b)=>b.ts-a.ts);
     save();
@@ -113,7 +113,8 @@ function applyFastEdit() {
 function deleteFastEntry(){
   if(_fastEditIdx < 0) return;
   if(!confirm(lang==='pt'?'Excluir este jejum do histórico?':'Delete this fast from history?')) return;
-  D.fastHistory.splice(_fastEditIdx,1);
+  const gone=D.fastHistory.splice(_fastEditIdx,1)[0];
+  if(gone && gone.ts) tombstone('fastHistory', gone.ts);
   save();
   renderFastHistory(); renderFastHistory2(); setEl('h-fasts',(D.fastHistory||[]).length);
   closeSheet('fast-edit-ov');

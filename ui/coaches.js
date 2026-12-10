@@ -49,7 +49,7 @@ function nutritionContextText(){
     let s='';
     if(t) s+=`Metas diárias: ~${t.cal} kcal e ~${t.protein}g de proteína. `;
     if(c) s+=`Hoje já registrou ${c.kcal} kcal e ${c.prot}g de proteína. `;
-    if(D.weightLbs) s+=`Peso atual ${D.weightLbs} lb`+(D.julyGoal?`, meta ${D.julyGoal.target} lb`:'')+'. ';
+    if(D.weightLbs) s+=`Peso atual ${D.weightLbs} lb`+(goalTargetLbs()?`, meta ${goalTargetLbs()} lb`:'')+'. ';
     return s;
   }catch(e){ return ''; }
 }
@@ -169,7 +169,7 @@ function installCoachMeal(p){
   items.forEach(f=>{ D.extraFoods[TODAY].push({name:f.name,kcal:f.kcal,prot:f.prot,ts:Date.now(),time,coach:true}); });
   save();
   if(typeof renderExtraFoods==='function') renderExtraFoods();
-  if(typeof renderJulyGoal==='function') renderJulyGoal();
+  if(typeof renderGoalCard==='function') renderGoalCard();
   const totK=items.reduce((a,f)=>a+f.kcal,0), totP=items.reduce((a,f)=>a+f.prot,0);
   const el=document.getElementById('coach-feed');
   if(el){

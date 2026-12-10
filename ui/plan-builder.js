@@ -311,7 +311,17 @@ function exNameNorm(name){
 function recordLoadByName(name, series){
   const k = exNameNorm(name); if(!k) return;
   if(!D.loadByName) D.loadByName = {};
-  D.loadByName[k] = { series: series, date: TODAY, ts: Date.now() };
+  const cur = D.loadByName[k];
+  // guarda a sessão anterior (de outro dia) para poder desfazer o registro de hoje
+  const prev = cur ? (cur.date===TODAY ? (cur.prev||null) : { series: cur.series, date: cur.date, ts: cur.ts }) : null;
+  D.loadByName[k] = { series: series, date: TODAY, ts: Date.now(), prev: prev };
+}
+function unrecordLoadByName(name){
+  const k = exNameNorm(name); if(!k || !D.loadByName) return;
+  const cur = D.loadByName[k];
+  if(!cur || cur.date!==TODAY) return;
+  if(cur.prev) D.loadByName[k] = { series: cur.prev.series, date: cur.prev.date, ts: cur.prev.ts, prev: null };
+  else delete D.loadByName[k];
 }
 function lastLoadByName(name){
   const k = exNameNorm(name); if(!k) return null;

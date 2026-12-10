@@ -1,102 +1,107 @@
 'use strict';
 // ══════════════════════════════════
-// DATA
+// ESTADO — o objeto D, carregar e salvar.
+// Padrões e migrações ficam em core/schema.js; aqui só o que toca no localStorage.
 // ══════════════════════════════════
-let D = {
-  apiKey: '',
-  name: '',
-  weightLbs: 0, targetLbs: 0,
-  heightIn: 0, age: 0,
-  gender: '', bodyFat: 0, leanMass: 0,
-  goalKcal: 2200, goalProt: 180, goalCarb: 220, goalFat: 65,
-  fastH: 16, fastStart: null,
-  water: 0, streak: 0,
-  log: [], weightLog: [], fastHistory: [],
-  workoutHistory: [], nutritionHistory: [],
-  exFeedback: {}, sessionFeedback: {},
-  shopChecked: {}, mealChecked: {}, exChecked: {}, extraFoods: {},
-  customPlan: { active: false, sessions: [] },
-  woExLoad: {},
-  woExpand: {},
-  secaCardioOpen: {},
-  secaTypeOverride: {},
-  dietStartDate: null,
-  appMode: 'full', dietType: 'balanced', useNutrition: true, useFasting: true,
-  weightUnit: 'lbs',
-  nutDay: 0,
-  coachChats: { trainer: [], nutritionist: [] },
-  cardioGoal: 15, cardioLog: [],
-  trainingFocus: 'Quer braços, ombros e trapézio maiores. Estética: melhorar o peito (aspecto caído/aberto pros lados) e reduzir os flancos. Postura: está ficando corcunda/ombros pra frente — PRIORIZAR muito costas, deltóide posterior, trapézio, remadas e face pull; equilibrar todo empurrar com puxar. Sente-se fraco ultimamente: progressão de carga conservadora.',
-};
-const TODAY = new Date().toDateString();
+let D = defaultState();
+// TODAY é um getter global definido em core/util.js: sempre a data de hoje em ISO (YYYY-MM-DD).
 
-// Retorna a chave de storage do usuário atual (isolamento por conta)
+let _saveFailed = false;
+let _saveWarned = false;
+let _loadReport = null;      // o que aconteceu no último load(): migração, dado corrompido etc.
+
+// Chave de storage do usuário atual (isolamento por conta)
 function _storageKey() {
   return currentUser ? 'apex_v2_' + currentUser.uid : 'apex_v2';
+}
+function _apiKeyStorageKey() { return 'apex_api_' + (currentUser?.uid || ''); }
+
+// Troca o conteúdo de D sem trocar o objeto (outros módulos guardam a referência).
+function _replaceState(next) {
+  for (const k of Object.keys(D)) delete D[k];
+  Object.assign(D, next);
 }
 
 function load() {
   const key = _storageKey();
-  let r = localStorage.getItem(key);
-  // Migração: primeira vez que este UID loga — tenta pegar dados da chave compartilhada antiga
-  if (!r && currentUser) {
-    const shared = localStorage.getItem('apex_v2');
+  _loadReport = { corrupt: false, migrated: null };
+  let raw = _lsGet(key);
+  // Primeira vez que este UID loga: herda os dados da chave compartilhada antiga
+  if (!raw && currentUser) {
+    const shared = _lsGet('apex_v2');
     if (shared) {
-      localStorage.setItem(key, shared);   // migra para a chave do usuário
-      localStorage.removeItem('apex_v2'); // remove chave compartilhada
-      r = shared;
+      if (_lsSet(key, shared)) _lsDel('apex_v2');
+      raw = shared;
     }
   }
-  if (r) Object.assign(D, JSON.parse(r));
-  // Migrate from v1 if exists
-  const old = localStorage.getItem('apex_v1');
-  if (old && !r) {
-    try {
-      const parsed = JSON.parse(old);
-      if (parsed.fastHistory) D.fastHistory = parsed.fastHistory;
-      if (parsed.workoutHistory) D.workoutHistory = parsed.workoutHistory;
-      if (parsed.weightLog) D.weightLog = parsed.weightLog;
-      if (parsed.coachChats) D.coachChats = parsed.coachChats;
-      if (parsed.apiKey) D.apiKey = parsed.apiKey;
-      if (parsed.streak) D.streak = parsed.streak;
-    } catch(e) {}
+  let parsed = null;
+  if (raw) {
+    try { parsed = JSON.parse(raw); }
+    catch (e) {
+      // JSON corrompido: guarda o texto original à parte e segue com estado limpo, sem travar o boot
+      _lsSet(key + '_corrupt', raw);
+      _loadReport.corrupt = true;
+      console.warn('[state] dados locais corrompidos; cópia guardada em ' + key + '_corrupt');
+    }
+    if (parsed !== null && !isPlainObject(parsed)) { _lsSet(key + '_corrupt', raw); _loadReport.corrupt = true; parsed = null; }
   }
-  D.apiKey = localStorage.getItem('apex_api_' + (currentUser?.uid||'')) || localStorage.getItem('apex_api') || '';
-  if (!D.coachChats) D.coachChats = {trainer:[], nutritionist:[]};
-  if (!D.exFeedback) D.exFeedback = {};
-  if (!D.sessionFeedback) D.sessionFeedback = {};
-  if (!D.shopChecked) D.shopChecked = {};
-  if (!D.mealChecked) D.mealChecked = {};
-  if (!D.exChecked) D.exChecked = {};
-  if (!D.weightLog) D.weightLog = [];
-  if (!D.fastHistory) D.fastHistory = [];
-  if (!D.workoutHistory) D.workoutHistory = [];
-  if (!D.nutritionHistory) D.nutritionHistory = [];
-  if (!D.extraFoods) D.extraFoods = {};
-  if(!D.customPlan) D.customPlan = { active: false, sessions: [] };
-  if(!Array.isArray(D.customPlan.sessions)) D.customPlan.sessions = [];
-  if(!D.woExLoad) D.woExLoad = {};
-  if(!D.woExpand) D.woExpand = {};
-  if(!D.secaTypeOverride) D.secaTypeOverride = {};
-  if(D.dietStartDate === undefined) D.dietStartDate = null;
-  if(D.trainingFocus === undefined) D.trainingFocus = 'Quer braços, ombros e trapézio maiores. Estética: melhorar o peito (aspecto caído/aberto pros lados) e reduzir os flancos. Postura: está ficando corcunda/ombros pra frente — PRIORIZAR muito costas, deltóide posterior, trapézio, remadas e face pull; equilibrar todo empurrar com puxar. Sente-se fraco ultimamente: progressão de carga conservadora.';
-  if(!D.appMode) D.appMode = 'full';
-  if(!D.dietType) D.dietType = 'balanced';
-  if(D.useNutrition === undefined) D.useNutrition = true;
-  if(D.useFasting === undefined) D.useFasting = true;
-  if (localStorage.getItem('apex_date2') !== TODAY) {
-    D.log = []; D.water = 0;
-    const prev = localStorage.getItem('apex_prev2');
-    const yest = new Date(); yest.setDate(yest.getDate()-1);
-    D.streak = (prev === yest.toDateString()) ? (D.streak||0)+1 : 1;
-    localStorage.setItem('apex_date2', TODAY);
-    localStorage.setItem('apex_prev2', TODAY);
+  let state = parsed || {};
+  // Herança da versão v1 do app (só se não há nada mais novo)
+  if (!parsed) {
+    const old = safeParse(_lsGet('apex_v1'), null);
+    if (isPlainObject(old)) {
+      for (const k of ['fastHistory', 'workoutHistory', 'weightLog', 'coachChats', 'streak']) if (old[k]) state[k] = old[k];
+    }
+  }
+  const hadData = !!parsed;
+  const res = migrateState(state, { today: todayISO() });
+  if (hadData && res.from !== res.to) _loadReport.migrated = { from: res.from, to: res.to, notes: res.notes };
+  _replaceState(res.state);
+  // A chave da Anthropic mora só neste aparelho, em chave própria; nunca dentro do estado salvo/sincronizado
+  D.apiKey = _lsGet(_apiKeyStorageKey()) || _lsGet('apex_api') || (parsed && parsed.apiKey) || '';
+  // chaves do reset diário antigo: o dia agora mora em D.day
+  _lsDel('apex_date2'); _lsDel('apex_prev2');
+  if (_loadReport.migrated) _persist();
+  return _loadReport;
+}
+
+// Grava no localStorage. Nunca lança: cota estourada ou storage bloqueado viram aviso, não crash.
+function _persist() {
+  try {
+    const out = Object.assign({}, D);
+    delete out.apiKey;
+    localStorage.setItem(_storageKey(), JSON.stringify(out));
+    if (D.apiKey) localStorage.setItem(_apiKeyStorageKey(), D.apiKey);
+    else localStorage.removeItem(_apiKeyStorageKey());
+    _saveFailed = false;
+    return true;
+  } catch (e) {
+    _saveFailed = true;
+    console.warn('[state] não consegui salvar', e && e.name);
+    if (!_saveWarned) {
+      _saveWarned = true;
+      try { if (typeof toast === 'function') toast('Sem espaço para salvar neste aparelho. Exporte um backup em Perfil.'); } catch (e2) {}
+    }
+    return false;
   }
 }
 function save() {
   D.lastSavedAt = Date.now();
-  localStorage.setItem(_storageKey(), JSON.stringify(D));
-  localStorage.setItem('apex_api_' + (currentUser?.uid||''), D.apiKey);
-  // Trigger debounced sync to GitHub Gist
-  scheduleGistSync();
+  const ok = _persist();
+  try { scheduleGistSync(); } catch (e) {}
+  return ok;
 }
+function saveFailed() { return _saveFailed; }
+
+// Virou o dia? Zera o que é diário, solta as marcações de treino antigas e poda o que é velho.
+function checkDayRollover(opts) {
+  const r = rollDay(D, todayISO(), Date.now());
+  if (r.dayChanged || r.exCleared || r.pruned) {
+    save();
+    if (!(opts && opts.silent) && typeof refreshUI === 'function') { try { refreshUI(); } catch (e) {} }
+  }
+  return r;
+}
+
+// Registra uma exclusão para o sync não trazer o registro de volta de outro aparelho.
+function tombstone(coll, id) { addTomb(D, coll, id, Date.now()); }

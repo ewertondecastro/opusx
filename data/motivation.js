@@ -110,7 +110,7 @@ function saveManualFast(){
   const goal = D.fastH || 16;
   D.fastHistory = D.fastHistory || [];
   D.fastHistory.push({
-    date: start.toDateString(),
+    date: isoDate(start),
     ts: start.getTime(),
     endTs: end.getTime(),
     goal,
@@ -166,7 +166,7 @@ function endFast(endTsOverride) {
   const goal = D.fastH*3600; const pct = elapsed/goal;
   track('fast_ended', {goal_h:D.fastH, elapsed_h:Math.round(elapsed/3600), complete:pct>=1});
   D.fastHistory = D.fastHistory||[];
-  D.fastHistory.unshift({date:new Date(D.fastStart).toDateString(), ts:D.fastStart, endTs:endTs, goal:D.fastH, elapsed:Math.floor(elapsed/60), complete:pct>=1});
+  D.fastHistory.unshift({date:isoDate(new Date(D.fastStart)), ts:D.fastStart, endTs:endTs, goal:D.fastH, elapsed:Math.floor(elapsed/60), complete:pct>=1});
   D.fastHistory = D.fastHistory.slice(0,30);
   D.fastStart = null; save();
   clearInterval(fastTick);
@@ -288,3 +288,28 @@ function renderFastHistory() {
     </div>`;
   }).join('');
 }
+
+// Motivational phrases (daily, rotates)
+const FRASES = [
+  'Disciplina é fazer o que precisa ser feito mesmo quando não quer.',
+  'O peso que você levanta hoje é o corpo que você terá amanhã.',
+  'Consistência bate talento quando o talento não é consistente.',
+  'Cada série completa é uma vitória. Some as vitórias.',
+  'Ninguém que deu o seu máximo se arrependeu.',
+  'O desconforto de hoje é a transformação de amanhã.',
+  'Você não vai conseguir fazer um treino ruim se aparecer todo dia.',
+  'Não compare seu progresso. Compare com quem você era ontem.',
+  'A dor de treinar passa. A dor de não ter treinado fica.',
+  'Fé sem obra é morta. Convicção sem execução também.',
+  'Feito é melhor que perfeito. Apareça. Treine.',
+  'Seus filhos estão te observando. Seja o exemplo.',
+  'Legado se constrói uma repetição de cada vez.',
+  'O corpo alcança o que a mente acredita.',
+  'Nunca pule segunda. O resto fica mais fácil depois disso.',
+];
+
+function getDailyFrase() {
+  const day = Math.floor(Date.now() / 86400000);
+  return FRASES[day % FRASES.length];
+}
+

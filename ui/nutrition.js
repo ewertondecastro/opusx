@@ -19,7 +19,7 @@ function renderNutDay() {
   if(!container) return;
   container.innerHTML = (day.meals||[]).map((meal,mi)=>{
     const mKey = `day${D.nutDay}_meal${mi}`;
-    const done = (D.mealChecked||{})[mKey];
+    const done = !!mealsCheckedOn(TODAY)[mKey];
     return `<div class="meal-block">
       <div class="meal-block-hd">
         <div class="meal-check${done?' done':''}" onclick="toggleMealCheck('${mKey}',this)">
@@ -45,11 +45,7 @@ function renderNutDay() {
     </div>`;
   }).join('');
 
-  // Log to nutrition history
-  if(!D.nutritionHistory) D.nutritionHistory=[];
-  const existing = D.nutritionHistory.find(n=>n.date===TODAY);
-  if(!existing) D.nutritionHistory.unshift({date:TODAY, ts:Date.now(), day:D.nutDay+1, kcal:day.kcal, prot:day.prot});
-  save();
+  // Render não grava nada: o plano é só o plano. Consumo real entra por toggleMealCheck / registro de comida.
   renderDietStartCard();
   renderExtraFoods();
 }
@@ -70,17 +66,36 @@ function saveExtraFood(){
   D.extraFoods[TODAY].push({name,kcal,prot,ts:Date.now(),time:now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});
   save(); closeSheet('extra-food-ov');
   toast(name+' registrado ✓');
-  renderExtraFoods(); if(typeof renderJulyGoal==='function') renderJulyGoal(); if(typeof renderNutTarget==='function') renderNutTarget();
+  renderExtraFoods(); if(typeof renderGoalCard==='function') renderGoalCard(); if(typeof renderNutTarget==='function') renderNutTarget();
 }
 
-// soma do que foi registrado hoje (quick add, foto, manual)
-function consumedToday(){
-  const foods = (D.extraFoods||{})[TODAY]||[];
-  const e = (D.eatenLog||{})[TODAY]||{kcal:0,prot:0};
+// Refeições do plano marcadas como feitas num dia: { 'day0_meal1': {kcal, prot} }
+function mealsCheckedOn(date){
+  const m = (D.mealChecked||{})[date];
+  return isPlainObject(m) ? m : {};
+}
+// Consumo REAL de um dia: comidas registradas (texto, foto, manual) + refeições do plano marcadas como feitas.
+function consumedOn(date){
+  const foods = (D.extraFoods||{})[date]||[];
+  const marks = Object.values(mealsCheckedOn(date)).filter(Boolean);
+  let meal;
+  if(marks.length && marks.every(v=>isPlainObject(v))){
+    meal = { kcal: marks.reduce((s,v)=>s+(v.kcal||0),0), prot: marks.reduce((s,v)=>s+(v.prot||0),0) };
+  } else {
+    meal = (D.eatenLog||{})[date]||{kcal:0,prot:0};      // dias antigos (antes de as marcações guardarem valores)
+  }
   return {
-    kcal: foods.reduce((s,f)=>s+(f.kcal||0),0) + (e.kcal||0),
-    prot: foods.reduce((s,f)=>s+(f.prot||0),0) + (e.prot||0)
+    kcal: Math.round(foods.reduce((s,f)=>s+(f.kcal||0),0) + (meal.kcal||0)),
+    prot: Math.round(foods.reduce((s,f)=>s+(f.prot||0),0) + (meal.prot||0)),
+    items: foods.length, meals: marks.length,
   };
+}
+function consumedToday(){ return consumedOn(TODAY); }
+// Dias com algum consumo registrado, do mais novo para o mais antigo.
+function nutritionDays(limit){
+  const set = new Set();
+  for(const src of [D.extraFoods, D.eatenLog, D.mealChecked]) for(const k of Object.keys(src||{})) if(isISODate(k)) set.add(k);
+  return Array.from(set).sort().reverse().map(d=>Object.assign({date:d}, consumedOn(d))).filter(d=>d.kcal>0||d.prot>0||d.items>0).slice(0, limit||30);
 }
 
 // ── QUICK ADD: descreve em texto → IA estima kcal + proteína ──
@@ -159,11 +174,13 @@ function saveQuickAdd(){
   save();
   closeSheet('quickadd-ov');
   toast('Registrado no seu dia ✓');
-  renderExtraFoods(); if(typeof renderJulyGoal==='function') renderJulyGoal(); if(typeof renderNutTarget==='function') renderNutTarget();
+  renderExtraFoods(); if(typeof renderGoalCard==='function') renderGoalCard(); if(typeof renderNutTarget==='function') renderNutTarget();
 }
 function removeExtraFood(idx){
   if(!D.extraFoods||!D.extraFoods[TODAY]) return;
-  D.extraFoods[TODAY].splice(idx,1);
+  const gone=D.extraFoods[TODAY].splice(idx,1)[0];
+  if(gone && gone.ts) tombstone('extraFoods', gone.ts);     // senão o sync traria o item de volta
+  if(!D.extraFoods[TODAY].length) delete D.extraFoods[TODAY];
   save(); renderExtraFoods();
 }
 function renderExtraFoods(){
@@ -297,7 +314,7 @@ function changeNutDay(dir) {
 function switchDietType(type) {
   D.dietType = type;
   D.nutDay = 0; // reset to day 1 when switching plan
-  D.mealChecked = {}; // clear meal checks for new plan
+  if(D.mealChecked) delete D.mealChecked[TODAY]; // as marcações de hoje eram do plano anterior (o que já foi comido continua contado)
   save();
   closeSheet('diet-switch-ov');
   renderNutDay();
@@ -390,24 +407,27 @@ function confirmSetDietStart() {
 }
 
 function toggleMealCheck(key, el) {
-  if(!D.mealChecked) D.mealChecked={};
-  const now = !D.mealChecked[key];
-  D.mealChecked[key] = now;
-  el.classList.toggle('done',now);
-  // registra macros da refeição no log do dia (alimenta o alvo diário da Home)
-  try{
+  if(!isPlainObject(D.mealChecked)) D.mealChecked={};
+  const day = D.mealChecked[TODAY] = isPlainObject(D.mealChecked[TODAY]) ? D.mealChecked[TODAY] : {};
+  const now = !day[key];
+  if(now){
+    // guarda os valores da refeição junto com a marcação: o total do dia é sempre a soma do que está marcado
+    let kc=0, pr=0;
     const m = key.match(/^day(\d+)_meal(\d+)$/);
     if(m){
-      const plan=getNutPlan(); const day=plan[+m[1]]||plan[0]; const meal=(day.meals||[])[+m[2]];
-      if(meal && day.kcal){
-        const kc=meal.kcal||0, pr=Math.round((day.prot||0)*(kc/day.kcal));
-        if(!D.eatenLog) D.eatenLog={};
-        const e=D.eatenLog[TODAY]=D.eatenLog[TODAY]||{kcal:0,prot:0};
-        e.kcal=Math.max(0, e.kcal+(now?kc:-kc));
-        e.prot=Math.max(0, e.prot+(now?pr:-pr));
-      }
+      const plan=getNutPlan(); const pd=plan[+m[1]]||plan[0]; const meal=((pd&&pd.meals)||[])[+m[2]];
+      if(meal){ kc=meal.kcal||0; pr=(meal.prot!=null)?meal.prot:Math.round((pd.prot||0)*(kc/Math.max(1,pd.kcal||0))); }
     }
-  }catch(e){}
+    day[key]={kcal:kc, prot:pr, ts:Date.now()};
+  } else {
+    delete day[key];
+  }
+  if(el) { el.classList.toggle('done',now); el.setAttribute('aria-pressed', now?'true':'false'); }
+  // espelho por dia (fica guardado mais tempo que as marcações) para o histórico
+  const marks=Object.values(day).filter(v=>isPlainObject(v));
+  if(!D.eatenLog) D.eatenLog={};
+  if(marks.length) D.eatenLog[TODAY]={kcal:marks.reduce((s,v)=>s+(v.kcal||0),0), prot:marks.reduce((s,v)=>s+(v.prot||0),0)};
+  else delete D.eatenLog[TODAY];
   save();
   if(typeof renderNutTarget==='function') renderNutTarget();
 }
@@ -446,3 +466,114 @@ function toggleShop(key, el) {
   if(name) name.style.cssText = D.shopChecked[key]?'text-decoration:line-through;opacity:.5':'';
   save();
 }
+
+// ── Substituições de alimentos ──
+// Tabela de substituição de alimentos (ebook Renato Cariani)
+const SUB_GROUPS = {
+  carbcombo: { title:'Carboidrato + Leguminosa', desc:'Combinações equivalentes (~250 kcal · ~50g carbo · ~10g proteína)', items:[
+    { name:'Arroz branco + feijão carioca', info:'165g + 140g · 50g carbo · 10g prot · 249 kcal' },
+    { name:'Arroz integral + feijão preto', info:'160g + 140g · 47g carbo · 10g prot · 246 kcal' },
+    { name:'Cuscuz de milho + lentilha', info:'130g + 120g · 50g carbo · 10g prot · 249 kcal' },
+    { name:'Batata-doce + grão-de-bico', info:'150g + 120g · 48g carbo · 9g prot · 237 kcal' },
+    { name:'Inhame + feijão-fradinho', info:'160g + 130g · 50g carbo · 10g prot · 249 kcal' },
+    { name:'Quinoa + lentilha', info:'130g + 130g · 49g carbo · 11g prot · 258 kcal' },
+    { name:'Macarrão integral + ervilha', info:'140g + 130g · 48g carbo · 10g prot · 250 kcal' },
+  ]},
+  carb: { title:'Carboidratos complexos', desc:'Porções equivalentes (~50g carbo · ~170 kcal)', items:[
+    { name:'Mandioca cozida', info:'210g · 50g carbo · 2,6g fibra · 170 kcal' },
+    { name:'Arroz branco cozido', info:'185g · 50g carbo · 4g prot · 170 kcal' },
+    { name:'Batata-doce cozida', info:'265g · 50g carbo · 4g fibra · 170 kcal' },
+    { name:'Inhame cozido', info:'250g · 50g carbo · 3g fibra · 170 kcal' },
+    { name:'Cuscuz de milho cozido', info:'220g · 50g carbo · 1,5g fibra · 170 kcal' },
+    { name:'Aveia em flocos', info:'65g · 50g carbo · 7g prot · 273 kcal' },
+    { name:'Milho verde cozido (grãos)', info:'200g · 50g carbo · 5g prot · 238 kcal' },
+  ]},
+  protein: { title:'Fontes de proteína', desc:'Porções equivalentes (~32g de proteína)', items:[
+    { name:'Frango grelhado (sassami)', info:'140g · 32g prot · 3g gord · 165 kcal' },
+    { name:'Carne bovina magra (patinho)', info:'145g · 32g prot · 6g gord · 190 kcal' },
+    { name:'Tilápia grelhada', info:'160g · 32g prot · 3g gord · 160 kcal' },
+    { name:'Ovos inteiros cozidos', info:'4 unidades (200g) · 28g prot · 280 kcal' },
+    { name:'Whey protein concentrado', info:'1 scoop (30g) · 25g prot · 120 kcal' },
+    { name:'Sardinha em lata (na água)', info:'2 latas (170g) · 30g prot · 210 kcal' },
+    { name:'Tofu firme grelhado', info:'250g · 32g prot · 10g gord · 240 kcal' },
+    { name:'Queijo cottage (baixa gordura)', info:'220g · 30g prot · 4g gord · 180 kcal' },
+    { name:'Grão-de-bico cozido', info:'240g · 15g prot · 35g carbo · 250 kcal' },
+  ]},
+  whey: { title:'Substitutos do whey protein', desc:'Equivalentes a 1 scoop de whey (~24g proteína)', items:[
+    { name:'Whey protein concentrado', info:'30g (1 scoop) · 24g prot · 120 kcal' },
+    { name:'Frango grelhado (sassami)', info:'120g · 26g prot · 130 kcal' },
+    { name:'Carne magra (patinho) grelhada', info:'120g · 25g prot · 160 kcal' },
+    { name:'Tilápia grelhada', info:'140g · 26g prot · 130 kcal' },
+    { name:'Clara de ovo cozida', info:'10 unidades (330g) · 28g prot · 145 kcal' },
+    { name:'Tofu firme grelhado', info:'200g · 24g prot · 190 kcal' },
+    { name:'Queijo cottage', info:'200g · 24g prot · 160 kcal' },
+    { name:'Pasta de amendoim + ½ scoop whey', info:'15g + 15g · 23g prot · 150 kcal' },
+    { name:'Proteína vegetal em pó (ervilha/arroz)', info:'30g · 22g prot · 125 kcal' },
+  ]},
+  cereal: { title:'Cereais e fibras', desc:'Opções equivalentes para o lanche', items:[
+    { name:'Aveia em flocos', info:'15g · 9g carbo · 1,5g fibra · 57 kcal' },
+    { name:'Farelo de aveia', info:'15g · 8g carbo · 2g fibra · 54 kcal' },
+    { name:'Farelo de trigo', info:'10g · 4g carbo · 3,5g fibra · 35 kcal' },
+    { name:'Granola sem açúcar', info:'15g · 10g carbo · 1,5g fibra · 60 kcal' },
+    { name:'Farinha de linhaça dourada', info:'10g · 3g carbo · 3g fibra · 55 kcal' },
+    { name:'Chia (sementes)', info:'10g · 4g carbo · 4g fibra · 58 kcal' },
+  ]},
+  fruit: { title:'Frutas e opções', desc:'Frutas equivalentes (~20g carbo · ~80 kcal)', items:[
+    { name:'Melão', info:'300g · 21g carbo · 80 kcal' },
+    { name:'Maçã com casca', info:'160g (1 grande) · 21g carbo · 82 kcal' },
+    { name:'Laranja com bagaço', info:'180g (1 unid.) · 20g carbo · 78 kcal' },
+    { name:'Melancia', info:'300g · 22g carbo · 85 kcal' },
+    { name:'Mamão formosa', info:'220g (1 fatia) · 22g carbo · 90 kcal' },
+    { name:'Banana-prata', info:'100g (1 média) · 22g carbo · 89 kcal' },
+    { name:'Pêra', info:'150g (1 média) · 20g carbo · 85 kcal' },
+    { name:'Água de coco natural', info:'300ml · 18g carbo · 70 kcal' },
+  ]},
+};
+
+function foodSubGroup(f){
+  const n = (f||'').toLowerCase();
+  if(/folhas|legumes/.test(n)) return null;
+  if(n.includes('+') && /feij[aã]o|lentilha|ervilha|gr[aã]o|milho|quinoa/.test(n)) return 'carbcombo';
+  if(/whey/.test(n)) return 'whey';
+  if(/frango|bife|carne|til[aá]pia|salm[aã]o|atum|sardinha|\bovo|omelete|tofu|cottage/.test(n)) return 'protein';
+  if(/aveia|granola|farelo|linha[cç]a|\bchia/.test(n)) return 'cereal';
+  if(/mel[aã]o|melancia|banana|mam[aã]o|morango|\buva|abacaxi|p[eê]ra|ma[cç][aã]|laranja/.test(n)) return 'fruit';
+  if(/mandioca|arroz|batata|inhame|macarr[aã]o|cuscuz|mandioquinha|baroa|tapioca/.test(n)) return 'carb';
+  return null;
+}
+
+function openFoodSub(groupKeyOrName, foodLabelOrSubs){
+  // If second arg is an array, it's inline subs from NUT_PLANS
+  if(Array.isArray(foodLabelOrSubs)){
+    const foodName = groupKeyOrName;
+    const subs = foodLabelOrSubs;
+    setEl('foodsub-title', 'SUBSTITUIÇÕES');
+    setEl('foodsub-desc', `Alternativas para <strong style="color:var(--gold)">${foodName}</strong>`);
+    const list = document.getElementById('foodsub-list');
+    list.innerHTML = subs.map(it=>`
+      <div style="background:var(--s2);border:1px solid var(--bdr);border-radius:var(--rs);padding:13px;display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:3px">${it.name}</div>
+          <div style="font-size:12px;color:var(--mid)">${it.qty}${it.kcal?' · '+it.kcal+' kcal':''}</div>
+        </div>
+        <div style="font-size:13px;color:var(--gold);font-weight:700">${it.kcal||'—'} kcal</div>
+      </div>`).join('');
+    track('food_sub_open', {food:foodName});
+    openSheet('foodsub-ov');
+    return;
+  }
+  // Legacy: groupKey + foodLabel from SUB_GROUPS
+  const g = SUB_GROUPS[groupKeyOrName];
+  if(!g) return;
+  setEl('foodsub-title', g.title);
+  setEl('foodsub-desc', `Substituições para <strong style="color:var(--gold)">${foodLabelOrSubs}</strong> — ${g.desc}`);
+  const list = document.getElementById('foodsub-list');
+  list.innerHTML = g.items.map(it=>`
+    <div style="background:var(--s2);border:1px solid var(--bdr);border-radius:var(--rs);padding:13px">
+      <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:3px">${it.name}</div>
+      <div style="font-size:12px;color:var(--mid)">${it.info}</div>
+    </div>`).join('');
+  track('food_sub_open', {group:groupKeyOrName});
+  openSheet('foodsub-ov');
+}
+

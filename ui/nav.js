@@ -9,7 +9,6 @@ function goPage(id) {
   const navEl = document.getElementById('nav-'+id);
   if(navEl) navEl.classList.add('on');
   if (id==='history') { renderWeightPage(); renderWorkoutHistory(); renderFastHistory2(); renderNutHistory(); }
-  if (id==='seca') { renderSecaHoje(); buildSecaTreino(); renderSecaDiet(); }
   if (id==='profile') { renderProfilePage(); }
   if (id==='fast') { renderFastCoach(); renderBiohack(); renderFastLibrary(); renderFastChips(); renderEvolution(); }
   if (id==='nutrition') { renderNutDay(); renderFoodGuide(); }

@@ -2,7 +2,7 @@
 // ══════════════════════════════════════
 // LANGUAGE
 // ══════════════════════════════════════
-let lang = localStorage.getItem('apex_lang') || 'pt';
+let lang = _lsGet('apex_lang') || 'pt';
 const T = {
   greet_morning:{pt:'BOM DIA',en:'GOOD MORNING'}, greet_after:{pt:'BOA TARDE',en:'GOOD AFTERNOON'}, greet_evening:{pt:'BOA NOITE',en:'GOOD EVENING'},
   sub:{pt:'Consistência bate perfeição.',en:'Consistency beats perfection.'},
@@ -87,7 +87,7 @@ function applyLang(){
   s('wo-ey','wo_ey');s('wo-title','wo_title');
   s('nu-ey','nu_ey');s('nu-title','nu_title');
   s('hist-ey','hist_ey');s('hist-title','hist_title');
-  s('nav-home-l','nav_home');s('nav-fast-l','nav_fast');s('nav-wo-l','nav_wo');s('nav-nu-l','nav_nu');s('nav-hi-l','nav_hi');
+  s('nav-home-l','nav_home');s('nav-fast-l','nav_fast');s('nav-wo-l','nav_wo');s('nav-nu-l','nav_nu');
   s('sheet-cancel','sheet_cancel');s('sheet-save','sheet_save');s('sheet-desc','sheet_desc');
   s('w-cur-lbl','w_cur_lbl');s('bmi-l0','bmi_under');s('bmi-l1','bmi_normal');s('bmi-l2','bmi_over');s('bmi-l3','bmi_obese');
   s('shop-title','shop_title');s('shop-sub','shop_sub');s('h-streak-lbl','h_streak_lbl');
@@ -96,4 +96,4 @@ function applyLang(){
   buildZones(); renderWeek(); updateCoachRec(); renderNutDay(); renderShoppingList();
   renderFastHistory(); renderWeightPage(); renderWorkoutHistory(); buildWorkoutUI();
 }
-function toggleLang(){lang=lang==='pt'?'en':'pt';localStorage.setItem('apex_lang',lang);applyLang();}
+function toggleLang(){lang=lang==='pt'?'en':'pt';_lsSet('apex_lang',lang);applyLang();}

@@ -303,28 +303,80 @@ function saveWoSeriesData(sk, exKey) {
   const r = document.getElementById('woreps-'+sk);
   const l = document.getElementById('woload-'+sk);
   if(!D.seriesData) D.seriesData = {};
+  if(D.exDay !== TODAY && !Object.keys(D.exChecked||{}).length && !Object.keys(D.seriesData).length) D.exDay = TODAY;
   D.seriesData[sk] = { reps: r?.value||'', load: l?.value||'', ts: Date.now() };
   save();
 }
 
+// Tudo que "concluir um exercício" grava. Idempotente: uma entrada por (dia, exercício),
+// então desmarcar e remarcar nunca duplica histórico, volume ou progressão.
+function recordExerciseDone(exKey, total) {
+  const histKey = 'load_wo_'+exKey;
+  if(!D.loadHistory) D.loadHistory = {};
+  const series = Array.from({length:total},(_,s)=> (D.seriesData||{})['wos_'+exKey+'_s'+s] || null);
+  const arr = (D.loadHistory[histKey]||[]).filter(e=>e && e.date!==TODAY);
+  arr.push({ date: TODAY, ts: Date.now(), series });
+  D.loadHistory[histKey] = arr.slice(-10);
+  const nm = (window._exKeyName||{})[exKey];
+  if(nm){
+    recordLoadByName(nm, series);                                   // por NOME → visível em todas as abas
+    if(typeof registerSetStats==='function') registerSetStats(nm, series, total);   // recorde + volume por músculo
+    if(typeof recordProgression==='function') recordProgression(nm, series, ((window._exMeta||{})[exKey]||{}).reps, total);
+  }
+  D.exChecked[exKey] = true;
+}
+// Desfaz o registro de hoje quando uma série é desmarcada depois de o exercício ter sido concluído.
+function undoExerciseDone(exKey) {
+  const histKey = 'load_wo_'+exKey;
+  if(D.loadHistory && D.loadHistory[histKey]){
+    D.loadHistory[histKey] = D.loadHistory[histKey].filter(e=>e && e.date!==TODAY);
+    if(!D.loadHistory[histKey].length) delete D.loadHistory[histKey];
+  }
+  const nm = (window._exKeyName||{})[exKey];
+  if(nm){
+    if(typeof unrecordLoadByName==='function') unrecordLoadByName(nm);
+    if(typeof unregisterSetStats==='function') unregisterSetStats(nm);
+    if(typeof unrecordProgression==='function') unrecordProgression(nm);
+  }
+  delete D.exChecked[exKey];
+}
+function _paintExDone(exKey, done) {
+  const rowEl = document.getElementById('exrow-'+exKey);
+  if(rowEl){
+    rowEl.classList.toggle('done-ex', !!done);
+    const cb = rowEl.querySelector('.ex-checkbox');
+    if(cb) cb.classList.toggle('done', !!done);
+  }
+  if(exKey.indexOf('cu_')===0){
+    const sid = Number(exKey.split('_')[1]);
+    if(typeof refreshCustomProgress==='function') refreshCustomProgress(sid);
+  } else {
+    const dk = exKey.split('_ex_')[0];
+    if(typeof updateSessionProgress==='function') updateSessionProgress(dk);
+  }
+}
+
 function woSeriesDone(sk, exKey, si, total, withTimer) {
   if(!D.exChecked) D.exChecked = {};
-  D.exChecked[sk] = !D.exChecked[sk];
+  if(D.exDay !== TODAY && !Object.keys(D.exChecked).length) D.exDay = TODAY;
+  const nowDone = !D.exChecked[sk];
+  if(nowDone) D.exChecked[sk] = true; else delete D.exChecked[sk];
   saveWoSeriesData(sk, exKey);
 
-  // Update row & checkbox UI
+  // linha e caixa da série
   const row = document.getElementById('srow-'+sk);
   const chk = document.getElementById('wochk-'+sk);
-  if(row) row.style.background = D.exChecked[sk] ? 'rgba(82,168,120,.06)' : '';
+  if(row) row.style.background = nowDone ? 'rgba(82,168,120,.06)' : '';
   if(chk) {
-    chk.style.borderColor = D.exChecked[sk] ? 'var(--green)' : 'var(--bdr2)';
-    chk.style.background  = D.exChecked[sk] ? 'var(--green)' : 'transparent';
+    chk.style.borderColor = nowDone ? 'var(--green)' : 'var(--bdr2)';
+    chk.style.background  = nowDone ? 'var(--green)' : 'transparent';
+    chk.setAttribute('aria-pressed', nowDone ? 'true' : 'false');
     const svg = chk.querySelector('svg');
-    if(svg) svg.style.display = D.exChecked[sk] ? 'block' : 'none';
+    if(svg) svg.style.display = nowDone ? 'block' : 'none';
   }
 
   // ⏱️ Timer de descanso AUTOMÁTICO ao marcar a série (menos toques)
-  if(D.exChecked[sk] && !withTimer && si < total-1){
+  if(nowDone && !withTimer && si < total-1){
     const ck = (exKey.indexOf('cu_')===0?'cu_':'wo_')+exKey+'_'+si;
     const tn = document.getElementById('timer-num-'+ck);
     const secs = tn ? (parseInt(tn.textContent)||90) : 90;
@@ -334,51 +386,26 @@ function woSeriesDone(sk, exKey, si, total, withTimer) {
     }
   }
 
-  // When ALL series are done → save history to loadHistory + auto-close after 400ms
-  const allSeriesDone = D.exChecked[sk] && Array.from({length:total},(_,s2)=>{
-    return !!D.exChecked['wos_'+exKey+'_s'+s2];
-  }).every(Boolean);
+  const allSeriesDone = Array.from({length:total},(_,s2)=> !!D.exChecked['wos_'+exKey+'_s'+s2]).every(Boolean);
+  const wasDone = !!D.exChecked[exKey];
   if(allSeriesDone) {
-    const histKey = 'load_wo_'+exKey;
-    if(!D.loadHistory) D.loadHistory = {};
-    if(!D.loadHistory[histKey]) D.loadHistory[histKey] = [];
-    const series = Array.from({length:total},(_,s)=>{
-      const wsk = 'wos_'+exKey+'_s'+s;
-      return D.seriesData?.[wsk] || null;
-    });
-    D.loadHistory[histKey].push({ date: TODAY, series });
-    if(D.loadHistory[histKey].length > 10) D.loadHistory[histKey].shift();
-    // registra também por NOME do exercício → visível em todas as abas
-    const _nm = (window._exKeyName||{})[exKey];
-    if(_nm) recordLoadByName(_nm, series);
-    // 🏆 Recorde (PR) + 📊 volume por músculo
-    if(_nm && typeof registerSetStats==='function') registerSetStats(_nm, series, total);
-    // 📈 motor de dupla progressão: registra a sessão deste exercício
-    if(_nm && typeof recordProgression==='function') recordProgression(_nm, series, ((window._exMeta||{})[exKey]||{}).reps, total);
-    // marca o EXERCÍCIO como concluído (todas as séries feitas)
-    D.exChecked[exKey] = true;
-    const rowEl = document.getElementById('exrow-'+exKey);
-    if(rowEl){
-      rowEl.classList.add('done-ex');
-      const cb = rowEl.querySelector('.ex-checkbox');
-      if(cb) cb.classList.add('done');
-    }
-    // atualiza o contador/barra de progresso da sessão (custom/quick ou Opus15)
-    if(exKey.indexOf('cu_')===0){
-      const sid = Number(exKey.split('_')[1]);
-      if(typeof refreshCustomProgress==='function') refreshCustomProgress(sid);
-    } else {
-      const dk = exKey.split('_ex_')[0];
-      if(typeof updateSessionProgress==='function') updateSessionProgress(dk);
-    }
+    recordExerciseDone(exKey, total);
+    _paintExDone(exKey, true);
     save();
-    setTimeout(()=>{
+    if(!wasDone) setTimeout(()=>{
+      if(!D.exChecked[exKey]) return;           // desmarcou nesse meio tempo
+      if(!D.woExpand) D.woExpand = {};
       D.woExpand[exKey] = false;
       const panel = document.getElementById('woexp-'+exKey);
       const btn   = document.getElementById('woexp-btn-'+exKey);
       if(panel) panel.style.display = 'none';
       if(btn)   btn.textContent = '+';
     }, 400);
+  } else if(wasDone) {
+    // desmarcou uma série de um exercício que estava concluído → desfaz o concluído e o registro do dia
+    undoExerciseDone(exKey);
+    _paintExDone(exKey, false);
+    save();
   }
 }
 
@@ -451,14 +478,7 @@ function renderWoExLoadHist(exKey) {
       else if(curLoad < prevLoad) { arrow='↓'; arrowColor='var(--red)'; }
       else                        { arrow='='; arrowColor='var(--dim)'; }
     }
-    const dateLabel = e.date === TODAY ? 'Hoje' : (()=>{
-      const parts = e.date.split(' ');  // e.g. "Mon May 26 2026"
-      if(parts.length >= 3) {
-        const months = {Jan:'Jan',Feb:'Fev',Mar:'Mar',Apr:'Abr',May:'Mai',Jun:'Jun',Jul:'Jul',Aug:'Ago',Sep:'Set',Oct:'Out',Nov:'Nov',Dec:'Dez'};
-        return parts[2]+' '+(months[parts[1]]||parts[1]);
-      }
-      return e.date;
-    })();
+    const dateLabel = e.date === TODAY ? 'Hoje' : fmtDateShort(e.date);
     const loadTxt = (e.reps ? e.reps+' × ' : '') + (e.load||'—');
     const isLatest = i===0;
     return `<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:6px;margin-bottom:3px;${isLatest?'background:rgba(201,169,110,.09);border:1px solid rgba(201,169,110,.18)':'border-bottom:1px solid var(--bdr)'}">

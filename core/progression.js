@@ -46,10 +46,6 @@ function ensureProgBackfill(){
     let m=hk.match(/^load_wo_cu_(\d+)_ex_(\d+)$/);
     if(m){ const s=sessions.find(x=>String(x.id)===m[1]); ex=s&&(s.exercises||[])[+m[2]]; }
     else if((m=hk.match(/^load_wo_([A-Za-z]+)_ex_(\d+)$/))){ const ss=plan[m[1]]; ex=ss&&(ss.exercises||[])[+m[2]]; }
-    else if((m=hk.match(/^load_seca_([AB])_(\d+)$/)) && typeof SECA_TREINO_A!=='undefined'){
-      const base=(m[1]==='A'?SECA_TREINO_A:SECA_TREINO_B)[+m[2]]; const sb=(D.exSub||{})[m[1]+'_'+m[2]];
-      ex=base?(sb?{...base,name:sb.name}:base):null; fixed=true;
-    }
     if(!ex||!ex.name) return;
     const k=exNameNorm(ex.name); if(!k) return;
     const rg=fixed?progRange(ex.reps):repRangeFor(ex);
@@ -58,8 +54,8 @@ function ensureProgBackfill(){
       const reps=done.map(s=>_pnum(s.reps)).filter(n=>n!=null&&n>0);
       if(!reps.length) return;
       const loads=done.map(s=>_pnum(s.load)).filter(n=>n!=null&&n>0);
-      const ts=h.ts||Date.parse(h.date)||0; if(!ts) return;
-      const dateStr=new Date(ts).toDateString();
+      const ts=h.ts||(anyDateToISO(h.date)?parseISO(anyDateToISO(h.date)).getTime():0)||0; if(!ts) return;
+      const dateStr=anyDateToISO(h.date)||isoDate(new Date(ts));
       const arr=D.progLog[k]=D.progLog[k]||[];
       if(arr.some(e=>e.date===dateStr)) return;
       arr.push({date:dateStr, ts, load:loads.length?Math.max(...loads):null, reps, lo:rg?rg.lo:null, hi:rg?rg.hi:null, sets:reps.length, deload:false});
@@ -334,29 +330,54 @@ function renderDeloadCard(){
 
 // 🏆 recorde (PR) + 📊 volume por músculo, ao fechar um exercício
 function registerSetStats(name, series, sets){
-  const loads = (series||[]).filter(Boolean).map(s=>parseFloat(String(s.load).replace(/[^0-9.]/g,''))).filter(n=>!isNaN(n)&&n>0);
+  const loads = (series||[]).filter(Boolean).map(s=>parseFloat(String(s.load).replace(',','.').replace(/[^0-9.]/g,''))).filter(n=>!isNaN(n)&&n>0);
+  const k=exNameNorm(name);
   if(loads.length){
-    const max=Math.max(...loads), k=exNameNorm(name);
+    const max=Math.max(...loads);
     if(!D.prByName) D.prByName={};
-    const prev=D.prByName[k];
-    if(!prev || max>prev.load){
-      D.prByName[k]={load:max, ts:Date.now(), name:name};
-      if(prev && typeof toast==='function') toast('🏆 Novo recorde: '+name.replace(/^[A-D]\d\)\s*/,'')+' '+max+' lb!');
+    const cur=D.prByName[k];
+    // recorde batido hoje guarda o anterior, para poder ser desfeito se a série for desmarcada
+    const base=(cur && cur.date===TODAY) ? (cur.prev||null) : (cur||null);
+    if(!base || max>base.load){
+      const isNew = !cur || max>cur.load;
+      D.prByName[k]={load:max, ts:Date.now(), name:name, date:TODAY, prev: base ? {load:base.load, ts:base.ts, name:base.name, date:base.date||null} : null};
+      if(base && isNew && typeof toast==='function') toast('🏆 Novo recorde: '+name.replace(/^[A-D]\d\)\s*/,'')+' '+max+' '+(typeof loadUnitLabel==='function'?loadUnitLabel():'lb')+'!');
+    } else if(cur && cur.date===TODAY){
+      // a carga de hoje foi corrigida para baixo: volta ao recorde anterior
+      D.prByName[k]=Object.assign({}, base, {prev:null});
     }
-    // tendência de carga por nome (1 entrada/dia, guarda o maior) → detecção de platô
+    // tendência de carga por nome (1 entrada/dia) → detecção de platô
     if(!D.loadTrend) D.loadTrend={};
-    const arr=D.loadTrend[k]=D.loadTrend[k]||[];
-    const ex0=arr.find(e=>e.date===TODAY);
-    if(ex0){ ex0.load=Math.max(ex0.load,max); ex0.ts=Date.now(); }
-    else arr.push({load:max, ts:Date.now(), date:TODAY});
-    if(arr.length>12) D.loadTrend[k]=arr.slice(-12);
+    const arr=(D.loadTrend[k]||[]).filter(e=>e.date!==TODAY);
+    arr.push({load:max, ts:Date.now(), date:TODAY});
+    D.loadTrend[k]=arr.slice(-12);
   }
   const m = (typeof muscleOf==='function') ? muscleOf(name) : null;
   if(m){
-    if(!D.volumeLog) D.volumeLog=[];
-    D.volumeLog.push({muscle:m, sets:sets||3, ts:Date.now()});
-    if(D.volumeLog.length>500) D.volumeLog=D.volumeLog.slice(-500);
+    // volume: uma entrada por (dia, exercício); remarcar substitui em vez de somar
+    D.volumeLog=(D.volumeLog||[]).filter(v=>!(v.date===TODAY && v.ex===k));
+    D.volumeLog.push({muscle:m, sets:sets||3, ts:Date.now(), date:TODAY, ex:k});
+    if(D.volumeLog.length>800) D.volumeLog=D.volumeLog.slice(-800);
   }
+}
+function unregisterSetStats(name){
+  const k=exNameNorm(name);
+  if(D.volumeLog) D.volumeLog=D.volumeLog.filter(v=>!(v.date===TODAY && v.ex===k));
+  if(D.loadTrend && D.loadTrend[k]){
+    D.loadTrend[k]=D.loadTrend[k].filter(e=>e.date!==TODAY);
+    if(!D.loadTrend[k].length) delete D.loadTrend[k];
+  }
+  const pr=(D.prByName||{})[k];
+  if(pr && pr.date===TODAY){
+    if(pr.prev) D.prByName[k]=Object.assign({}, pr.prev, {prev:null});
+    else delete D.prByName[k];
+  }
+}
+function unrecordProgression(name){
+  const k=exNameNorm(name);
+  if(!D.progLog || !D.progLog[k]) return;
+  D.progLog[k]=D.progLog[k].filter(e=>e.date!==TODAY);
+  if(!D.progLog[k].length) delete D.progLog[k];
 }
 
 // 🎚️ como foi a carga → guia a sugestão da próxima vez

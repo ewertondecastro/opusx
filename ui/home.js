@@ -50,9 +50,9 @@ function renderEvolution(){
   const todayS=sleep[TODAY]||{};
   // consolida por data
   const map={};
-  (D.fastHistory||[]).forEach(f=>{ const d=f.date; if(!d)return; if(!map[d])map[d]={date:d,ts:f.ts||new Date(d).getTime()}; if(!(map[d].fast>=0)||(f.elapsed||0)>map[d].fast){ map[d].fast=f.elapsed||0; map[d].lastMeal=f.ts; } });
-  (D.weightLog||[]).forEach(w=>{ if(!map[w.date])map[w.date]={date:w.date,ts:w.ts||new Date(w.date).getTime()}; map[w.date].weight=w.lbs; });
-  Object.keys(sleep).forEach(d=>{ if(!map[d])map[d]={date:d,ts:new Date(d).getTime()}; map[d].sleepH=sleep[d].h; map[d].sleepQ=sleep[d].q; });
+  (D.fastHistory||[]).forEach(f=>{ const d=f.date; if(!d)return; if(!map[d])map[d]={date:d,ts:f.ts||parseISO(d).getTime()}; if(!(map[d].fast>=0)||(f.elapsed||0)>map[d].fast){ map[d].fast=f.elapsed||0; map[d].lastMeal=f.ts; } });
+  (D.weightLog||[]).forEach(w=>{ if(!map[w.date])map[w.date]={date:w.date,ts:w.ts||parseISO(w.date).getTime()}; map[w.date].weight=w.lbs; });
+  Object.keys(sleep).forEach(d=>{ if(!map[d])map[d]={date:d,ts:parseISO(d).getTime()}; map[d].sleepH=sleep[d].h; map[d].sleepQ=sleep[d].q; });
   const rows=Object.values(map).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,14);
   const fmtDate=d=>{ const dt=new Date(d); return isNaN(dt)?'—':dt.toLocaleDateString(lang==='pt'?'pt-BR':'en-US',{day:'2-digit',month:'2-digit'}); };
   const cell=v=>`<td style="padding:9px 10px;font-size:13px;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--bdr)">${v}</td>`;
@@ -475,65 +475,47 @@ function timeAgoPt(ts){
   const h=Math.floor(m/60); if(h<24) return 'há '+h+'h';
   const d=Math.floor(h/24); return 'há '+d+(d===1?' dia':' dias');
 }
-function lastSyncTs(){ try{ const v=localStorage.getItem(_gistKey('apex_last_sync')); return v?parseInt(v):0; }catch(e){ return 0; } }
+function lastSyncTs(){ const v=_lsGet(_gistKey('apex_last_sync')); return v?parseInt(v)||0:0; }
 
-// status de backup na Home: mostra quando foi o último e avisa se desligou/desatualizou
+// status de backup na Home: quando foi o último, qual aparelho gravou, e aviso se está desligado
 function renderBackupStatus(){
   const el=document.getElementById('h-backup-bar'); if(!el) return;
-  const on = (typeof getGistToken==='function') ? !!getGistToken() : false;
-  if(!on){
-    el.innerHTML = `<div onclick="openBackupHelp()" style="margin:10px 14px 0;background:rgba(224,82,82,.09);border:1px solid rgba(224,82,82,.4);border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer">
-      <div style="font-size:18px">⚠️</div>
-      <div style="flex:1"><div style="font-size:12px;color:var(--red,#E05252);font-weight:800">Backup desligado</div><div style="font-size:11px;color:var(--mid)">Seus dados estão só neste aparelho. Toque para proteger.</div></div>
-      <div style="color:var(--gold);font-weight:700;font-size:18px">›</div>
-    </div>`;
-    return;
-  }
+  const hasToken = !!getGistToken();
+  const bar = (tone, icon, title, sub, action, arrow) => {
+    const c = { red:['rgba(224,82,82,.09)','rgba(224,82,82,.4)','var(--red,#E05252)'], gold:['rgba(201,169,110,.10)','rgba(201,169,110,.45)','var(--gold)'], green:['var(--s1)','rgba(82,168,120,.3)','var(--green)'] }[tone];
+    return `<button type="button" onclick="${action}" style="width:calc(100% - 28px);margin:10px 14px 0;background:${c[0]};border:1px solid ${c[1]};border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left;font-family:inherit;min-height:48px">
+      <span style="font-size:18px" aria-hidden="true">${icon}</span>
+      <span style="flex:1"><span style="display:block;font-size:13px;color:${c[2]};font-weight:800">${escapeHtml(title)}</span><span style="display:block;font-size:12px;color:var(--mid)">${escapeHtml(sub)}</span></span>
+      ${arrow?`<span style="color:var(--gold);font-weight:700;font-size:18px" aria-hidden="true">${arrow}</span>`:''}
+    </button>`;
+  };
+  if(!hasToken){ el.innerHTML = bar('red','⚠️','Backup desligado','Seus dados estão só neste aparelho. Toque para proteger.','openBackupHelp()','›'); return; }
+  if(!hasConsent('gist')){ el.innerHTML = bar('red','⚠️','Backup em pausa','Confirme o envio dos seus dados para o GitHub para o backup voltar.','confirmSyncConsent()','›'); return; }
+  if(saveFailed()){ el.innerHTML = bar('red','⚠️','Sem espaço para salvar','O aparelho recusou a gravação. Exporte um backup em Perfil.','openBackupHelp()','›'); return; }
   const ts=lastSyncTs();
+  const info=lastSyncInfo();
+  const who = info && info.device && info.device.name ? (info.mine ? 'este aparelho' : info.device.name) : '';
   const stale = !ts || (Date.now()-ts > 24*3600000);
-  if(stale){
-    el.innerHTML = `<div onclick="syncNow()" style="margin:10px 14px 0;background:rgba(201,169,110,.10);border:1px solid rgba(201,169,110,.45);border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer">
-      <div style="font-size:18px">⚠️</div>
-      <div style="flex:1"><div style="font-size:12px;color:var(--gold);font-weight:800">Backup pode estar desatualizado</div><div style="font-size:11px;color:var(--mid)">${ts?'Último: '+timeAgoPt(ts)+'. ':''}Toque para sincronizar agora.</div></div>
-      <div style="color:var(--gold);font-weight:700;font-size:18px">↻</div>
-    </div>`;
-  } else {
-    el.innerHTML = `<div onclick="syncNow()" style="margin:10px 14px 0;background:var(--s1);border:1px solid rgba(82,168,120,.3);border-radius:var(--r);padding:11px 14px;display:flex;align-items:center;gap:12px;cursor:pointer">
-      <div style="font-size:18px">🔒</div>
-      <div style="flex:1"><div style="font-size:12px;color:var(--green);font-weight:800">Backup na nuvem · ${timeAgoPt(ts)}</div><div style="font-size:11px;color:var(--dim)">Sincroniza sozinho. Toque para forçar agora.</div></div>
-    </div>`;
-  }
+  if(stale) el.innerHTML = bar('gold','⚠️','Backup pode estar desatualizado',(ts?'Último: '+timeAgoPt(ts)+(who?' · '+who:'')+'. ':'')+'Toque para sincronizar agora.','syncNow()','↻');
+  else el.innerHTML = bar('green','🔒','Backup na nuvem · '+timeAgoPt(ts),(who?'Última gravação: '+who+'. ':'')+'Sincroniza sozinho. Toque para forçar.','syncNow()','');
+}
+async function confirmSyncConsent(){
+  if(await ensureConsent('gist')){ await syncNow(); }
+  renderBackupStatus();
 }
 function openBackupHelp(){
   openSheet('api-ov');
   setTimeout(()=>{ const g=document.getElementById('gist-field'); if(g) g.scrollIntoView({behavior:'smooth',block:'center'}); }, 220);
 }
 async function syncNow(){
-  if(typeof getGistToken==='function' && !getGistToken()){ openBackupHelp(); return; }
+  if(!getGistToken()){ openBackupHelp(); return; }
+  if(!(await ensureConsent('gist'))) return;
   toast('Sincronizando…');
-  try{ await pushToGist(); }catch(e){}
+  let ok=false;
+  try{ ok = await pushToGist(); }catch(e){}
+  toast(ok ? 'Sincronizado ✓' : 'Não consegui sincronizar agora');
   if(typeof renderBackupStatus==='function') renderBackupStatus();
   if(typeof renderProfilePage==='function') renderProfilePage();
-}
-async function restoreFromCloud(){
-  if(typeof getGistToken==='function' && !getGistToken()){ toast('Ligue o backup primeiro'); openBackupHelp(); return; }
-  if(!confirm('Restaurar da nuvem? Isso substitui os dados deste aparelho pelo backup mais recente.')) return;
-  toast('Restaurando…');
-  try{
-    const token=getGistToken(); let gistId=getGistId();
-    if(!gistId){ const r=await findExistingOpusGist(token); if(r.ok&&r.gistId){ setGistId(r.gistId); gistId=r.gistId; } }
-    if(!gistId){ toast('Nenhum backup encontrado'); return; }
-    const res=await fetch('https://api.github.com/gists/'+gistId,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},cache:'no-store'});
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    const j=await res.json(); const f=j.files&&j.files[GIST_FILE];
-    if(!f||!f.content){ toast('Backup vazio'); return; }
-    const parsed=JSON.parse(f.content);
-    if(!parsed.data){ toast('Backup inválido'); return; }
-    Object.assign(D, parsed.data);
-    save();
-    toast('Dados restaurados ✓');
-    setTimeout(()=>location.reload(), 800);
-  }catch(e){ console.warn('[restore]',e); toast('Falha ao restaurar'); }
 }
 
 function renderHomeCardio(){
@@ -591,7 +573,6 @@ function initHome() {
   // Streak
   const woStreak = (D.workoutHistory||[]).length;
   const fastStreak = D.streak||0;
-  const secaDays = Object.values(D.secaLog||{}).filter(v=>v&&v.done).length;
   setEl('h-streak', fastStreak);
   setEl('h-fasts', (D.fastHistory||[]).length);
 
@@ -624,8 +605,6 @@ function initHome() {
 }
 
 function updateRings() {
-  const k = D.log.reduce((a,e)=>a+(e.kcal||0),0);
-  const p = D.log.reduce((a,e)=>a+(e.protein||0),0);
   const totalOz = (D.water||0) * WATER_OZ_EACH;
   setEl('h-water-stat', totalOz);
   setEl('h-water-c', totalOz+'/'+waterGoalOz()+'oz');

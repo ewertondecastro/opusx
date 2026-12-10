@@ -19,7 +19,6 @@ function collectReportData(days) {
   const wo = (D.workoutHistory||[]).filter(h=>h.ts>=since);
   const fasts = (D.fastHistory||[]).filter(h=>h.ts>=since);
   const weights = (D.weightLog||[]).filter(h=>h.ts>=since);
-  const secaSessions = Object.values(D.secaGlobal||[]).filter(e=>e.ts>=since);
 
   // Load progression: find best gains
   const loadGains = [];
@@ -51,7 +50,6 @@ function collectReportData(days) {
     days,
     workoutCount: wo.length,
     workoutComplete: wo.filter(h=>h.complete).length,
-    secaCount: secaSessions.length,
     fastCount: fasts.length,
     fastComplete,
     fastRate: fasts.length ? Math.round(fastComplete/fasts.length*100) : 0,
@@ -72,10 +70,9 @@ PERFIL: ${userProfileText()}
 
 DADOS DO PERÍODO (${p.label} — últimos ${data.days} dias):
 - Treinos completados: ${data.workoutCount} (${data.workoutComplete} 100% concluídos)
-- Sessões Opus 15: ${data.secaCount}
 - Jejuns: ${data.fastCount} feitos | ${data.fastComplete} completos | Taxa: ${data.fastRate}%
 - Peso: ${data.firstWeight?data.firstWeight.toFixed(1)+' lbs (início)':' não registrado'} → ${data.lastWeight?data.lastWeight.toFixed(1)+' lbs (atual)':' não registrado'} ${data.weightDiff?'('+data.weightDiff+' lbs)':''}
-- Maiores progressões de carga: ${data.topGains.length ? data.topGains.map(g=>g.key.replace('load_seca_','').replace('_',' ex ')+': +'+g.gain+'lb').join(', ') : 'nenhuma registrada'}
+- Maiores progressões de carga: ${data.topGains.length ? data.topGains.map(g=>g.key+': +'+g.gain+'lb').join(', ') : 'nenhuma registrada'}
 
 GERE UM RELATÓRIO com estas seções obrigatórias:
 1. **RESUMO** — 2 frases diretas sobre o período
@@ -229,100 +226,8 @@ function showHistTab(id, el) {
   if(id==='weight' && typeof renderWeightPage==='function') renderWeightPage();
 }
 
-function snapshotSeriesHistory(type, planIdx) {
-  // Called when marking session as done — saves all series data to loadHistory
-  const exercises = type === 'A' ? SECA_TREINO_A : SECA_TREINO_B;
-  const today = new Date().toLocaleDateString('pt-BR',{month:'short',day:'numeric'});
-  if(!D.loadHistory) D.loadHistory = {};
-
-  exercises.forEach((ex, i) => {
-    const loadKey = `load_seca_${type}_${i}`;
-    if(!D.loadHistory[loadKey]) D.loadHistory[loadKey] = [];
-
-    const series = Array.from({length:3}, (_,s) => {
-      const sk = `sb_${planIdx}_${i}_s${s}`;
-      return (D.seriesData||{})[sk] || null;
-    });
-
-    const hasData = series.some(s => s && (s.load || s.reps));
-    if(!hasData) return;
-
-    // Remove existing entry for today
-    D.loadHistory[loadKey] = D.loadHistory[loadKey].filter(h => h.date !== today);
-    D.loadHistory[loadKey].push({ date: today, ts: Date.now(), series });
-    D.loadHistory[loadKey] = D.loadHistory[loadKey].slice(-20);
-  });
-  save();
-}
-
-function secaCheckSeries(sk, el, exIdx) {
-  if(!D.exChecked) D.exChecked={};
-  D.exChecked[sk] = !D.exChecked[sk];
-  el.classList.toggle('done', D.exChecked[sk]);
-  const check = el.querySelector('svg');
-  const num = el.querySelector('span');
-  if(check) check.style.display = D.exChecked[sk]?'block':'none';
-  if(num) num.style.display = D.exChecked[sk]?'none':'block';
-  el.style.background = D.exChecked[sk]?'var(--green)':'';
-  el.style.borderColor = D.exChecked[sk]?'var(--green)':'';
-  save();
-}
-
-function editLoad(loadKey, histIdx, inputId) {
-  const inp = document.getElementById(inputId);
-  if(!inp||!inp.value.trim()) return;
-  if(!D.loadHistory) D.loadHistory={};
-  if(!D.loadHistory[loadKey]) return;
-  const arr = [...D.loadHistory[loadKey]].reverse();
-  if(arr[histIdx]) {
-    const origIdx = D.loadHistory[loadKey].length - 1 - histIdx;
-    D.loadHistory[loadKey][origIdx].load = inp.value.trim();
-    save();
-    toast(lang==='pt'?'Carga atualizada!':'Load updated!');
-  }
-}
-
-function renderSecaChatHistory() {
-  const feed = document.getElementById('seca-chat-feed');
-  if(!feed) return;
-  const chats = (D.coachChats||{}).coach||[];
-  feed.innerHTML = '';
-  if(chats.length) {
-    chats.slice(-8).forEach(m => appendAiMsg('seca-chat-feed', m.role, m.content));
-  } else {
-    appendAiMsg('seca-chat-feed','bot','Direto ao ponto: você está aqui para transformar o corpo. Siga o plano, não pule sessão, registre as cargas. Me chame quando tiver dúvida técnica ou precisar de ajuste.');
-  }
-}
-
-function secaCheckEx(ck, el) {
-  if(!D.exChecked) D.exChecked={};
-  D.exChecked[ck] = !D.exChecked[ck];
-  el.classList.toggle('done', D.exChecked[ck]);
-  const row = document.getElementById('sbr-'+ck);
-  if(row) row.style.background = D.exChecked[ck] ? 'rgba(82,168,120,.06)' : '';
-  save();
-}
-
-function toggleLoadPanel(id) {
-  const panel = document.getElementById(id);
-  if(!panel) return;
-  panel.classList.toggle('show', !panel.classList.contains('show'));
-}
-
-function saveLoad(loadKey, ck) {
-  const inp = document.getElementById('load-inp-'+ck);
-  if(!inp || !inp.value.trim()) return;
-  if(!D.loadHistory) D.loadHistory={};
-  if(!D.loadHistory[loadKey]) D.loadHistory[loadKey]=[];
-  const today = new Date().toLocaleDateString('pt-BR',{month:'short',day:'numeric'});
-  D.loadHistory[loadKey] = D.loadHistory[loadKey].filter(h=>h.date!==today);
-  D.loadHistory[loadKey].push({date:today, load:inp.value.trim(), ts:Date.now()});
-  D.loadHistory[loadKey] = D.loadHistory[loadKey].slice(-20);
-  save();
-  toast(lang==='pt'?'Carga salva!':'Load saved!');
-  renderSecaHoje();
-}
-
+// intervalo do timer de descanso em andamento
+let restTimerInterval = null;
 function startRestTimer(ck, seconds) {
   stopRestTimer(ck);
   const wrap = document.getElementById('timer-'+ck);
@@ -356,263 +261,6 @@ function stopRestTimer(ck) {
   if(wrap) wrap.classList.remove('show');
 }
 
-function toggleSecaCardio(planIdx) {
-  if(!D.secaCardioOpen) D.secaCardioOpen = {};
-  // default open = true, so first toggle closes it
-  const wasOpen = D.secaCardioOpen[planIdx] !== false;
-  D.secaCardioOpen[planIdx] = !wasOpen;
-  save();
-  const body = document.getElementById('cardio-body-'+planIdx);
-  const chevron = document.getElementById('cardio-chevron-'+planIdx);
-  if(body) body.style.display = D.secaCardioOpen[planIdx] ? 'block' : 'none';
-  if(chevron) chevron.style.transform = `rotate(${D.secaCardioOpen[planIdx]?0:180}deg)`;
-}
-
-function markSecaPartDone(planIdx, type, part) {
-  const weekKey = getCurrentWeekKey();
-  const key = weekKey+'_'+planIdx;
-  if(!D.secaLog) D.secaLog = {};
-  if(!D.secaLog[key]) D.secaLog[key] = {type, ts: Date.now()};
-
-  const partKey = part+'Done'; // 'strengthDone' or 'cardioDone'
-  D.secaLog[key][partKey] = !D.secaLog[key][partKey];
-  D.secaLog[key].ts = D.secaLog[key].ts || Date.now();
-
-  const bothDone = D.secaLog[key].strengthDone && D.secaLog[key].cardioDone;
-  const wasDone  = D.secaLog[key].done;
-
-  if(bothDone && !wasDone) {
-    // Ambos concluídos pela primeira vez → sessão completa
-    D.secaLog[key].done    = true;
-    D.secaLog[key].endTs   = Date.now();
-    if(!D.secaLog[key].startTs && D.secaSessionStart?.[key])
-      D.secaLog[key].startTs = D.secaSessionStart[key];
-    if(!D.secaGlobal) D.secaGlobal = [];
-    D.secaGlobal = D.secaGlobal.filter(e=>e.key!==key);
-    D.secaGlobal.push({key, type, ts:Date.now()});
-    D.secaGlobal = D.secaGlobal.slice(-60);
-    // Clear manual type override for this day (session complete, type is locked in log)
-    if(D.secaTypeOverride) delete D.secaTypeOverride[key];
-    snapshotSeriesHistory(type, planIdx);
-    celebrate(lang==='pt'?'TREINO COMPLETO! 💪':'WORKOUT DONE! 💪',
-      lang==='pt'?'Força + Cardio. Isso é disciplina real.':'Strength + Cardio. That\'s real discipline.');
-    track('workout_logged', {type, planIdx, part:'both'});
-  } else if(!bothDone && wasDone) {
-    // Desmarcou um dos dois — remove sessão completa
-    D.secaLog[key].done = false;
-    D.secaGlobal = (D.secaGlobal||[]).filter(e=>e.key!==key);
-  } else if(D.secaLog[key][partKey]) {
-    // Marcou apenas uma parte
-    const label = part==='strength'?'Força':'Cardio';
-    toast('✓ '+label+' concluído!');
-    track('workout_logged', {type, planIdx, part});
-  }
-
-  save();
-  buildSecaDayTabs();
-  renderSecaHoje();
-}
-
-function markSecaDone(planIdx, type) {
-  if(!D.secaLog) D.secaLog = {};
-  if(!D.secaGlobal) D.secaGlobal = [];
-  const weekKey = getCurrentWeekKey();
-  const key = weekKey+'_'+planIdx;
-  const alreadyDone = D.secaLog[key] && D.secaLog[key].done;
-
-  if(alreadyDone) {
-    // Undo: remove from global log too
-    D.secaLog[key] = null;
-    D.secaGlobal = D.secaGlobal.filter(e => e.key !== key);
-  } else {
-    // Mark done
-    D.secaLog[key] = {done:true, type, ts:Date.now()};
-    // Add to global sequence (remove existing same key first)
-    D.secaGlobal = D.secaGlobal.filter(e => e.key !== key);
-    D.secaGlobal.push({key, type, ts:Date.now()});
-    D.secaGlobal = D.secaGlobal.slice(-60); // keep last 60 sessions
-  if(!alreadyDone) {
-    snapshotSeriesHistory(type, planIdx);
-    if(D.secaSessionStart && D.secaSessionStart[key]){
-      D.secaLog[key].startTs = D.secaSessionStart[key];
-      D.secaLog[key].endTs = Date.now();
-    }
-    track('workout_logged', {type, planIdx});
-    celebrate(
-      lang==='pt'?'TREINO FEITO!':'WORKOUT DONE!',
-      lang==='pt'?('Você não parou. 💪 Próximo: Treino '+(type==='A'?'B':'A')):('You showed up. Next: Workout '+(type==='A'?'B':'A'))
-    );
-    toast(lang==='pt'?'Sessão registrada! 💪 Próximo: '+(type==='A'?'B':'A'):'Logged! Next: '+(type==='A'?'B':'A'));
-    // Auto-generate daily report after short delay
-    if(D.apiKey) {
-      setTimeout(() => generateReport('day'), 1200);
-    }
-  }
-  }
-  save();
-  buildSecaDayTabs();
-  renderSecaHoje();
-}
-
-function openRetroactive() {
-  const sheet = document.getElementById('retro-ov');
-  if(!sheet) return;
-  const names = SECA_DAY_NAMES[lang]||SECA_DAY_NAMES.pt;
-  const weekKey = getCurrentWeekKey();
-  const list = document.getElementById('retro-list');
-  if(!list) return;
-
-  list.innerHTML = [0,1,2,3,4,5,6].map(idx => {
-    const logged = (D.secaLog||{})[weekKey+'_'+idx];
-    const isDone = logged && logged.done;
-    const todayIdx = JS_TO_PLAN[new Date().getDay()];
-    if(idx === todayIdx) return ''; // skip today
-    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--bdr)">
-      <div>
-        <div style="font-size:15px;color:var(--text);font-weight:600">${names[idx]}</div>
-        ${isDone?`<div style="font-size:12px;color:var(--green);margin-top:2px">✓ ${logged.type} concluído</div>`:'<div style="font-size:12px;color:var(--dim);margin-top:2px">Não registrado</div>'}
-      </div>
-      <div style="display:flex;gap:6px">
-        <button onclick="retroMark(${idx},'A')" style="padding:7px 12px;background:${isDone&&logged.type==='A'?'var(--gold)':'var(--s2)'};border:1px solid ${isDone&&logged.type==='A'?'var(--gold)':'var(--bdr)'};color:${isDone&&logged.type==='A'?'var(--bg)':'var(--mid)'};border-radius:6px;font-size:12px;font-weight:700;cursor:pointer">A</button>
-        <button onclick="retroMark(${idx},'B')" style="padding:7px 12px;background:${isDone&&logged.type==='B'?'var(--blue)':'var(--s2)'};border:1px solid ${isDone&&logged.type==='B'?'var(--blue)':'var(--bdr)'};color:${isDone&&logged.type==='B'?'#fff':'var(--mid)'};border-radius:6px;font-size:12px;font-weight:700;cursor:pointer">B</button>
-        ${isDone?`<button onclick="retroClear(${idx})" style="padding:7px 10px;background:var(--red-bg);border:1px solid rgba(224,82,82,.2);color:var(--red);border-radius:6px;font-size:12px;cursor:pointer">✕</button>`:''}
-      </div>
-    </div>`;
-  }).join('');
-
-  sheet.classList.add('show');
-}
-
-function retroMark(dayIdx, type) {
-  if(!D.secaLog) D.secaLog={};
-  if(!D.secaGlobal) D.secaGlobal=[];
-  const weekKey = getCurrentWeekKey();
-  const key = weekKey+'_'+dayIdx;
-  // Use a past timestamp (day of week offset)
-  const todayIdx = JS_TO_PLAN[new Date().getDay()];
-  const daysAgo = (todayIdx - dayIdx + 7) % 7;
-  const ts = Date.now() - (daysAgo * 86400000) - 3600000;
-  D.secaLog[key] = {done:true, type, ts};
-  D.secaGlobal = D.secaGlobal.filter(e=>e.key!==key);
-  D.secaGlobal.push({key, type, ts});
-  D.secaGlobal.sort((a,b)=>a.ts-b.ts);
-  save();
-  openRetroactive(); // refresh
-  buildSecaDayTabs();
-  toast((lang==='pt'?'Treino ':'Session ')+type+(lang==='pt'?` marcado!`:` marked!`));
-}
-
-function retroClear(dayIdx) {
-  const weekKey = getCurrentWeekKey();
-  const key = weekKey+'_'+dayIdx;
-  if(D.secaLog) D.secaLog[key] = null;
-  if(D.secaGlobal) D.secaGlobal = D.secaGlobal.filter(e=>e.key!==key);
-  save();
-  openRetroactive();
-  buildSecaDayTabs();
-}
-
-function sbTodayToggle(key, rowId, el) { secaCheckEx(key, el); }
-
-function buildSecaTreino() {
-  const CHECK_SVG = '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>';
-  const buildList = (exercises, prefix) => {
-    return exercises.map((ex, i) => {
-      const key = prefix+'_'+i;
-      const done = (D.exChecked||{})[key];
-      return `<div class="ex-row${done?' done-ex':''}" id="sb-${key}">
-        <div class="ex-top">
-          <div class="ex-checkbox${done?' done':''}" onclick="sbToggle('${key}','sb-${key}',this)">
-            ${CHECK_SVG}
-          </div>
-          <div class="ex-info">
-            <div class="ex-name">${ex.name}${ex.warn?` <span style="color:var(--red);font-size:12px">⚠️ JOELHO</span>`:''}  </div>
-            <div class="ex-detail">${ex.sets}×${ex.reps} · ${ex.rest}</div>
-          </div>
-          <div style="display:flex;gap:6px;align-items:center">
-            <a class="ex-yt-btn" href="https://www.youtube.com/results?search_query=${ex.yt}" target="_blank">
-              <svg viewBox="0 0 24 24"><path d="M23 7s-.3-2-1.2-2.8c-1.1-1.2-2.4-1.2-3-1.3C16.2 2.8 12 2.8 12 2.8s-4.2 0-6.8.2c-.6.1-1.9.1-3 1.3C1.3 5 1 7 1 7S.7 9.1.7 11.2v2c0 2 .3 4.2.3 4.2s.3 2 1.2 2.8c1.1 1.2 2.6 1.1 3.3 1.2C7.2 21.5 12 21.5 12 21.5s4.2 0 6.8-.3c.6-.1 1.9-.1 3-1.3.9-.8 1.2-2.8 1.2-2.8s.3-2.1.3-4.2v-2C23.3 9.1 23 7 23 7zM9.7 15.5V8.3l6.6 3.6-6.6 3.6z"/></svg>
-              YT
-            </a>
-            <div class="ex-yt-btn" onclick="openAlternatives('${ex.name}')" style="background:var(--gold-bg);border-color:rgba(201,169,110,.25);color:var(--gold);cursor:pointer">ALT</div>
-            <div class="ex-expand-btn" onclick="toggleExPanel('sbdet-${key}',this)">+</div>
-          </div>
-        </div>
-        <div class="ex-detail-panel" id="sbdet-${key}">
-          <div class="ex-notes"><strong>EXECUÇÃO</strong>${ex.note}</div>
-        </div>
-      </div>`;
-    }).join('');
-  };
-
-  const listA = document.getElementById('seca-treino-a-list');
-  if(listA) listA.innerHTML = buildList(SECA_TREINO_A, 'seca_a');
-  const listB = document.getElementById('seca-treino-b-list');
-  if(listB) listB.innerHTML = buildList(SECA_TREINO_B, 'seca_b');
-}
-
-function sbToggle(key, rowId, el) {
-  if(!D.exChecked) D.exChecked={};
-  D.exChecked[key] = !D.exChecked[key];
-  el.classList.toggle('done', D.exChecked[key]);
-  const row = document.getElementById(rowId);
-  if(row) row.classList.toggle('done-ex', D.exChecked[key]);
-  save();
-}
-
-function renderSecaDiet() {
-  const day = SECA_DIETAS[secaDayIdx];
-  setEl('seca-day-label', day.dia);
-  const MEAL_COLORS = ['var(--gold)','var(--green)','var(--blue)'];
-  const MEAL_NAMES = ['ALMOÇO','LANCHE DA TARDE','JANTAR'];
-  const meals = [day.almoco, day.lanche, day.jantar];
-  const container = document.getElementById('seca-diet-content');
-  if(!container) return;
-  container.innerHTML = meals.map((foods, mi) => {
-    const mealKey = secaDayIdx+'_'+mi;
-    const mealDone = (D.secaMealCheck||{})[mealKey];
-    return `
-    <div style="margin:12px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden">
-      <div style="padding:12px 16px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:10px">
-        <div onclick="toggleSecaMeal(${mi})" style="width:24px;height:24px;border-radius:6px;border:1.5px solid ${mealDone?'var(--green)':'var(--bdr2)'};background:${mealDone?'var(--green)':'transparent'};display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">
-          <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;display:${mealDone?'block':'none'}"><polyline points="20 6 9 17 4 12"/></svg>
-        </div>
-        <div style="font-size:14px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${MEAL_COLORS[mi]}">${MEAL_NAMES[mi]}</div>
-        <div style="margin-left:auto;font-size:13px;color:var(--dim)">${mi===0?'516 kcal':mi===1?'273 kcal':'516 kcal'}</div>
-      </div>
-      ${foods.map(f => {
-        const grp = foodSubGroup(f);
-        return `<div style="padding:11px 16px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:10px">
-          <span style="flex:1;font-size:15px;color:var(--text)">${f}</span>
-          ${grp?`<button onclick="openFoodSub('${grp}','${f.replace(/'/g,'')}')" style="flex-shrink:0;padding:6px 10px;background:var(--gold-bg);border:1px solid rgba(201,169,110,.3);border-radius:6px;color:var(--gold);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">⇄ substituir</button>`:''}
-        </div>`;
-      }).join('')}
-      <div style="padding:10px 16px;font-size:13px;color:var(--dim)">
-        ${mi===0||mi===2?'Temperar com sal, limão ou qualquer molho zero.':''}
-      </div>
-    </div>`;
-  }).join('') +
-    `<div style="margin:12px 14px 0;background:var(--gold-bg);border:1px solid rgba(201,169,110,.2);border-radius:var(--rs);padding:12px 16px;font-size:15px;color:var(--gold);font-weight:600;text-align:center">
-      Total: 1.305 kcal/dia${D.weightLbs?` · Meta de água: ${((D.weightLbs*0.453592)*40).toFixed(0)} ml (${(D.weightLbs*0.453592).toFixed(1)} kg × 40ml)`:''}
-    </div>`;
-}
-
-function changeSecaDay(dir) {
-  secaDayIdx = Math.max(0, Math.min(SECA_DIETAS.length-1, secaDayIdx+dir));
-  renderSecaDiet();
-}
-
-function resetApp(){
-  if(!confirm('Apagar TODOS os dados do app neste aparelho e recomeçar do zero?\n\nIsto não pode ser desfeito. Se quiser guardar, exporte seus dados antes.')) return;
-  if(!confirm('Tem certeza? Tudo será apagado: perfil, treinos, jejuns, peso e configurações.')) return;
-  const uid = currentUser?.uid || '';
-  ['apex_v2','apex_v2_'+uid,'apex_v1','apex_api','apex_api_'+uid,'apex_lang',
-   'apex_date2','apex_prev2','apex_gist_token','apex_gist_token_'+uid,
-   'apex_gist_id','apex_gist_id_'+uid,'apex_theme','apex_mode'].forEach(k=>{
-    try { localStorage.removeItem(k); } catch(e){}
-  });
-  location.reload();
-}
 
 function toggleProfileDetails(){
   const list = document.getElementById('profile-details-list');
@@ -621,15 +269,6 @@ function toggleProfileDetails(){
   const open = list.style.display === 'none';
   list.style.display = open ? 'block' : 'none';
   if(chev) chev.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)';
-}
-
-function toggleSecaMeal(mi){
-  if(!D.secaMealCheck) D.secaMealCheck = {};
-  const key = secaDayIdx+'_'+mi;
-  D.secaMealCheck[key] = !D.secaMealCheck[key];
-  save();
-  renderSecaDiet();
-  if(D.secaMealCheck[key]) track('seca_meal_checked', {day:secaDayIdx, meal:mi});
 }
 
 // ── QUICK WEIGHT ──
@@ -673,14 +312,12 @@ function openStreakDetail() {
   if(!content) return;
   const fastStreak = D.streak||0;
   const woCount = (D.workoutHistory||[]).length;
-  const secaDone = Object.values(D.secaLog||{}).filter(v=>v&&v.done).length;
   const fastCount = (D.fastHistory||[]).length;
   const fastComplete = (D.fastHistory||[]).filter(h=>h.complete).length;
 
   content.innerHTML = [
     {label:'Jejum', icon:'⏱', val:fastStreak, sub:'dias consecutivos', color:'var(--gold)'},
     {label:'Treinos logados', icon:'💪', val:woCount, sub:'sessões totais', color:'var(--green)'},
-    {label:'Opus 15', icon:'⭐', val:secaDone, sub:'sessões concluídas', color:'var(--gold)'},
     {label:'Jejuns completos', icon:'✅', val:fastComplete+'/'+fastCount, sub:'meta atingida', color:'var(--green)'},
   ].map(s=>`
     <div style="display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--bdr)">
@@ -704,7 +341,7 @@ function openSheet(id){
   document.getElementById(id).classList.add('show');
 }
 function closeSheet(id){document.getElementById(id).classList.remove('show');}
-function saveKey(){D.apiKey=document.getElementById('api-field').value.trim();localStorage.setItem('apex_api',D.apiKey);closeSheet('api-ov');toast(tr('t_api_saved'));refreshAIBadge();}
+function saveKey(){D.apiKey=document.getElementById('api-field').value.trim();_lsDel('apex_api');save();closeSheet('api-ov');toast(tr('t_api_saved'));refreshAIBadge();}
 function refreshAIBadge(){
   const b=document.getElementById('ai-activate-btn');
   if(b) b.style.display = D.apiKey ? 'none' : '';

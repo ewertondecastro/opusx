@@ -333,7 +333,6 @@
     </div>
     <div style="margin:0 14px 14px;display:flex;gap:8px">
       <button onclick="startPostureRoutine()" class="btn btn-outline" style="flex:1;padding:12px;font-size:12px">🧍 Postura (~8 min)</button>
-      <button onclick="goPage('seca')" class="btn btn-outline" style="flex:1;padding:12px;font-size:12px">⭐ Opus 15 (15 min)</button>
     </div>
     <div id="quick-workout-section"></div>
 
@@ -500,7 +499,7 @@
       </div>
 
       <div id="body-comp-card" style="padding:0 14px;margin-bottom:14px"></div>
-      <div id="july-goal-card" style="margin-bottom:14px"></div>
+      <div id="goal-date-card" style="margin-bottom:14px"></div>
       <div id="waist-card" style="margin-bottom:14px"></div>
       <div id="photo-card" style="margin-bottom:14px"></div>
       <input type="file" id="progress-photo-input" accept="image/*" capture="environment" style="display:none" onchange="handleProgressPhoto(this)">
@@ -1046,264 +1045,6 @@
   </div>
 </nav>
 
-<!-- ═══════════ OPUS 15 ═══════════ -->
-<div class="page" id="pg-seca">
-  <div style="padding:56px 0 0">
-    <div style="padding:0 20px 20px;border-bottom:1px solid var(--bdr)">
-      <div style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:6px">COACH</div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:42px;color:var(--text);letter-spacing:1px;line-height:1">OPUS 15</div>
-      <div style="font-size:15px;color:var(--mid);margin-top:6px">Protocolo de 15 dias · Força + Cardio + Nutrição</div>
-    </div>
-
-    <!-- Tabs -->
-    <div style="display:flex;gap:1px;margin:14px 14px 0;border:1px solid var(--bdr);border-radius:var(--rs);overflow:hidden">
-      <button class="hist-tab on" onclick="showSecaTab('hoje',this)" id="st-hoje" style="flex:1">HOJE</button>
-      <button class="hist-tab" onclick="showSecaTab('treino',this)" id="st-treino" style="flex:1">TREINO</button>
-      <button class="hist-tab" onclick="showSecaTab('dieta',this)" id="st-dieta" style="flex:1">DIETA</button>
-      <button class="hist-tab" onclick="showSecaTab('cardio',this)" id="st-cardio" style="flex:1">CARDIO</button>
-      <button class="hist-tab" onclick="showSecaTab('regras',this)" id="st-regras" style="flex:1">REGRAS</button>
-    </div>
-
-    <!-- HOJE TAB -->
-    <div id="seca-hoje" class="hist-section on" style="padding-bottom:20px">
-      <!-- Day scroll tabs -->
-      <div style="display:flex;gap:7px;overflow-x:auto;padding:12px 14px 0;scrollbar-width:none" id="seca-day-tabs"></div>
-      <div id="seca-hoje-content"></div>
-    </div>
-    <div id="seca-treino" class="hist-section" style="padding-bottom:20px">
-      <div style="background:var(--gold-bg);border:1px solid rgba(201,169,110,.25);border-radius:var(--r);margin:14px 14px 0;padding:16px">
-        <div style="font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin-bottom:6px">TREINO 1 ACADEMIA MASCULINO</div>
-        <div style="font-size:15px;color:var(--text);line-height:1.6">Técnica <strong>FullBody</strong> — todos os grupos musculares em uma única sessão.<br>
-        <strong style="color:var(--gold)">3 séries × 15–20 repetições</strong> por exercício.<br>
-        Intervalo: <strong>30–40 segundos</strong> entre as séries.<br>
-        Aquecimento: <strong>10 min esteira</strong> + alongamento.</div>
-      </div>
-
-      <!-- Treino A -->
-      <div style="margin:14px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden">
-        <div style="padding:16px;background:rgba(201,169,110,.08);border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between">
-          <div>
-            <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--gold);letter-spacing:.5px">TREINO A</div>
-            <div style="font-size:13px;color:var(--mid)">Seg · Qua · Sex (alternando com B)</div>
-          </div>
-          <div class="badge badge-gold">Full Body</div>
-        </div>
-        <div id="seca-treino-a-list"></div>
-      </div>
-
-      <!-- Treino B -->
-      <div style="margin:14px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden">
-        <div style="padding:16px;background:rgba(82,137,201,.08);border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between">
-          <div>
-            <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--blue);letter-spacing:.5px">TREINO B</div>
-            <div style="font-size:13px;color:var(--mid)">Ter · Qui · Sáb (alternando com A)</div>
-          </div>
-          <div class="badge badge-blue">Full Body</div>
-        </div>
-        <div id="seca-treino-b-list"></div>
-      </div>
-
-      <!-- Sugestão de dias -->
-      <div style="margin:14px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);padding:16px">
-        <div style="font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin-bottom:12px">SUGESTÃO DE DIAS</div>
-        <div style="font-size:14px;color:var(--mid);line-height:1.9">
-          <strong style="color:var(--text)">2x/semana:</strong> Seg A · Qui B (alterna toda semana)<br>
-          <strong style="color:var(--text)">3x/semana:</strong> Seg A · Qua B · Sex A (próx. semana começa com B)<br>
-          <strong style="color:var(--text)">4x/semana:</strong> Seg A · Ter B · Qui A · Sex B<br>
-          <strong style="color:var(--text)">5x/semana:</strong> Seg A · Ter B · Qua A · Qui B · Sex A<br>
-          <strong style="color:var(--text)">6x/semana:</strong> Seg A · Ter B · Qua A · Qui B · Sex A · Sáb B<br>
-          <strong style="color:var(--text)">7x/semana:</strong> 6 dias A/B + 1 dia leve (mobilidade/caminhada)
-        </div>
-      </div>
-    </div>
-
-    <!-- DIETA TAB -->
-    <div id="seca-dieta" class="hist-section" style="padding-bottom:20px">
-      <div style="background:var(--gold-bg);border:1px solid rgba(201,169,110,.25);border-radius:var(--r);margin:14px 14px 0;padding:16px">
-        <div style="font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin-bottom:6px">DIETA OPUS 15 — CARIANI</div>
-        <div style="font-size:15px;color:var(--text);line-height:1.6">
-          Jejum intermitente — começar a comer a partir do <strong>almoço</strong>.<br>
-          <strong style="color:var(--gold)">3 refeições por dia:</strong> Almoço · Lanche da tarde · Jantar.<br>
-          Total: <strong>1.305 kcal/dia</strong> (calculado para ~70kg — ajuste de porção para seu peso).<br>
-          Rotação de alimentos a cada dia.
-        </div>
-      </div>
-
-      <!-- Day selector -->
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--bdr)">
-        <button onclick="changeSecaDay(-1)" style="padding:10px 16px;background:var(--s1);border:1px solid var(--bdr);border-radius:8px;color:var(--mid);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer">← ANT</button>
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);letter-spacing:.5px" id="seca-day-label">DIA 1</div>
-        <button onclick="changeSecaDay(1)" style="padding:10px 16px;background:var(--s1);border:1px solid var(--bdr);border-radius:8px;color:var(--mid);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer">PRÓX →</button>
-      </div>
-      <div id="seca-diet-content"></div>
-    </div>
-
-    <!-- CARDIO TAB -->
-    <div id="seca-cardio" class="hist-section" style="padding-bottom:20px">
-      <div style="background:var(--blue-bg);border:1px solid rgba(82,137,201,.25);border-radius:var(--r);margin:14px 14px 0;padding:16px">
-        <div style="font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--blue);margin-bottom:6px">TREINO AERÓBICO MASCULINO</div>
-        <div style="font-size:15px;color:var(--text);line-height:1.6">HIIT adaptado para seus joelhos — sem impacto. Faça quando quiser, separado dos treinos A e B.</div>
-      </div>
-
-      <div style="margin:14px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden">
-        <div style="padding:14px 16px;background:rgba(82,137,201,.08);border-bottom:1px solid var(--bdr)">
-          <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--blue);letter-spacing:.5px">ESTEIRA INCLINADA</div>
-          <div style="font-size:13px;color:var(--mid);margin-top:2px">Adaptado · sem impacto nos joelhos</div>
-        </div>
-        <div style="padding:13px 16px;border-bottom:1px solid var(--bdr)">
-          <div style="font-size:15px;color:var(--text);font-weight:600">Aquecimento</div>
-          <div style="font-size:13px;color:var(--mid);margin-top:3px">5–8 min caminhada leve · Inclinação 4%</div>
-        </div>
-        <div style="padding:13px 16px;border-bottom:1px solid var(--bdr);display:flex;justify-content:space-between;align-items:center">
-          <div>
-            <div style="font-size:15px;color:var(--text);font-weight:600">Alta intensidade × 10</div>
-            <div style="font-size:13px;color:var(--mid);margin-top:3px">30 seg · Vel 3.5–4.0 · Incl 12–15%</div>
-          </div>
-          <div style="font-size:12px;color:var(--red);font-weight:700">120–140 bpm</div>
-        </div>
-        <div style="padding:13px 16px;border-bottom:1px solid var(--bdr);display:flex;justify-content:space-between;align-items:center">
-          <div>
-            <div style="font-size:15px;color:var(--text);font-weight:600">Recuperação × 10</div>
-            <div style="font-size:13px;color:var(--mid);margin-top:3px">60 seg · Vel 2.5 · Incl 6%</div>
-          </div>
-          <div style="font-size:12px;color:var(--green);font-weight:700">90–100 bpm</div>
-        </div>
-        <div style="padding:13px 16px;border-bottom:1px solid var(--bdr)">
-          <div style="font-size:15px;color:var(--text);font-weight:600">Pós-treino</div>
-          <div style="font-size:13px;color:var(--mid);margin-top:3px">3 min caminhada leve · Incl 2% · Alongamento quadríceps 30 seg cada</div>
-        </div>
-      </div>
-
-      <div style="margin:12px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden">
-        <div style="padding:14px 16px;background:rgba(82,137,201,.08);border-bottom:1px solid var(--bdr)">
-          <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--blue);letter-spacing:.5px">BICICLETA ERGOMÉTRICA</div>
-          <div style="font-size:13px;color:var(--mid);margin-top:2px">Alternativa · zero impacto</div>
-        </div>
-        <div style="padding:13px 16px;border-bottom:1px solid var(--bdr)">
-          <div style="font-size:15px;color:var(--text);font-weight:600">Aquecimento</div>
-          <div style="font-size:13px;color:var(--mid);margin-top:3px">5 min · Resistência 3</div>
-        </div>
-        <div style="padding:13px 16px;border-bottom:1px solid var(--bdr);display:flex;justify-content:space-between;align-items:center">
-          <div>
-            <div style="font-size:15px;color:var(--text);font-weight:600">Alta intensidade × 8</div>
-            <div style="font-size:13px;color:var(--mid);margin-top:3px">30 seg · Resistência 8–10</div>
-          </div>
-          <div style="font-size:12px;color:var(--red);font-weight:700">90–100% FC</div>
-        </div>
-        <div style="padding:13px 16px;border-bottom:1px solid var(--bdr);display:flex;justify-content:space-between;align-items:center">
-          <div>
-            <div style="font-size:15px;color:var(--text);font-weight:600">Recuperação × 8</div>
-            <div style="font-size:13px;color:var(--mid);margin-top:3px">30 seg · Resistência 3</div>
-          </div>
-          <div style="font-size:12px;color:var(--green);font-weight:700">60–70% FC</div>
-        </div>
-        <div style="padding:13px 16px">
-          <div style="font-size:15px;color:var(--text);font-weight:600">Pós-treino</div>
-          <div style="font-size:13px;color:var(--mid);margin-top:3px">3 min pedalada leve + alongamento</div>
-        </div>
-      </div>
-
-      <div style="margin:12px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);padding:16px">
-        <div style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--blue);margin-bottom:10px">INTENSIDADE ALVO</div>
-        <div style="display:flex;gap:10px">
-          <div style="flex:1;background:rgba(224,82,82,.08);border:1px solid rgba(224,82,82,.2);border-radius:8px;padding:12px;text-align:center">
-            <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--red)">90–100%</div>
-            <div style="font-size:12px;color:var(--mid);margin-top:2px">Alta</div>
-          </div>
-          <div style="flex:1;background:rgba(82,168,120,.08);border:1px solid rgba(82,168,120,.2);border-radius:8px;padding:12px;text-align:center">
-            <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--green)">60–70%</div>
-            <div style="font-size:12px;color:var(--mid);margin-top:2px">Recuperação</div>
-          </div>
-          <div style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;padding:12px;text-align:center">
-            <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--text)">176</div>
-            <div style="font-size:12px;color:var(--mid);margin-top:2px">FC máx bpm</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- REGRAS TAB -->
-    <div id="seca-regras" class="hist-section" style="padding-bottom:20px">
-
-      <div style="margin:12px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--rs);padding:16px">
-        <div style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:6px">CAFÉ</div>
-        <div style="font-size:15px;color:var(--mid);line-height:1.6">Liberado em qualquer horário. Preto amargo ou com adoçante. Sem leite. Sem açúcar.</div>
-      </div>
-
-      <div style="margin:10px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--rs);padding:16px">
-        <div style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:6px">ADOÇANTE</div>
-        <div style="font-size:15px;color:var(--mid);line-height:1.6">Todos liberados. Melhores opções: <strong style="color:var(--text)">Linea Sucralose</strong> e <strong style="color:var(--text)">Stevia</strong>.</div>
-      </div>
-
-      <div style="margin:10px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--rs);padding:16px">
-        <div style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--green);margin-bottom:6px">TOME À VONTADE</div>
-        <div style="font-size:15px;color:var(--mid);line-height:1.8">
-          Água natural<br>
-          Suco CLIGHT · Chimarrão<br>
-          Chá sem açúcar (carqueja, hibisco, cavalinha, cidreira, erva-doce, capim-limão, camomila, chá verde)<br>
-          Suco natural de limão sem açúcar
-        </div>
-      </div>
-
-      <div style="margin:10px 14px 0;background:var(--red-bg);border:1px solid rgba(224,82,82,.2);border-radius:var(--rs);padding:16px">
-        <div style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--red);margin-bottom:6px">EVITE TOMAR</div>
-        <div style="font-size:15px;color:var(--mid);line-height:1.8">
-          Suco natural ou industrializado<br>
-          Água de coco<br>
-          Energéticos (Gatorade, Red Bull)<br>
-          Refrigerante comum
-        </div>
-      </div>
-
-      <div style="margin:10px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--rs);padding:16px">
-        <div style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:6px">COM MODERAÇÃO</div>
-        <div style="font-size:15px;color:var(--mid);line-height:1.8">
-          Água com gás<br>
-          Chá industrializado diet/light (Green Tea, Matte Leão Diet)<br>
-          Energético zero calorias (Nitrix Zero, Red Bull Sugar Free)<br>
-          Refrigerante diet/light/zero
-        </div>
-      </div>
-
-      <div style="margin:10px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--rs);padding:16px">
-        <div style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:6px">QUANDO SENTIR FOME</div>
-        <div style="font-size:15px;color:var(--mid);line-height:1.8">
-          Gelatina diet zero açúcar (à vontade)<br>
-          Café preto · Água · Chá amargo<br>
-          Folhas verdes à vontade: alface, agrião, rúcula, couve, espinafre, repolho<br>
-          Pepino · Cebola · Tomate (sem tempero)
-        </div>
-      </div>
-
-      <div style="margin:10px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--rs);padding:16px">
-        <div style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:6px">SONO</div>
-        <div style="font-size:15px;color:var(--mid);line-height:1.6">Mínimo <strong style="color:var(--text)">6–7 horas</strong> por dia. Fundamental para o resultado.</div>
-      </div>
-
-      <div style="margin:10px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--rs);padding:16px">
-        <div style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:6px">ÁGUA</div>
-        <div style="font-size:15px;color:var(--mid);line-height:1.6">Mínimo 2–3 litros por dia.<br>Para <strong style="color:var(--text)">103kg: 3,1L a 5,2L</strong> diários (30–50ml por kg de peso).</div>
-      </div>
-
-      <div style="margin:10px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--rs);padding:16px">
-        <div style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:6px">SE SAIR DO PLANO</div>
-        <div style="font-size:15px;color:var(--mid);line-height:1.6">Não desanime. Recupere rapidamente e compense na atividade física. Um dia não desfaz semanas de consistência.</div>
-      </div>
-
-      <div style="margin:10px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--rs);padding:16px">
-        <div style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:6px">MASTIGAR BEM</div>
-        <div style="font-size:15px;color:var(--mid);line-height:1.6">Coma devagar. O paladar leva <strong style="color:var(--text)">15 dias</strong> para se adaptar a novos sabores. Mantenha o cardápio mesmo assim.</div>
-      </div>
-
-      <div style="margin:10px 14px 20px;background:var(--gold-bg);border:1px solid rgba(201,169,110,.25);border-radius:var(--rs);padding:16px">
-        <div style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:6px">FOCO</div>
-        <div style="font-size:15px;color:var(--text);line-height:1.6">Foque no <strong>processo</strong>, não no resultado. Fazendo corretamente o cardápio, suplementação e atividade física — o resultado vem.<br><br>Sem dedicação e disciplina nada de concreto se consegue. O resultado é do tamanho do seu esforço.</div>
-      </div>
-
-    </div>
-  </div>
-</div>
-
 <!-- API SHEET -->
 <div class="overlay" id="api-ov" onclick="if(event.target===this)closeSheet('api-ov')">
   <div class="sheet">
@@ -1388,17 +1129,6 @@
     <!-- Save indicator -->
     <div id="report-saved" style="display:none;margin-top:14px;padding:10px 14px;background:var(--green-bg);border:1px solid rgba(82,168,120,.25);border-radius:8px;font-size:13px;color:var(--green)">✓ Salvo no histórico</div>
     <button class="btn btn-outline btn-full" style="margin-top:14px" onclick="closeSheet('report-ov')">Fechar</button>
-  </div>
-</div>
-
-<!-- RETROACTIVE SHEET -->
-<div class="overlay" id="retro-ov" onclick="if(event.target===this)closeSheet('retro-ov')">
-  <div class="sheet">
-    <div class="sheet-handle"></div>
-    <div class="sheet-title">CORRIGIR HISTÓRICO</div>
-    <div class="sheet-desc">Marque os treinos que você fez mas esqueceu de registrar. Toque em A ou B para cada dia.</div>
-    <div id="retro-list" style="margin-bottom:20px"></div>
-    <button class="btn btn-gold btn-full" onclick="closeSheet('retro-ov');renderSecaHoje()">CONFIRMAR</button>
   </div>
 </div>
 
@@ -1811,11 +1541,16 @@
 <div id="confetti-layer"></div>
 <div id="celebrate-banner"><div class="celeb-title" id="celeb-title">FEITO!</div><div class="celeb-sub" id="celeb-sub"></div></div>
 
+<script src="core/util.js"></script>
+<script src="core/schema.js"></script>
+<script src="core/merge.js"></script>
 <script src="core/auth.js"></script>
 <script src="core/analytics.js"></script>
+<script src="ui/dialogs.js"></script>
 <script src="ui/theme.js"></script>
 <script src="core/i18n.js"></script>
 <script src="core/state.js"></script>
+<script src="core/privacy.js"></script>
 <script src="core/sync.js"></script>
 <script src="data/workout-plan.js"></script>
 <script src="data/nutrition-plans.js"></script>
@@ -1841,10 +1576,10 @@
 <script src="ui/fast-edit.js"></script>
 <script src="data/exercise-alternatives.js"></script>
 <script src="core/backup.js"></script>
-<script src="legacy/opus15.js"></script>
 <script src="ui/reports.js"></script>
 <script src="ui/utils.js"></script>
 <script src="ui/cut.js"></script>
+<script src="core/boot.js"></script>
 <script src="core/updater.js"></script>
 </body>
 </html>
