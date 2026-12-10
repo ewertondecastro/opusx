@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png?v=2">
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<meta name="app-version" content="2026-12-10T14:47:07Z">
+<meta name="app-version" content="2026-12-10T14:52:39Z">
 <meta name="app-update-url" content="https://raw.githubusercontent.com/ewertondecastro/opusx/main/index.html">
 <style>
 /* ══════════════════════════════════
@@ -2837,8 +2837,10 @@ async function pushToGist(){
   } finally { _gistSyncing = false; }
 }
 
-async function pullFromGist(){
+let _lastPullInfo = null;
+async function pullFromGist(force){
   const token = getGistToken(), gistId = getGistId();
+  _lastPullInfo = null;
   if(!token || !gistId) return false;
   setSyncStatus('syncing');
   try {
@@ -2854,13 +2856,17 @@ async function pullFromGist(){
     const parsed = JSON.parse(f.content);
     const remoteSavedAt = parsed.savedAt || 0;
     const localSavedAt = D.lastSavedAt || 0;
-    if(remoteSavedAt > localSavedAt && parsed.data){
+    if((force || remoteSavedAt > localSavedAt) && parsed.data){
       // remote is newer — replace local
       Object.assign(D, parsed.data);
       localStorage.setItem('apex_v2', JSON.stringify(D));
       setSyncStatus('synced', 'restaurado do Gist');
       return true;
     }
+    // Backup existe, mas este aparelho tem gravação mais recente (ou é uma
+    // instalação nova que já salvou algo). Guarda a informação para que quem
+    // chamou possa perguntar se é para restaurar por cima.
+    _lastPullInfo = { skipped:true, remoteSavedAt, localSavedAt };
     setSyncStatus('synced');
     return false;
   } catch(e){
@@ -2916,7 +2922,18 @@ async function saveGistToken(){
   }
   if(r.gistId){
     setGistId(r.gistId);
-    await pullFromGist();
+    const restored = await pullFromGist();
+    if(!restored && _lastPullInfo && _lastPullInfo.skipped){
+      const d = new Date(_lastPullInfo.remoteSavedAt);
+      const quando = _lastPullInfo.remoteSavedAt
+        ? d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})
+        : 'data desconhecida';
+      const ok = confirm('Encontrei um backup na nuvem de ' + quando + '.\n\n' +
+        'Restaurar esse backup neste aparelho?\n' +
+        'Isso substitui o que está aqui agora (use isto ao trocar de aparelho ou de endereço).\n\n' +
+        'Cancelar mantém o que está neste aparelho e sobrescreve o backup.');
+      if(ok){ await pullFromGist(true); }
+    }
   }
   await pushToGist();
   if(getGistId()){ toast('Sync ligado ✓'); renderAll(); }
