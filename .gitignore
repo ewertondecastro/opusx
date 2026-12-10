@@ -7,3 +7,5 @@ logs/
 # cache local do wrangler (contém id de conta)
 .wrangler/
 cloudflare/.wrangler/
+
+node_modules/
