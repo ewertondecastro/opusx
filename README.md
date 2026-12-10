@@ -2,7 +2,16 @@
 
 App de fitness — single-file HTML hospedado em GitHub Pages.
 
-Site: <https://ewertondecastro.github.io/opusx/>
+Endereço oficial: <https://ewertondecastro.com/opusx/>
+Origem (onde os arquivos ficam): <https://ewertondecastro.github.io/opusx/>
+
+O endereço oficial é um Worker da Cloudflare (`cloudflare/worker.js`) montado na rota
+`ewertondecastro.com/opusx*`, que busca os arquivos do GitHub Pages. Publicar o app
+continua sendo só `git push`; o Worker só muda quando o `worker.js` muda:
+
+```bash
+cd cloudflare && npx -y wrangler@4 deploy
+```
 
 ## Como funciona o auto-update
 

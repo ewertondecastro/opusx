@@ -1,0 +1,13 @@
+{
+  "name": "opusx",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "observability": { "enabled": true },
+  "routes": [
+    { "pattern": "ewertondecastro.com/opusx", "zone_name": "ewertondecastro.com" },
+    { "pattern": "ewertondecastro.com/opusx/*", "zone_name": "ewertondecastro.com" },
+    { "pattern": "www.ewertondecastro.com/opusx", "zone_name": "ewertondecastro.com" },
+    { "pattern": "www.ewertondecastro.com/opusx/*", "zone_name": "ewertondecastro.com" }
+  ]
+}

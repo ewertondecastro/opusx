@@ -3,3 +3,7 @@
 .auto-push.lock
 icons/*.b64
 logs/
+
+# cache local do wrangler (contém id de conta)
+.wrangler/
+cloudflare/.wrangler/
