@@ -11,14 +11,14 @@ function renderBiohack(){
   const doneM=Object.values(b.manha).filter(Boolean).length, doneN=Object.values(b.noite).filter(Boolean).length;
   const rows=(period,items)=>items.map((it,i)=>{
     const on=!!b[period][i];
-    return `<div onclick="toggleBiohack('${period}',${i})" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bdr);cursor:pointer">
-      <div style="width:24px;height:24px;border-radius:7px;border:2px solid ${on?'var(--gold)':'var(--bdr2)'};background:${on?'var(--gold)':'transparent'};display:flex;align-items:center;justify-content:center;flex-shrink:0">${on?'<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="var(--gold-ink)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>':''}</div>
-      <div style="flex:1;font-size:14px;color:${on?'var(--dim)':'var(--text)'};line-height:1.4${on?';text-decoration:line-through':''}">${it}</div>
+    return `<div onclick="toggleBiohack(${jsArg(period)},${jsVal(i)})" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bdr);cursor:pointer">
+      <div style="width:24px;height:24px;border-radius:7px;border:2px solid ${esc(on?'var(--gold)':'var(--bdr2)')};background:${esc(on?'var(--gold)':'transparent')};display:flex;align-items:center;justify-content:center;flex-shrink:0">${on?'<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="var(--gold-ink)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>':''}</div>
+      <div style="flex:1;font-size:14px;color:${esc(on?'var(--dim)':'var(--text)')};line-height:1.4${esc(on?';text-decoration:line-through':'')}">${esc(it)}</div>
     </div>`;
   }).join('');
   el.innerHTML=`
   <div class="card">
-    <div class="card-hd"><div class="card-title">☀️ RITUAL DE BIOHACKING</div><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--gold);font-style:italic">${doneM+doneN}<span style="font-size:13px;color:var(--dim);font-style:normal">/${AJ_BIOHACK.manha.length+AJ_BIOHACK.noite.length}</span></div></div>
+    <div class="card-hd"><div class="card-title">☀️ RITUAL DE BIOHACKING</div><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--gold);font-style:italic">${esc(doneM+doneN)}<span style="font-size:13px;color:var(--dim);font-style:normal">/${esc(AJ_BIOHACK.manha.length+AJ_BIOHACK.noite.length)}</span></div></div>
     <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:2px">🌅 Manhã</div>
     ${rows('manha',AJ_BIOHACK.manha)}
     <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin:16px 0 2px">🌙 Noite</div>
@@ -55,23 +55,23 @@ function renderEvolution(){
   Object.keys(sleep).forEach(d=>{ if(!map[d])map[d]={date:d,ts:parseISO(d).getTime()}; map[d].sleepH=sleep[d].h; map[d].sleepQ=sleep[d].q; });
   const rows=Object.values(map).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,14);
   const fmtDate=d=>{ const dt=new Date(d); return isNaN(dt)?'—':dt.toLocaleDateString(lang==='pt'?'pt-BR':'en-US',{day:'2-digit',month:'2-digit'}); };
-  const cell=v=>`<td style="padding:9px 10px;font-size:13px;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--bdr)">${v}</td>`;
+  const cell=(v,gold)=>`<td style="padding:9px 10px;font-size:13px;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--bdr)">${gold?'<span style="color:var(--gold);font-weight:700;font-style:italic;font-family:\'Bebas Neue\',sans-serif;font-size:16px">'+esc(v)+'</span>':esc(v)}</td>`;
   const body = rows.length ? rows.map(r=>{
     const meal=r.lastMeal?fmt12(new Date(r.lastMeal)):'—';
     const jej=(r.fast>=0)?Math.round(r.fast/60)+'h':'—';
     const sono=r.sleepH?(r.sleepH+'h'+(r.sleepQ?' '+SLEEP_Q[r.sleepQ].split(' ')[0]:'')):'—';
     const peso=r.weight?dispW(r.weight)+(D.weightUnit==='kg'?'':''):'—';
-    return `<tr>${cell(fmtDate(r.date))}${cell(meal)}${cell('<span style="color:var(--gold);font-weight:700;font-style:italic;font-family:\'Bebas Neue\',sans-serif;font-size:16px">'+jej+'</span>')}${cell(sono)}${cell(peso)}</tr>`;
+    return `<tr>${cell(fmtDate(r.date))}${cell(meal)}${cell(jej,true)}${cell(sono)}${cell(peso)}</tr>`;
   }).join('') : `<tr><td colspan="5" style="padding:20px;text-align:center;color:var(--dim);font-size:13px">Ainda sem registros. Complete um jejum, pese-se e registre seu sono.</td></tr>`;
   const q=todayS.q||0;
-  const qchips=[1,2,3,4].map(n=>`<button onclick="setSleepQ(${n})" style="flex:1;padding:8px 4px;border-radius:7px;border:1px solid ${q===n?'var(--gold)':'var(--bdr)'};background:${q===n?'var(--gold)':'var(--s2)'};color:${q===n?'var(--gold-ink)':'var(--mid)'};font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">${SLEEP_Q[n]}</button>`).join('');
+  const qchips=[1,2,3,4].map(n=>`<button onclick="setSleepQ(${jsVal(n)})" style="flex:1;padding:8px 4px;border-radius:7px;border:1px solid ${esc(q===n?'var(--gold)':'var(--bdr)')};background:${esc(q===n?'var(--gold)':'var(--s2)')};color:${esc(q===n?'var(--gold-ink)':'var(--mid)')};font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">${esc(SLEEP_Q[n])}</button>`).join('');
   el.innerHTML=`
   <div class="card">
     <div class="card-hd"><div class="card-title">📈 TABELA EVOLUTIVA</div></div>
     <div style="background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:12px;margin-bottom:12px">
       <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:8px">🌙 Sono de hoje</div>
       <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
-        <input type="number" inputmode="decimal" step=".5" value="${todayS.h||''}" placeholder="horas" oninput="logSleepH(this.value)" style="width:90px;background:var(--s1);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-family:'Bebas Neue',sans-serif;font-size:22px;padding:8px 12px;outline:none;text-align:center">
+        <input type="number" inputmode="decimal" step=".5" value="${esc(todayS.h||'')}" placeholder="horas" oninput="logSleepH(this.value)" style="width:90px;background:var(--s1);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-family:'Bebas Neue',sans-serif;font-size:22px;padding:8px 12px;outline:none;text-align:center">
         <span style="font-size:12px;color:var(--dim)">horas dormidas</span>
       </div>
       <div style="display:flex;gap:6px">${qchips}</div>
@@ -96,11 +96,11 @@ function renderEvolution(){
 function renderFoodGuide(){
   const el=document.getElementById('food-guide'); if(!el) return;
   const open=!!D.foodGuideOpen;
-  const sec=(title,items,color)=>`<div style="margin-top:14px"><div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${color};font-weight:800;margin-bottom:8px">${title}</div>${items.map(it=>`<div style="display:flex;gap:8px;font-size:14px;color:var(--mid);line-height:1.5;margin-bottom:6px"><span style="color:${color}">•</span><span>${it}</span></div>`).join('')}</div>`;
+  const sec=(title,items,color)=>`<div style="margin-top:14px"><div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${esc(color)};font-weight:800;margin-bottom:8px">${esc(title)}</div>${items.map(it=>`<div style="display:flex;gap:8px;font-size:14px;color:var(--mid);line-height:1.5;margin-bottom:6px"><span style="color:${esc(color)}">•</span><span>${esc(it)}</span></div>`).join('')}</div>`;
   el.innerHTML=`<div class="card">
-    <div class="card-hd" style="cursor:pointer;margin-bottom:${open?'8px':'0'}" onclick="D.foodGuideOpen=!D.foodGuideOpen;save();renderFoodGuide()">
+    <div class="card-hd" style="cursor:pointer;margin-bottom:${esc(open?'8px':'0')}" onclick="D.foodGuideOpen=!D.foodGuideOpen;save();renderFoodGuide()">
       <div class="card-title">🥗 GUIA DE ALIMENTOS</div>
-      <div style="color:var(--dim);font-size:13px">${open?'▾':'▸'}</div>
+      <div style="color:var(--dim);font-size:13px">${esc(open?'▾':'▸')}</div>
     </div>
     ${open?`<div style="font-size:12px;color:var(--mid)">O que priorizar e evitar na janela alimentar, no método da Academia do Jejum.</div>
       ${sec('✅ Priorize',AJ_FOODS.favor,'var(--green)')}
@@ -118,11 +118,11 @@ const AJ_CATS = [
 ];
 function renderFastLibrary(){
   const el = document.getElementById('fast-library'); if(!el) return;
-  const chips = AJ_CATS.map(c=>`<button onclick="_fastLibCat='${c.k}';renderFastLibrary()" style="flex:1;padding:9px;border-radius:8px;border:1px solid ${_fastLibCat===c.k?'var(--gold)':'var(--bdr)'};background:${_fastLibCat===c.k?'var(--gold)':'var(--s2)'};color:${_fastLibCat===c.k?'var(--gold-ink)':'var(--mid)'};font-size:12px;font-weight:700;letter-spacing:.5px;cursor:pointer">${c.label}</button>`).join('');
+  const chips = AJ_CATS.map(c=>`<button onclick="_fastLibCat=${jsArg(c.k)};renderFastLibrary()" style="flex:1;padding:9px;border-radius:8px;border:1px solid ${esc(_fastLibCat===c.k?'var(--gold)':'var(--bdr)')};background:${esc(_fastLibCat===c.k?'var(--gold)':'var(--s2)')};color:${esc(_fastLibCat===c.k?'var(--gold-ink)':'var(--mid)')};font-size:12px;font-weight:700;letter-spacing:.5px;cursor:pointer">${esc(c.label)}</button>`).join('');
   const list = AJ_PROTOCOLS.filter(p=>p.cat===_fastLibCat).map(p=>`
-    <div onclick="openProtocol('${p.key}')" style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bdr);cursor:pointer">
-      <div style="width:40px;height:40px;border-radius:10px;background:var(--gold-bg);border:1px solid rgba(201,169,110,.25);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">${p.icon}</div>
-      <div style="flex:1;min-width:0"><div style="font-size:15px;color:var(--text);font-weight:700">${p.title}</div><div style="font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.summary}</div></div>
+    <div onclick="openProtocol(${jsArg(p.key)})" style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bdr);cursor:pointer">
+      <div style="width:40px;height:40px;border-radius:10px;background:var(--gold-bg);border:1px solid rgba(201,169,110,.25);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">${esc(p.icon)}</div>
+      <div style="flex:1;min-width:0"><div style="font-size:15px;color:var(--text);font-weight:700">${esc(p.title)}</div><div style="font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.summary)}</div></div>
       <div style="color:var(--gold);font-size:20px;font-weight:700;flex-shrink:0">›</div>
     </div>`).join('');
   el.innerHTML = `
@@ -137,25 +137,25 @@ function openProtocol(key){
   const p = AJ_PROTOCOLS.find(x=>x.key===key); if(!p) return;
   const sec = (title, items, color) => (items&&items.length) ? `
     <div style="margin-top:16px">
-      <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${color||'var(--gold)'};font-weight:800;margin-bottom:8px">${title}</div>
-      ${items.map(it=>`<div style="display:flex;gap:8px;font-size:14px;color:var(--mid);line-height:1.5;margin-bottom:6px"><span style="color:${color||'var(--gold)'}">•</span><span>${it}</span></div>`).join('')}
+      <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${esc(color||'var(--gold)')};font-weight:800;margin-bottom:8px">${esc(title)}</div>
+      ${items.map(it=>`<div style="display:flex;gap:8px;font-size:14px;color:var(--mid);line-height:1.5;margin-bottom:6px"><span style="color:${esc(color||'var(--gold)')}">•</span><span>${esc(it)}</span></div>`).join('')}
     </div>` : '';
   const body = document.getElementById('protocol-body');
   body.innerHTML = `
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
-      <div style="width:48px;height:48px;border-radius:12px;background:var(--gold-bg);border:1px solid rgba(201,169,110,.25);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0">${p.icon}</div>
-      <div class="sheet-title" style="margin:0">${p.title}</div>
+      <div style="width:48px;height:48px;border-radius:12px;background:var(--gold-bg);border:1px solid rgba(201,169,110,.25);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0">${esc(p.icon)}</div>
+      <div class="sheet-title" style="margin:0">${esc(p.title)}</div>
     </div>
-    <div style="font-size:14px;color:var(--mid);line-height:1.6;margin-bottom:14px">${p.summary}</div>
+    <div style="font-size:14px;color:var(--mid);line-height:1.6;margin-bottom:14px">${esc(p.summary)}</div>
     <div style="background:var(--gold-bg);border:1px solid rgba(201,169,110,.25);border-radius:var(--rs);padding:14px">
       <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:5px">⏱️ Esquema de jejum</div>
-      <div style="font-size:14px;color:var(--text);line-height:1.6">${p.schedule}</div>
+      <div style="font-size:14px;color:var(--text);line-height:1.6">${esc(p.schedule)}</div>
     </div>
     ${sec('Como aplicar', p.tips, 'var(--gold)')}
     ${sec('Priorize', p.favor, 'var(--green)')}
     ${sec('Evite', p.avoid, 'var(--red)')}
     <div style="margin-top:16px">
-      <button onclick="closeSheet('protocol-ov');fastAskAbout('${p.title.replace(/'/g,'')}')" class="btn btn-gold btn-full" style="padding:13px">🧭 Perguntar ao Coach sobre este protocolo</button>
+      <button onclick="closeSheet('protocol-ov');fastAskAbout(${jsArg(p.title)})" class="btn btn-gold btn-full" style="padding:13px">🧭 Perguntar ao Coach sobre este protocolo</button>
     </div>
     <div style="font-size:11px;color:var(--dim);margin-top:12px;line-height:1.5">Conteúdo educativo baseado no método Academia do Jejum. Não substitui orientação médica.</div>`;
   openSheet('protocol-ov');
@@ -172,7 +172,7 @@ Regras: respostas curtas, diretas e práticas, sem elogios vazios. Baseie-se no 
 const FAST_CHIPS = ['Qual protocolo é melhor pra mim?','O que comer ao quebrar o jejum?','Travei no peso, e agora?','Posso treinar em jejum?'];
 function renderFastChips(){
   const el=document.getElementById('fast-qchips'); if(!el) return;
-  el.innerHTML = FAST_CHIPS.map(c=>`<div class="qchip" onclick="fastAskAbout('${c.replace(/'/g,'')}')">${c}</div>`).join('');
+  el.innerHTML = FAST_CHIPS.map(c=>`<div class="qchip" onclick="fastAskAbout(${jsArg(c)})">${esc(c)}</div>`).join('');
 }
 function fastAskAbout(q){
   const inp=document.getElementById('fast-input'); if(inp){ inp.value=q; }
@@ -185,7 +185,7 @@ async function sendFastMsg(){
   if(!D.apiKey){
     inp.value='';
     const f=document.getElementById(feed);
-    if(f){ f.innerHTML += `<div class="ai-msg user">${msg}</div><div class="ai-msg ai">💡 Ative o Coach IA com sua API Key (Perfil → engrenagem) para respostas personalizadas com base no seu perfil e nos protocolos.</div>`; f.scrollTop=9999; }
+    if(f){ f.innerHTML += `<div class="ai-msg user">${esc(msg)}</div><div class="ai-msg ai">💡 Ative o Coach IA com sua API Key (Perfil → engrenagem) para respostas personalizadas com base no seu perfil e nos protocolos.</div>`; f.scrollTop=9999; }
     return;
   }
   inp.value=''; const btn=document.getElementById('fast-send-btn'); if(btn) btn.disabled=true;
@@ -248,15 +248,15 @@ function renderProteinIdeas(){
   const protLeft=Math.max(0, t.protein-c.prot);
   const kcalLeft=Math.max(0, t.cal-c.kcal);
   const head = protLeft>0
-    ? `<div style="font-size:14px;color:var(--mid);line-height:1.6;margin-bottom:14px">Faltam <strong style="color:var(--green)">${protLeft}g de proteína</strong> hoje${kcalLeft>0?` · ~${kcalLeft} kcal livres`:''}. Toque pra registrar:</div>`
+    ? `<div style="font-size:14px;color:var(--mid);line-height:1.6;margin-bottom:14px">Faltam <strong style="color:var(--green)">${esc(protLeft)}g de proteína</strong> hoje${kcalLeft>0?` · ~${esc(kcalLeft)} kcal livres`:''}. Toque pra registrar:</div>`
     : `<div style="font-size:14px;color:var(--green);font-weight:700;line-height:1.6;margin-bottom:14px">✓ Meta de proteína batida! Se quiser, ainda dá pra registrar algo:</div>`;
   const rows = PROTEIN_FOODS.map(f=>{
     const n = protLeft>0 ? Math.max(1, Math.round(protLeft/f.prot)) : 1;
     const hint = protLeft>0 ? `${n}× fecha a meta (${n*f.prot}g · ${n*f.kcal} kcal)` : `${f.prot}g · ${f.kcal} kcal`;
     return `<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bdr)">
-      <div style="font-size:22px;flex-shrink:0">${f.icon}</div>
-      <div style="flex:1;min-width:0"><div style="font-size:15px;color:var(--text);font-weight:700">${f.name}</div><div style="font-size:12px;color:var(--dim)">${hint}</div></div>
-      <button onclick="logFoodDirect('${f.name.replace(/'/g,'')}',${f.kcal},${f.prot})" style="flex-shrink:0;background:var(--gold-bg);border:1px solid rgba(201,169,110,.35);border-radius:8px;color:var(--gold);font-size:13px;font-weight:800;padding:8px 12px;cursor:pointer">+1</button>
+      <div style="font-size:22px;flex-shrink:0">${esc(f.icon)}</div>
+      <div style="flex:1;min-width:0"><div style="font-size:15px;color:var(--text);font-weight:700">${esc(f.name)}</div><div style="font-size:12px;color:var(--dim)">${esc(hint)}</div></div>
+      <button onclick="logFoodDirect(${jsArg(f.name)},${jsVal(f.kcal)},${jsVal(f.prot)})" style="flex-shrink:0;background:var(--gold-bg);border:1px solid rgba(201,169,110,.35);border-radius:8px;color:var(--gold);font-size:13px;font-weight:800;padding:8px 12px;cursor:pointer">+1</button>
     </div>`;
   }).join('');
   el.innerHTML = head + rows + `<div style="font-size:10px;color:var(--dim);margin-top:12px;line-height:1.5">Valores aproximados por porção. Cada +1 registra uma porção no seu dia.</div>`;
@@ -273,7 +273,7 @@ function renderNutTarget(){
   const kcalPct=Math.min(100, Math.round(c.kcal/Math.max(1,t.cal)*100));
   const protPct=Math.min(100, Math.round(c.prot/Math.max(1,t.protein)*100));
   const kcalOver=c.kcal>t.cal;
-  const bar=(pct,color)=>`<div style="height:8px;background:var(--s3);border-radius:5px;overflow:hidden;margin-top:6px"><div style="height:100%;width:${pct}%;background:${color};border-radius:5px;transition:width .4s"></div></div>`;
+  const bar=(pct,color)=>`<div style="height:8px;background:var(--s3);border-radius:5px;overflow:hidden;margin-top:6px"><div style="height:100%;width:${esc(pct)}%;background:${esc(color)};border-radius:5px;transition:width .4s"></div></div>`;
   el.innerHTML=`
   <div style="background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);padding:16px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
@@ -284,20 +284,20 @@ function renderNutTarget(){
       <div style="flex:1">
         <div style="display:flex;align-items:baseline;justify-content:space-between">
           <span style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700">Proteína</span>
-          <span style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--green);font-style:italic;line-height:1">${Math.round(c.prot)}<span style="font-size:12px;color:var(--dim);font-style:normal">/${t.protein}g</span></span>
+          <span style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--green);font-style:italic;line-height:1">${Math.round(c.prot)}<span style="font-size:12px;color:var(--dim);font-style:normal">/${esc(t.protein)}g</span></span>
         </div>
         ${bar(protPct,'var(--green)')}
         ${protLeft>0
-          ? `<div onclick="openProteinIdeas()" style="font-size:11px;color:var(--gold);font-weight:700;margin-top:5px;cursor:pointer">💡 faltam ${protLeft}g — como bater ›</div>`
+          ? `<div onclick="openProteinIdeas()" style="font-size:11px;color:var(--gold);font-weight:700;margin-top:5px;cursor:pointer">💡 faltam ${esc(protLeft)}g — como bater ›</div>`
           : `<div style="font-size:11px;color:var(--green);margin-top:5px">meta batida ✓</div>`}
       </div>
       <div style="flex:1">
         <div style="display:flex;align-items:baseline;justify-content:space-between">
           <span style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700">Calorias</span>
-          <span style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:${kcalOver?'var(--red)':'var(--gold)'};font-style:italic;line-height:1">${Math.round(c.kcal)}<span style="font-size:12px;color:var(--dim);font-style:normal">/${t.cal}</span></span>
+          <span style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:${esc(kcalOver?'var(--red)':'var(--gold)')};font-style:italic;line-height:1">${Math.round(c.kcal)}<span style="font-size:12px;color:var(--dim);font-style:normal">/${esc(t.cal)}</span></span>
         </div>
         ${bar(kcalPct, kcalOver?'var(--red)':'var(--gold)')}
-        <div style="font-size:11px;color:${kcalOver?'var(--red)':'var(--mid)'};margin-top:5px">${kcalOver?'passou '+(c.kcal-t.cal)+' kcal':'restam '+kcalLeft+' kcal'}</div>
+        <div style="font-size:11px;color:${esc(kcalOver?'var(--red)':'var(--mid)')};margin-top:5px">${esc(kcalOver?'passou '+(c.kcal-t.cal)+' kcal':'restam '+kcalLeft+' kcal')}</div>
       </div>
     </div>
   </div>`;
@@ -326,14 +326,14 @@ function renderMyDay(){
   const oz=(typeof WATER_OZ_EACH!=='undefined')?WATER_OZ_EACH:8;
   const drank=Math.round((D.water||0)*oz), wg=(typeof waterGoalOz==='function')?waterGoalOz():100;
 
-  const chip=(icon,label,val,ok,go)=>`<div onclick="${go}" style="flex:1;min-width:0;background:var(--s2);border:1px solid ${ok?'rgba(82,168,120,.35)':'var(--bdr)'};border-radius:12px;padding:11px 6px;text-align:center;cursor:pointer">
-    <div style="font-size:17px;margin-bottom:2px">${icon}</div>
-    <div style="font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--dim);font-weight:700">${label}</div>
-    <div style="font-family:'Bebas Neue',sans-serif;font-size:17px;color:${ok?'var(--green)':'var(--text)'};font-style:italic;line-height:1.1;margin-top:2px">${val}</div>
+  const chip=(icon,label,val,ok,go)=>`<div onclick="${go}" style="flex:1;min-width:0;background:var(--s2);border:1px solid ${esc(ok?'rgba(82,168,120,.35)':'var(--bdr)')};border-radius:12px;padding:11px 6px;text-align:center;cursor:pointer">
+    <div style="font-size:17px;margin-bottom:2px">${esc(icon)}</div>
+    <div style="font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--dim);font-weight:700">${esc(label)}</div>
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:17px;color:${esc(ok?'var(--green)':'var(--text)')};font-style:italic;line-height:1.1;margin-top:2px">${esc(val)}</div>
   </div>`;
   el.innerHTML=`<div style="background:linear-gradient(150deg,var(--gold-bg),var(--s1));border:1px solid rgba(201,169,110,.3);border-radius:18px;padding:16px 16px 14px">
     <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:6px">☀️ Meu dia</div>
-    <div style="font-size:14px;color:var(--text);line-height:1.5;margin-bottom:14px">${focus}</div>
+    <div style="font-size:14px;color:var(--text);line-height:1.5;margin-bottom:14px">${esc(focus)}</div>
     <div style="display:flex;gap:8px">
       ${chip('🏋️','Treino',trainState,trainOk,"goPage('workout')")}
       ${chip('⏳','Jejum',fastState,fastOn,"goPage('fast')")}
@@ -377,10 +377,10 @@ function renderHomeToday(){
     const total=(cust.exercises||[]).length;
     const done=(cust.exercises||[]).filter((_,i)=>(D.exChecked||{})['cu_'+cust.id+'_ex_'+i]).length;
     inner=`<div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:6px">Treino de hoje</div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--text);letter-spacing:.5px;line-height:1.02">${cust.name}</div>
-      <div style="font-size:13px;color:var(--mid);margin-top:6px">${cust.focus||''}</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--text);letter-spacing:.5px;line-height:1.02">${esc(cust.name)}</div>
+      <div style="font-size:13px;color:var(--mid);margin-top:6px">${esc(cust.focus||'')}</div>
       <div style="display:flex;align-items:center;gap:14px;margin-top:16px">
-        <div style="text-align:center;flex-shrink:0"><div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--text);line-height:1;font-style:italic">${done}<span style="font-size:15px;color:var(--dim);font-style:normal">/${total}</span></div><div style="font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-top:2px">feitos</div></div>
+        <div style="text-align:center;flex-shrink:0"><div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--text);line-height:1;font-style:italic">${esc(done)}<span style="font-size:15px;color:var(--dim);font-style:normal">/${esc(total)}</span></div><div style="font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-top:2px">feitos</div></div>
         <button onclick="openTodayWorkout()" class="btn btn-gold" style="flex:1;padding:15px;font-size:14px;margin:0">COMEÇAR →</button>
       </div>`;
   } else if(cust==='rest'){
@@ -415,19 +415,19 @@ function renderMuscleTargets(){
   const prog={}; groups.forEach(g=>prog[g.k]=Math.min(1,g.target?g.sets/g.target:0));
   let svg='';
   for(let i=0;i<6;i++){const a=pts[i],b=pts[(i+1)%6];svg+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="rgba(255,255,255,.06)" stroke-width="3" stroke-linecap="round"/>`;}
-  Object.keys(pairs).forEach(k=>{const col=MG_GROUPS[k].color,op=(0.22+0.78*prog[k]).toFixed(2);pairs[k].forEach(i=>{const a=pts[i],b=pts[(i+1)%6];svg+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${col}" stroke-width="4.5" stroke-linecap="round" opacity="${op}"/>`;});});
+  Object.keys(pairs).forEach(k=>{const col=MG_GROUPS[k].color,op=(0.22+0.78*prog[k]).toFixed(2);pairs[k].forEach(i=>{const a=pts[i],b=pts[(i+1)%6];svg+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${esc(col)}" stroke-width="4.5" stroke-linecap="round" opacity="${esc(op)}"/>`;});});
   const cards=groups.map(g=>`
     <div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--bdr)">
-      <svg width="22" height="24" viewBox="0 0 24 26"><path d="M12 1l9.5 5.5v13L12 25 2.5 19.5v-13z" fill="none" stroke="${g.color}" stroke-width="2.5"/></svg>
-      <div style="flex:1"><div style="font-size:15px;color:var(--text);font-weight:700">${g.label}</div><div style="font-size:12px;color:var(--dim)">${g.sets} / ${g.target} séries</div></div>
-      <div style="text-align:right"><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:${g.color};line-height:1">${Math.max(0,g.target-g.sets)}</div><div style="font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px">a fazer</div></div>
+      <svg width="22" height="24" viewBox="0 0 24 26"><path d="M12 1l9.5 5.5v13L12 25 2.5 19.5v-13z" fill="none" stroke="${esc(g.color)}" stroke-width="2.5"/></svg>
+      <div style="flex:1"><div style="font-size:15px;color:var(--text);font-weight:700">${esc(g.label)}</div><div style="font-size:12px;color:var(--dim)">${esc(g.sets)} / ${esc(g.target)} séries</div></div>
+      <div style="text-align:right"><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:${esc(g.color)};line-height:1">${Math.max(0,g.target-g.sets)}</div><div style="font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px">a fazer</div></div>
     </div>`).join('');
   el.innerHTML=`<div style="background:var(--s1);border:1px solid var(--bdr);border-radius:18px;padding:18px 18px 4px">
     <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:2px">Metas da semana</div>
     <div style="position:relative;width:200px;height:184px;margin:2px auto 2px">
       <svg viewBox="0 0 200 184" width="200" height="184">${svg}</svg>
       <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:2px">
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:46px;color:var(--text);line-height:1;font-style:italic">${overall}%</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:46px;color:var(--text);line-height:1;font-style:italic">${esc(overall)}%</div>
         <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px">da meta</div>
       </div>
     </div>
@@ -443,9 +443,9 @@ function renderStatCards(){
   const streak=D.streak||0;
   const waist=(D.waistLog&&D.waistLog.length)?D.waistLog[D.waistLog.length-1].val:null;
   const wUnit=(D.weightUnit==='kg'?'kg':'lb');
-  const card=(label,val,unit,onclick)=>`<div onclick="${onclick||''}" style="${onclick?'cursor:pointer;':''}background:var(--s1);border:1px solid var(--bdr);border-radius:16px;padding:16px">
-    <div style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:6px">${label}</div>
-    <div style="font-family:'Bebas Neue',sans-serif;font-size:38px;color:var(--text);line-height:.92;font-style:italic">${val}<span style="font-size:14px;color:var(--dim);font-style:normal"> ${unit}</span></div>
+  const card=(label,val,unit,onclick)=>`<div onclick="${onclick||''}" style="${esc(onclick?'cursor:pointer;':'')}background:var(--s1);border:1px solid var(--bdr);border-radius:16px;padding:16px">
+    <div style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:6px">${esc(label)}</div>
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:38px;color:var(--text);line-height:.92;font-style:italic">${esc(val)}<span style="font-size:14px;color:var(--dim);font-style:normal"> ${esc(unit)}</span></div>
   </div>`;
   el.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
     ${card('Peso', (w!=null?(typeof dispW==='function'?dispW(w):w):'—'), wUnit, 'openQuickWeight()')}
@@ -483,10 +483,10 @@ function renderBackupStatus(){
   const hasToken = !!getGistToken();
   const bar = (tone, icon, title, sub, action, arrow) => {
     const c = { red:['rgba(224,82,82,.09)','rgba(224,82,82,.4)','var(--red,#E05252)'], gold:['rgba(201,169,110,.10)','rgba(201,169,110,.45)','var(--gold)'], green:['var(--s1)','rgba(82,168,120,.3)','var(--green)'] }[tone];
-    return `<button type="button" onclick="${action}" style="width:calc(100% - 28px);margin:10px 14px 0;background:${c[0]};border:1px solid ${c[1]};border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left;font-family:inherit;min-height:48px">
-      <span style="font-size:18px" aria-hidden="true">${icon}</span>
-      <span style="flex:1"><span style="display:block;font-size:13px;color:${c[2]};font-weight:800">${escapeHtml(title)}</span><span style="display:block;font-size:12px;color:var(--mid)">${escapeHtml(sub)}</span></span>
-      ${arrow?`<span style="color:var(--gold);font-weight:700;font-size:18px" aria-hidden="true">${arrow}</span>`:''}
+    return `<button type="button" onclick="${action}" style="width:calc(100% - 28px);margin:10px 14px 0;background:${esc(c[0])};border:1px solid ${esc(c[1])};border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left;font-family:inherit;min-height:48px">
+      <span style="font-size:18px" aria-hidden="true">${esc(icon)}</span>
+      <span style="flex:1"><span style="display:block;font-size:13px;color:${esc(c[2])};font-weight:800">${escapeHtml(title)}</span><span style="display:block;font-size:12px;color:var(--mid)">${escapeHtml(sub)}</span></span>
+      ${arrow?`<span style="color:var(--gold);font-weight:700;font-size:18px" aria-hidden="true">${esc(arrow)}</span>`:''}
     </button>`;
   };
   if(!hasToken){ el.innerHTML = bar('red','⚠️','Backup desligado','Seus dados estão só neste aparelho. Toque para proteger.','openBackupHelp()','›'); return; }
@@ -529,14 +529,14 @@ function renderHomeCardio(){
     <div class="fmr" style="width:52px;height:52px;flex-shrink:0">
       <svg viewBox="0 0 52 52" width="52" height="52" style="transform:rotate(-90deg)">
         <circle cx="26" cy="26" r="21" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="4"/>
-        <circle cx="26" cy="26" r="21" fill="none" stroke="${met?'var(--green)':'var(--gold)'}" stroke-width="4" stroke-dasharray="132" stroke-dashoffset="${off.toFixed(1)}" stroke-linecap="round"/>
+        <circle cx="26" cy="26" r="21" fill="none" stroke="${esc(met?'var(--green)':'var(--gold)')}" stroke-width="4" stroke-dasharray="132" stroke-dashoffset="${off.toFixed(1)}" stroke-linecap="round"/>
       </svg>
-      <div class="fmr-c" style="font-size:11px">${pct}%</div>
+      <div class="fmr-c" style="font-size:11px">${esc(pct)}%</div>
     </div>
     <div style="flex:1">
-      <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:3px">CARDIO${streak>0?' · 🔥 '+streak:''}</div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);letter-spacing:.5px;line-height:1">${mins} <span style="font-size:14px;color:var(--mid)">/ ${goal} min</span></div>
-      <div style="font-size:13px;color:${met?'var(--green)':'var(--mid)'};margin-top:2px">${met?'Meta batida hoje ✓':'Toque para registrar'}</div>
+      <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:3px">CARDIO${esc(streak>0?' · 🔥 '+streak:'')}</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);letter-spacing:.5px;line-height:1">${esc(mins)} <span style="font-size:14px;color:var(--mid)">/ ${esc(goal)} min</span></div>
+      <div style="font-size:13px;color:${esc(met?'var(--green)':'var(--mid)')};margin-top:2px">${esc(met?'Meta batida hoje ✓':'Toque para registrar')}</div>
     </div>
     <div style="color:var(--gold);font-size:22px;font-weight:700">›</div>
   </div>`;
@@ -566,7 +566,7 @@ function initHome() {
   if(!window._persistAsked){ window._persistAsked=true; if(typeof ensurePersistentStorage==='function') ensurePersistentStorage(); }
   const h = new Date().getHours();
   const g = h<12?tr('greet_morning'):h<17?tr('greet_after'):tr('greet_evening');
-  setEl('h-name', g+', <span style="color:var(--gold)">'+D.name.toUpperCase()+'</span>');
+  setEl('h-name', esc(g)+', <span style="color:var(--gold)">'+esc(String(D.name||'').toUpperCase())+'</span>');
   setEl('h-sub', getDailyFrase ? getDailyFrase() : 'Consistência bate perfeição.');
   setEl('h-date', new Date().toLocaleDateString(lang==='pt'?'pt-BR':'en-US',{weekday:'long',month:'long',day:'numeric'}));
 
@@ -584,14 +584,14 @@ function initHome() {
     } else {
       const tot = (cust.exercises||[]).length;
       const dn = (cust.exercises||[]).filter((_,i)=>(D.exChecked||{})['cu_'+cust.id+'_ex_'+i]).length;
-      setEl('h-workout-label', cust.name + (tot?` · ${dn}/${tot}`:''));
+      setEl('h-workout-label', esc(cust.name + (tot?` · ${dn}/${tot}`:'')));
     }
   } else {
     const plan = WORKOUT_PLAN[lang]||WORKOUT_PLAN.pt;
     const todayKey = getTodayKey();
     const session = plan[todayKey];
     if(session && session.type !== 'rest') {
-      setEl('h-workout-label', session.title);
+      setEl('h-workout-label', esc(session.title));
     } else {
       setEl('h-workout-label', lang==='pt'?'Descanso hoje':'Rest day');
     }
@@ -649,11 +649,11 @@ function renderTodayWorkout() {
       const done = (D.exChecked||{})[key];
       const sub = `${ex.sets}×${ex.reps}${ex.load?' · '+ex.load:''}`;
       return `<div class="tw-exercise">
-        <div class="tw-check${done?' done':''}" onclick="toggleExCheckHome('${key}',this)">
+        <div class="tw-check${esc(done?' done':'')}" onclick="toggleExCheckHome(${jsArg(key)},this)">
           <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
         </div>
-        <div class="tw-info"><div class="tw-name">${ex.name}</div><div class="tw-sets">${sub}</div></div>
-        <a class="ex-yt-btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(ex.name+' exercício')}" target="_blank">
+        <div class="tw-info"><div class="tw-name">${esc(ex.name)}</div><div class="tw-sets">${esc(sub)}</div></div>
+        <a class="ex-yt-btn" href="https://www.youtube.com/results?search_query=${esc(encodeURIComponent(ex.name+' exercício'))}" target="_blank">
           <svg viewBox="0 0 24 24" width="10" height="10"><path d="M23 7s-.3-2-1.2-2.8c-1.1-1.2-2.4-1.2-3-1.3C16.2 2.8 12 2.8 12 2.8s-4.2 0-6.8.2c-.6.1-1.9.1-3 1.3C1.3 5 1 7 1 7S.7 9.1.7 11.2v2c0 2 .3 4.2.3 4.2s.3 2 1.2 2.8c1.1 1.2 2.6 1.1 3.3 1.2C7.2 21.5 12 21.5 12 21.5s4.2 0 6.8-.3c.6-.1 1.9-.1 3-1.3.9-.8 1.2-2.8 1.2-2.8s.3-2.1.3-4.2v-2C23.3 9.1 23 7 23 7zM9.7 15.5V8.3l6.6 3.6-6.6 3.6z"/></svg>
           YT
         </a>
@@ -673,11 +673,11 @@ function renderTodayWorkout() {
     const key = todayKey+'_ex_'+i;
     const done = (D.exChecked||{})[key];
     return `<div class="tw-exercise">
-      <div class="tw-check${done?' done':''}" onclick="toggleExCheckHome('${key}',this)">
+      <div class="tw-check${esc(done?' done':'')}" onclick="toggleExCheckHome(${jsArg(key)},this)">
         <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
       </div>
-      <div class="tw-info"><div class="tw-name">${ex.name}</div><div class="tw-sets">${ex.sets}×${ex.reps} · ${ex.load}</div></div>
-      <a class="ex-yt-btn" href="https://www.youtube.com/results?search_query=${ex.yt}" target="_blank">
+      <div class="tw-info"><div class="tw-name">${esc(ex.name)}</div><div class="tw-sets">${esc(ex.sets)}×${esc(ex.reps)} · ${esc(ex.load)}</div></div>
+      <a class="ex-yt-btn" href="https://www.youtube.com/results?search_query=${esc(ex.yt)}" target="_blank">
         <svg viewBox="0 0 24 24" width="10" height="10"><path d="M23 7s-.3-2-1.2-2.8c-1.1-1.2-2.4-1.2-3-1.3C16.2 2.8 12 2.8 12 2.8s-4.2 0-6.8.2c-.6.1-1.9.1-3 1.3C1.3 5 1 7 1 7S.7 9.1.7 11.2v2c0 2 .3 4.2.3 4.2s.3 2 1.2 2.8c1.1 1.2 2.6 1.1 3.3 1.2C7.2 21.5 12 21.5 12 21.5s4.2 0 6.8-.3c.6-.1 1.9-.1 3-1.3.9-.8 1.2-2.8 1.2-2.8s.3-2.1.3-4.2v-2C23.3 9.1 23 7 23 7zM9.7 15.5V8.3l6.6 3.6-6.6 3.6z"/></svg>
         YT
       </a>

@@ -58,7 +58,7 @@ const SKIP_ARGS = [
 let _lastSkipArg = -1;
 
 function openSkipModal(kind, label){
-  setEl('skip-modal-target', label || (kind==='cardio'?'o cardio':'esse exercício'));
+  setEl('skip-modal-target', esc(label || (kind==='cardio'?'o cardio':'esse exercício')));
   // sorteia um argumento diferente do último mostrado
   let idx = Math.floor(Math.random()*SKIP_ARGS.length);
   if(SKIP_ARGS.length>1 && idx===_lastSkipArg) idx = (idx+1)%SKIP_ARGS.length;
@@ -183,7 +183,7 @@ function endFast(endTsOverride) {
   document.getElementById('win-card').classList.add('show');
   setEl('win-eye',tr('win_eye'));
   const endMsg = FAST_END_MSGS[Math.floor(Math.random()*FAST_END_MSGS.length)];
-  setEl('win-info', `${tr('win_ended')} <strong>${fmt12(now)}</strong><br>${lang==='pt'?'Janela:':'Window:'} <strong>${eatH}h</strong><br>${tr('win_eat_by')} <strong style="color:var(--gold)">${fmt12(end)}</strong><br><br><span style="color:var(--gold);font-weight:600">${endMsg}</span><br><br>${tr('win_tip')}`);
+  setEl('win-info', `${esc(tr('win_ended'))} <strong>${esc(fmt12(now))}</strong><br>${esc(lang==='pt'?'Janela:':'Window:')} <strong>${esc(eatH)}h</strong><br>${esc(tr('win_eat_by'))} <strong style="color:var(--gold)">${esc(fmt12(end))}</strong><br><br><span style="color:var(--gold);font-weight:600">${esc(endMsg)}</span><br><br>${esc(tr('win_tip'))}`);
   updateHomeFast(); renderFastHistory(); setEl('h-fasts',(D.fastHistory||[]).length);
   toast(endMsg);
 }
@@ -266,8 +266,8 @@ function renderWeek() {
   const wrap = document.getElementById('week-strip'); if(!wrap) return;
   const days = tr('days'), today = new Date().getDay();
   wrap.innerHTML = days.map((d,i) => `
-    <div class="wd-cell"><div class="wd-day">${d}</div>
-    <div class="wd-pip${i===today?' today':i<today?' done':''}">${i===today?'●':'·'}</div></div>`).join('');
+    <div class="wd-cell"><div class="wd-day">${esc(d)}</div>
+    <div class="wd-pip${i===today?' today':i<today?' done':''}">${esc(i===today?'●':'·')}</div></div>`).join('');
   setEl('streak-n', D.streak||0);
 }
 
@@ -276,14 +276,14 @@ function renderFastHistory() {
   const hist = D.fastHistory||[];
   const statsEl = document.getElementById('fh-stats');
   if(hist.length&&statsEl){const c=hist.filter(h=>h.complete).length;statsEl.textContent=`${c}/${hist.length}`;}
-  if(!hist.length){list.innerHTML=`<div class="empty" style="padding:14px 0">${tr('fh_empty')}</div>`;return;}
+  if(!hist.length){list.innerHTML=`<div class="empty" style="padding:14px 0">${esc(tr('fh_empty'))}</div>`;return;}
   list.innerHTML = hist.slice(0,8).map((h,i) => {
     const hours=(h.elapsed/60).toFixed(1);const pct=Math.min(h.elapsed/60/h.goal,1);
     const d=new Date(h.ts).toLocaleDateString(lang==='pt'?'pt-BR':'en-US',{month:'short',day:'numeric'});
-    return `<div class="fh-row" onclick="openFastEditEntry(${i})" style="cursor:pointer">
+    return `<div class="fh-row" onclick="openFastEditEntry(${jsVal(i)})" style="cursor:pointer">
       <div class="fh-bar-wrap"><div class="fh-bar" style="width:${Math.round(pct*100)}%"></div></div>
-      <div class="fh-info"><div class="fh-date">${d}</div><div class="fh-dur">${hours}h / ${h.goal}h</div></div>
-      <div class="fh-badge-sm ${h.complete?'ok':'partial'}">${h.complete?tr('fh_complete'):tr('fh_partial')}</div>
+      <div class="fh-info"><div class="fh-date">${esc(d)}</div><div class="fh-dur">${esc(hours)}h / ${esc(h.goal)}h</div></div>
+      <div class="fh-badge-sm ${esc(h.complete?'ok':'partial')}">${esc(h.complete?tr('fh_complete'):tr('fh_partial'))}</div>
       <div style="margin-left:8px;color:var(--dim);font-size:13px">✎</div>
     </div>`;
   }).join('');

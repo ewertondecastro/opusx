@@ -22,16 +22,16 @@ function renderCardioToday(){
   const el=document.getElementById('cardio-today'); if(!el) return;
   const goal=cardioGoal(), mins=cardioTodayMins();
   const pct=Math.min(100,Math.round(mins/goal*100)), streak=cardioStreak(), met=mins>=goal;
-  el.innerHTML=`<div style="margin:0 14px 12px;padding:14px;background:${met?'rgba(82,168,120,.08)':'var(--s1)'};border:1px solid ${met?'rgba(82,168,120,.35)':'var(--bdr)'};border-radius:var(--r)">
+  el.innerHTML=`<div style="margin:0 14px 12px;padding:14px;background:${esc(met?'rgba(82,168,120,.08)':'var(--s1)')};border:1px solid ${esc(met?'rgba(82,168,120,.35)':'var(--bdr)')};border-radius:var(--r)">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-      <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${met?'var(--green)':'var(--gold)'};font-weight:800">🚴 Cardio de hoje${met?' · feito ✓':''}</div>
-      ${streak>0?`<div style="font-size:12px;color:var(--gold);font-weight:700">🔥 ${streak} ${streak>1?'dias':'dia'}</div>`:''}
+      <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${esc(met?'var(--green)':'var(--gold)')};font-weight:800">🚴 Cardio de hoje${esc(met?' · feito ✓':'')}</div>
+      ${streak>0?`<div style="font-size:12px;color:var(--gold);font-weight:700">🔥 ${esc(streak)} ${esc(streak>1?'dias':'dia')}</div>`:''}
     </div>
-    <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--text);line-height:1">${mins} <span style="font-size:15px;color:var(--mid)">/ ${goal} min</span> <span onclick="editCardioGoal()" style="font-size:12px;color:var(--gold);cursor:pointer;margin-left:4px">✎</span></div>
-    <div style="height:8px;background:var(--s2);border-radius:5px;overflow:hidden;margin:8px 0"><div style="height:100%;width:${pct}%;background:${met?'var(--green)':'var(--gold)'};transition:width .3s"></div></div>
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--text);line-height:1">${esc(mins)} <span style="font-size:15px;color:var(--mid)">/ ${esc(goal)} min</span> <span onclick="editCardioGoal()" style="font-size:12px;color:var(--gold);cursor:pointer;margin-left:4px">✎</span></div>
+    <div style="height:8px;background:var(--s2);border-radius:5px;overflow:hidden;margin:8px 0"><div style="height:100%;width:${esc(pct)}%;background:${esc(met?'var(--green)':'var(--gold)')};transition:width .3s"></div></div>
     <div id="cardio-timer-line" style="font-size:12px;color:var(--gold);text-align:center;min-height:16px;margin-bottom:6px"></div>
     <div style="display:flex;gap:6px">
-      <button onclick="startCardioTimer()" style="flex:1;padding:11px;background:var(--gold);color:var(--gold-ink);border:none;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer">▶ Cronômetro ${goal} min</button>
+      <button onclick="startCardioTimer()" style="flex:1;padding:11px;background:var(--gold);color:var(--gold-ink);border:none;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer">▶ Cronômetro ${esc(goal)} min</button>
       <button onclick="openCardioLog()" style="flex:1;padding:11px;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-size:12px;font-weight:700;cursor:pointer">✎ Registrar minutos</button>
     </div>
     <div style="font-size:10px;color:var(--dim);margin-top:8px">Baixo impacto pro joelho: bike, remo, elíptico ou esteira inclinada. Zona 2, depois da musculação.</div>
@@ -54,7 +54,7 @@ function openCardioLog(){
   _cardioType=CARDIO_TYPES[0];
   const wrap=document.getElementById('cardio-type-chips');
   if(wrap){
-    wrap.innerHTML=CARDIO_TYPES.map((t,i)=>`<div class="cardio-chip" data-i="${i}" onclick="selCardioType(${i},this)" style="padding:8px 12px;background:${i===0?'var(--gold)':'var(--s2)'};border:1px solid ${i===0?'var(--gold)':'var(--bdr)'};border-radius:20px;font-size:12px;font-weight:700;color:${i===0?'var(--gold-ink)':'var(--mid)'};cursor:pointer">${t}</div>`).join('');
+    wrap.innerHTML=CARDIO_TYPES.map((t,i)=>`<div class="cardio-chip" data-i="${esc(i)}" onclick="selCardioType(${jsVal(i)},this)" style="padding:8px 12px;background:${esc(i===0?'var(--gold)':'var(--s2)')};border:1px solid ${esc(i===0?'var(--gold)':'var(--bdr)')};border-radius:20px;font-size:12px;font-weight:700;color:${esc(i===0?'var(--gold-ink)':'var(--mid)')};cursor:pointer">${esc(t)}</div>`).join('');
   }
   const mi=document.getElementById('cardio-mins'); if(mi) mi.value=Math.max(1,cardioGoal());
   openSheet('cardio-ov');
@@ -135,7 +135,7 @@ function askExercise(exKey){
   const chips=document.getElementById('askex-chips');
   if(chips){
     const qs=['Como é a execução certa?','Tô sentindo no lugar errado','Posso trocar por outro?','Qual carga começar?'];
-    chips.innerHTML = qs.map(q=>`<div class="qchip" onclick="askExChip(this)">${q}</div>`).join('');
+    chips.innerHTML = qs.map(q=>`<div class="qchip" onclick="askExChip(this)">${esc(q)}</div>`).join('');
   }
   openSheet('askex-ov');
   setTimeout(()=>{ const i=document.getElementById('askex-input'); if(i) i.focus(); },150);
@@ -149,7 +149,7 @@ async function sendAskEx(){
   if(!D.apiKey){
     inp.value='';
     appendAiMsg(feed,'user',msg);
-    appendAiMsg(feed,'bot','💡 '+_coachFallback(msg,'trainer')+'<br><br><span style="font-size:11px;color:var(--dim)">Ative a IA (✨ no topo) para respostas específicas deste exercício.</span>');
+    appendAiMsg(feed,'bot','💡 '+_coachFallback(msg,'trainer')+'\n\n*Ative a IA (✨ no topo) para respostas específicas deste exercício.*');
     return;
   }
   inp.value='';
@@ -184,8 +184,8 @@ function exThumb(name){
   const cardioIcon='<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>';
   const liftIcon='<path d="M6.5 6.5h11M6.5 17.5h11M3 12h18M7 3l1 4M16 3l1 4M7 21l1-4M16 21l1-4"/>';
   const icon = (/caminhada|bike|remo|el[íi]ptico|intervalado|corrida|\bcardio\b|esteira/i.test(name||'')) ? cardioIcon : liftIcon;
-  return `<div style="width:46px;height:46px;border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg, ${col}30, ${col}0d);border:1px solid ${col}45">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>
+  return `<div style="width:46px;height:46px;border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg, ${esc(col)}30, ${esc(col)}0d);border:1px solid ${esc(col)}45">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${esc(col)}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>
   </div>`;
 }
 
@@ -202,7 +202,7 @@ function warmupHint(loadStr){
   if(s2>=w) return '';                     // carga muito leve → aquecimento não agrega
   return `<div style="margin:0;padding:10px 14px;border-top:1px solid var(--bdr);background:rgba(201,169,110,.05)">
     <div style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:3px">🔥 Aquecimento</div>
-    <div style="font-size:13px;color:var(--mid);line-height:1.5">Antes de valer: <strong style="color:var(--text)">${s1} × 8</strong> · <strong style="color:var(--text)">${s2} × 5</strong> · descanso curto. Prepara a articulação sem cansar.</div>
+    <div style="font-size:13px;color:var(--mid);line-height:1.5">Antes de valer: <strong style="color:var(--text)">${esc(s1)} × 8</strong> · <strong style="color:var(--text)">${esc(s2)} × 5</strong> · descanso curto. Prepara a articulação sem cansar.</div>
   </div>`;
 }
 
@@ -222,8 +222,8 @@ function exPrefControl(name){
   const enc=encodeURIComponent(name);
   const on=p=>cur&&cur.p===p;
   return `<div style="display:flex;gap:6px;margin-top:8px">
-    <button onclick="setExPref('${enc}','more')" style="flex:1;padding:8px;background:${on('more')?'var(--gold)':'var(--s2)'};border:1px solid ${on('more')?'var(--gold)':'var(--bdr)'};border-radius:6px;color:${on('more')?'var(--gold-ink)':'var(--mid)'};font-size:11px;font-weight:700;cursor:pointer">⭐ Quero mais</button>
-    <button onclick="setExPref('${enc}','less')" style="flex:1;padding:8px;background:${on('less')?'var(--red)':'var(--s2)'};border:1px solid ${on('less')?'var(--red)':'var(--bdr)'};border-radius:6px;color:${on('less')?'#fff':'var(--mid)'};font-size:11px;font-weight:700;cursor:pointer">⬇️ Quero menos</button>
+    <button onclick="setExPref(${jsArg(enc)},'more')" style="flex:1;padding:8px;background:${esc(on('more')?'var(--gold)':'var(--s2)')};border:1px solid ${esc(on('more')?'var(--gold)':'var(--bdr)')};border-radius:6px;color:${esc(on('more')?'var(--gold-ink)':'var(--mid)')};font-size:11px;font-weight:700;cursor:pointer">⭐ Quero mais</button>
+    <button onclick="setExPref(${jsArg(enc)},'less')" style="flex:1;padding:8px;background:${esc(on('less')?'var(--red)':'var(--s2)')};border:1px solid ${esc(on('less')?'var(--red)':'var(--bdr)')};border-radius:6px;color:${esc(on('less')?'#fff':'var(--mid)')};font-size:11px;font-weight:700;cursor:pointer">⬇️ Quero menos</button>
   </div>`;
 }
 
@@ -261,14 +261,14 @@ function buildCustomExerciseHTML(s, origEx, i){
   })();
 
   const ytQuery = encodeURIComponent(ex.name.replace(/^[A-D]\d\)\s*/,'').replace(/^🏁\s*Finalizador\s*—\s*/i,'').trim()+' execução técnica');
-  const altName = (ex._substituted?ex._origName:ex.name).replace(/^[A-D]\d\)\s*/,'').replace(/^🏁\s*Finalizador\s*—\s*/i,'').replace(/'/g,'').trim();
+  const altName = (ex._substituted?ex._origName:ex.name).replace(/^[A-D]\d\)\s*/,'').replace(/^🏁\s*Finalizador\s*—\s*/i,'').trim();
   const hasMuscle = !!muscleOf(altName);
 
   // corpo expandível
   let body;
   if(isCardio){
     body = `<div style="padding:12px 14px;border-top:1px solid var(--bdr)">
-      <div style="font-size:13px;color:var(--mid);line-height:1.6">⏱️ <strong style="color:var(--text)">${ex.reps}</strong>${ex.load?` · <span style="color:var(--gold)">${ex.load}</span>`:''}${ex.notes?`<br>${ex.notes}`:''}</div>
+      <div style="font-size:13px;color:var(--mid);line-height:1.6">⏱️ <strong style="color:var(--text)">${esc(ex.reps)}</strong>${ex.load?` · <span style="color:var(--gold)">${esc(ex.load)}</span>`:''}${ex.notes?`<br>${esc(ex.notes)}`:''}</div>
       <div style="font-size:11px;color:var(--dim);margin-top:8px">Marque no ✓ ao lado quando terminar.</div>
     </div>`;
   } else {
@@ -285,33 +285,33 @@ function buildCustomExerciseHTML(s, origEx, i){
       const loadHasRef = !sd.load && refLoad;
       const ck = 'cu_'+exKey+'_'+sx;
       const repsPh = isTimed ? 'seg' : ((ex.reps||'').split(/[-–]/)[0].trim()||'10');
-      return `<div id="srow-${sk}" style="display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--bdr);background:${sdone?'rgba(82,168,120,.06)':''}">
+      return `<div id="srow-${esc(sk)}" style="display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--bdr);background:${esc(sdone?'rgba(82,168,120,.06)':'')}">
         <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;width:32px">
-          <span style="font-size:10px;color:var(--dim);font-weight:700;letter-spacing:.5px">S${sx+1}</span>
-          <div id="wochk-${sk}" onclick="woSeriesDone('${sk}','${exKey}',${sx},${nSeries})" style="width:26px;height:26px;border-radius:6px;border:1.5px solid ${sdone?'var(--green)':'var(--bdr2)'};background:${sdone?'var(--green)':'transparent'};display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">
-            <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;display:${sdone?'block':'none'}"><polyline points="20 6 9 17 4 12"/></svg>
+          <span style="font-size:10px;color:var(--dim);font-weight:700;letter-spacing:.5px">S${esc(sx+1)}</span>
+          <div id="wochk-${esc(sk)}" onclick="woSeriesDone(${jsArg(sk)},${jsArg(exKey)},${jsVal(sx)},${jsVal(nSeries)})" style="width:26px;height:26px;border-radius:6px;border:1.5px solid ${esc(sdone?'var(--green)':'var(--bdr2)')};background:${esc(sdone?'var(--green)':'transparent')};display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">
+            <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;display:${esc(sdone?'block':'none')}"><polyline points="20 6 9 17 4 12"/></svg>
           </div>
         </div>
         <div style="flex:1;min-width:0">
-          <div style="font-size:9px;color:var(--dim);font-weight:700;letter-spacing:1px;margin-bottom:3px">${isTimed?'TEMPO (seg)':'REPS'}</div>
-          <input type="number" inputmode="numeric" id="woreps-${sk}" placeholder="${repsPh}" value="${fillReps}"
-            style="width:${isTimed?'80px':'56px'};background:var(--s2);border:1px solid ${repsHasRef?'rgba(201,169,110,.35)':'var(--bdr)'};color:${repsHasRef?'var(--gold)':'var(--text)'};font-family:'Bebas Neue',sans-serif;font-size:20px;padding:6px 8px;border-radius:6px;outline:none;text-align:center"
-            onfocus="this.style.borderColor='var(--gold)';this.style.color='var(--text)'" onblur="this.style.borderColor='var(--bdr)'" onchange="saveWoSeriesData('${sk}','${exKey}')">
+          <div style="font-size:9px;color:var(--dim);font-weight:700;letter-spacing:1px;margin-bottom:3px">${esc(isTimed?'TEMPO (seg)':'REPS')}</div>
+          <input type="number" inputmode="numeric" id="woreps-${esc(sk)}" placeholder="${esc(repsPh)}" value="${esc(fillReps)}"
+            style="width:${esc(isTimed?'80px':'56px')};background:var(--s2);border:1px solid ${esc(repsHasRef?'rgba(201,169,110,.35)':'var(--bdr)')};color:${esc(repsHasRef?'var(--gold)':'var(--text)')};font-family:'Bebas Neue',sans-serif;font-size:20px;padding:6px 8px;border-radius:6px;outline:none;text-align:center"
+            onfocus="this.style.borderColor='var(--gold)';this.style.color='var(--text)'" onblur="this.style.borderColor='var(--bdr)'" onchange="saveWoSeriesData(${jsArg(sk)},${jsArg(exKey)})">
         </div>
         ${isTimed ? '' : `<div style="flex:1;min-width:0">
           <div style="font-size:9px;color:var(--dim);font-weight:700;letter-spacing:1px;margin-bottom:3px">CARGA</div>
-          <input type="text" inputmode="decimal" id="woload-${sk}" placeholder="lbs" value="${fillLoad}"
-            style="width:64px;background:var(--s2);border:1px solid ${loadHasRef?'rgba(201,169,110,.35)':'var(--bdr)'};color:var(--gold);font-family:'Bebas Neue',sans-serif;font-size:20px;padding:6px 8px;border-radius:6px;outline:none;text-align:center"
-            onfocus="this.style.borderColor='var(--gold)'" onblur="this.style.borderColor='var(--bdr)'" onchange="saveWoSeriesData('${sk}','${exKey}')">
+          <input type="text" inputmode="decimal" id="woload-${esc(sk)}" placeholder="lbs" value="${esc(fillLoad)}"
+            style="width:64px;background:var(--s2);border:1px solid ${esc(loadHasRef?'rgba(201,169,110,.35)':'var(--bdr)')};color:var(--gold);font-family:'Bebas Neue',sans-serif;font-size:20px;padding:6px 8px;border-radius:6px;outline:none;text-align:center"
+            onfocus="this.style.borderColor='var(--gold)'" onblur="this.style.borderColor='var(--bdr)'" onchange="saveWoSeriesData(${jsArg(sk)},${jsArg(exKey)})">
         </div>`}
-        <button onclick="woSeriesDone('${sk}','${exKey}',${sx},${nSeries},true);startRestTimer('${ck}',${restSecs})"
-          style="padding:8px 10px;background:var(--gold-bg);border:1px solid rgba(201,169,110,.3);border-radius:6px;color:var(--gold);font-size:10px;font-weight:700;cursor:pointer;flex-shrink:0;white-space:nowrap">✓ ${restSecs>=60?Math.floor(restSecs/60)+'m':restSecs+'s'}</button>
+        <button onclick="woSeriesDone(${jsArg(sk)},${jsArg(exKey)},${jsVal(sx)},${jsVal(nSeries)},true);startRestTimer(${jsArg(ck)},${jsVal(restSecs)})"
+          style="padding:8px 10px;background:var(--gold-bg);border:1px solid rgba(201,169,110,.3);border-radius:6px;color:var(--gold);font-size:10px;font-weight:700;cursor:pointer;flex-shrink:0;white-space:nowrap">✓ ${esc(restSecs>=60?Math.floor(restSecs/60)+'m':restSecs+'s')}</button>
       </div>
-      <div class="rest-timer-wrap" id="timer-${ck}">
-        <div class="rest-timer-num" id="timer-num-${ck}">${restSecs}</div>
-        <div class="rest-timer-bar"><div class="rest-timer-fill" id="timer-bar-${ck}" style="width:100%"></div></div>
-        <button class="btn-start-rest" onclick="startRestTimer('${ck}',${restSecs})">RESET</button>
-        <button class="btn-start-rest" onclick="stopRestTimer('${ck}')" style="background:var(--s2);color:var(--mid);border:1px solid var(--bdr)">✕</button>
+      <div class="rest-timer-wrap" id="timer-${esc(ck)}">
+        <div class="rest-timer-num" id="timer-num-${esc(ck)}">${esc(restSecs)}</div>
+        <div class="rest-timer-bar"><div class="rest-timer-fill" id="timer-bar-${esc(ck)}" style="width:100%"></div></div>
+        <button class="btn-start-rest" onclick="startRestTimer(${jsArg(ck)},${jsVal(restSecs)})">RESET</button>
+        <button class="btn-start-rest" onclick="stopRestTimer(${jsArg(ck)})" style="background:var(--s2);color:var(--mid);border:1px solid var(--bdr)">✕</button>
       </div>`;
     }).join('');
     const noteTxt = ex.notes || (ex.load ? 'Carga sugerida: '+ex.load : '');
@@ -340,14 +340,14 @@ function buildCustomExerciseHTML(s, origEx, i){
       const enc = encodeURIComponent(ex.name);
       const insight = (typeof progressionInsight==='function') ? progressionInsight(ex.name) : null;
       return `<div style="padding:10px 14px;border-top:1px solid var(--bdr);background:rgba(201,169,110,.06)">
-        <div style="font-size:12px;color:var(--mid)">Última vez: <strong style="color:var(--text)">${loads.join(' / ')} lb</strong>${pr?` · 🏆 recorde ${pr.load} lb`:''}.</div>
-        ${insight?`<div style="font-size:12px;color:${insight.color};font-weight:700;margin-top:4px;line-height:1.4">${insight.msg}</div>`:''}
-        <div style="font-size:13px;color:var(--gold);font-weight:700;margin-top:2px">💡 Sugestão hoje: ${suggested} lb — ${note}.</div>
+        <div style="font-size:12px;color:var(--mid)">Última vez: <strong style="color:var(--text)">${esc(loads.join(' / '))} lb</strong>${pr?` · 🏆 recorde ${esc(pr.load)} lb`:''}.</div>
+        ${insight?`<div style="font-size:12px;color:${esc(insight.color)};font-weight:700;margin-top:4px;line-height:1.4">${esc(insight.msg)}</div>`:''}
+        <div style="font-size:13px;color:var(--gold);font-weight:700;margin-top:2px">💡 Sugestão hoje: ${esc(suggested)} lb — ${esc(note)}.</div>
         <div style="font-size:10px;color:var(--dim);margin-top:8px;margin-bottom:4px">Como foi a carga hoje?</div>
         <div style="display:flex;gap:6px">
-          <button onclick="rateEffort('${enc}','easy')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">😅 Fácil</button>
-          <button onclick="rateEffort('${enc}','ok')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">👍 Na medida</button>
-          <button onclick="rateEffort('${enc}','hard')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">🥵 Difícil</button>
+          <button onclick="rateEffort(${jsArg(enc)},'easy')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">😅 Fácil</button>
+          <button onclick="rateEffort(${jsArg(enc)},'ok')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">👍 Na medida</button>
+          <button onclick="rateEffort(${jsArg(enc)},'hard')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">🥵 Difícil</button>
         </div>
       </div>`;
     })();
@@ -355,42 +355,42 @@ function buildCustomExerciseHTML(s, origEx, i){
       ${warmupHint((rx&&rx.load!=null) ? rx.load : (ex.load || (lastSeries&&lastSeries[0]&&lastSeries[0].load)))}
       <div style="background:var(--s1);border-top:1px solid var(--bdr)">${seriesRows}</div>
       ${rx ? '' : suggestBox}
-      ${noteTxt?`<div style="padding:10px 14px;border-top:1px solid var(--bdr)"><div class="ex-notes"><strong>${noteLbl}</strong>${noteTxt}</div></div>`:''}`;
+      ${noteTxt?`<div style="padding:10px 14px;border-top:1px solid var(--bdr)"><div class="ex-notes"><strong>${esc(noteLbl)}</strong>${esc(noteTxt)}</div></div>`:''}`;
   }
 
   // feedback por exercício + pular (igual Opus 15)
   const fbKey = exKey+'_fb';
   const fb = (D.exFeedback||{})[fbKey]||'';
   const exFooter = `<div style="padding:10px 14px;border-top:1px solid var(--bdr)">
-    <textarea class="ex-feedback-input" id="fb-${fbKey}" placeholder="${tr('feedback_ph')}">${fb}</textarea>
-    <button class="ex-feedback-save" onclick="saveExFeedback('${fbKey}')">${lang==='pt'?'SALVAR':'SAVE'}</button>
+    <textarea class="ex-feedback-input" id="fb-${esc(fbKey)}" placeholder="${esc(tr('feedback_ph'))}">${esc(fb)}</textarea>
+    <button class="ex-feedback-save" onclick="saveExFeedback(${jsArg(fbKey)})">${esc(lang==='pt'?'SALVAR':'SAVE')}</button>
     <div style="clear:both;margin-top:8px"></div>
     ${exPrefControl(ex.name)}
-    <button onclick="openSkipModal('exercise','${ex.name.replace(/'/g,'')}')" style="width:100%;padding:9px;background:transparent;border:1px dashed var(--bdr2);border-radius:6px;color:var(--dim);font-size:12px;font-weight:600;cursor:pointer;margin-top:6px">😮‍💨 Não vou fazer esse exercício</button>
+    <button onclick="openSkipModal('exercise',${jsArg(ex.name)})" style="width:100%;padding:9px;background:transparent;border:1px dashed var(--bdr2);border-radius:6px;color:var(--dim);font-size:12px;font-weight:600;cursor:pointer;margin-top:6px">😮‍💨 Não vou fazer esse exercício</button>
   </div>`;
 
-  return `<div class="ex-row${exDone?' done-ex':''}" id="exrow-${exKey}">
-    <div class="ex-top" style="cursor:pointer" onclick="toggleWoExpand('${exKey}')">
-      <div class="ex-checkbox${exDone?' done':''}" onclick="event.stopPropagation();cuToggleEx('${exKey}',this,'exrow-${exKey}',${s.id})">
+  return `<div class="ex-row${esc(exDone?' done-ex':'')}" id="exrow-${esc(exKey)}">
+    <div class="ex-top" style="cursor:pointer" onclick="toggleWoExpand(${jsArg(exKey)})">
+      <div class="ex-checkbox${esc(exDone?' done':'')}" onclick="event.stopPropagation();cuToggleEx(${jsArg(exKey)},this,${jsArg('exrow-'+exKey)},${jsVal(s.id)})">
         <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
       </div>
       ${exThumb(ex.name)}
       <div class="ex-info">
-        <div class="ex-name">${ex.name}${ex._substituted?` <span style="color:var(--gold);font-size:10px;font-weight:700;letter-spacing:.5px">↔ SUB</span>`:''}</div>
-        <div class="ex-detail">${ex.sets}×${ex.reps}${ex.rest?' · '+ex.rest:''}${(!isTimed&&!isCardio&&ex.load&&!rx)?' · <span style="color:var(--gold)">'+ex.load+'</span>':''}</div>
-        ${rx?`<div style="margin-top:3px;font-size:11px;font-weight:800;color:${(RX_STYLE[rx.action]||{}).color||'var(--gold)'}">${rxShort(rx)}</div>`:''}
-        ${lastBadge?`<div style="margin-top:2px;font-size:11px;color:var(--dim)">${lastBadge}</div>`:''}
+        <div class="ex-name">${esc(ex.name)}${ex._substituted?` <span style="color:var(--gold);font-size:10px;font-weight:700;letter-spacing:.5px">↔ SUB</span>`:''}</div>
+        <div class="ex-detail">${esc(ex.sets)}×${esc(ex.reps)}${esc(ex.rest?' · '+ex.rest:'')}${(!isTimed&&!isCardio&&ex.load&&!rx)?' · <span style="color:var(--gold)">'+esc(ex.load)+'</span>':''}</div>
+        ${rx?`<div style="margin-top:3px;font-size:11px;font-weight:800;color:${esc((RX_STYLE[rx.action]||{}).color||'var(--gold)')}">${esc(rxShort(rx))}</div>`:''}
+        ${lastBadge?`<div style="margin-top:2px;font-size:11px;color:var(--dim)">${esc(lastBadge)}</div>`:''}
       </div>
       <div class="ex-actions" onclick="event.stopPropagation()">
-        <a class="ex-yt-btn" href="https://www.youtube.com/results?search_query=${ytQuery}" target="_blank">
+        <a class="ex-yt-btn" href="https://www.youtube.com/results?search_query=${esc(ytQuery)}" target="_blank">
           <svg viewBox="0 0 24 24"><path d="M23 7s-.3-2-1.2-2.8c-1.1-1.2-2.4-1.2-3-1.3C16.2 2.8 12 2.8 12 2.8s-4.2 0-6.8.2c-.6.1-1.9.1-3 1.3C1.3 5 1 7 1 7S.7 9.1.7 11.2v2c0 2 .3 4.2.3 4.2s.3 2 1.2 2.8c1.1 1.2 2.6 1.1 3.3 1.2C7.2 21.5 12 21.5 12 21.5s4.2 0 6.8-.3c.6-.1 1.9-.1 3-1.3.9-.8 1.2-2.8 1.2-2.8s.3-2.1.3-4.2v-2C23.3 9.1 23 7 23 7zM9.7 15.5V8.3l6.6 3.6-6.6 3.6z"/></svg>YT
         </a>
-        ${hasMuscle?`<div class="ex-yt-btn" onclick="openAlternatives('${altName}','cu','${exKey}')" style="background:var(--gold-bg);border-color:rgba(201,169,110,.25);color:var(--gold);cursor:pointer">ALT</div>`:''}
-        <div class="ex-yt-btn" onclick="askExercise('${exKey}')" style="background:rgba(82,137,201,.14);border-color:rgba(82,137,201,.3);color:var(--blue);cursor:pointer" title="Perguntar à IA sobre este exercício">🤖</div>
-        <div class="ex-expand-btn" id="woexp-btn-${exKey}">${isExpanded?'−':'+'}</div>
+        ${hasMuscle?`<div class="ex-yt-btn" onclick="openAlternatives(${jsArg(altName)},'cu',${jsArg(exKey)})" style="background:var(--gold-bg);border-color:rgba(201,169,110,.25);color:var(--gold);cursor:pointer">ALT</div>`:''}
+        <div class="ex-yt-btn" onclick="askExercise(${jsArg(exKey)})" style="background:rgba(82,137,201,.14);border-color:rgba(82,137,201,.3);color:var(--blue);cursor:pointer" title="Perguntar à IA sobre este exercício">🤖</div>
+        <div class="ex-expand-btn" id="woexp-btn-${esc(exKey)}">${esc(isExpanded?'−':'+')}</div>
       </div>
     </div>
-    <div id="woexp-${exKey}" style="display:${isExpanded?'block':'none'}">${body}${exFooter}</div>
+    <div id="woexp-${esc(exKey)}" style="display:${esc(isExpanded?'block':'none')}">${body}${exFooter}</div>
   </div>`;
 }
 
@@ -404,7 +404,7 @@ function cuMarkStart(sid){
   }
   const slot = document.getElementById('cu-start-'+sid);
   if(slot && !slot.innerHTML){
-    slot.innerHTML = `🕐 ${lang==='pt'?'Iniciado às':'Started at'} <strong style="color:var(--text)">${fmt12(new Date(D.customStart[k]))}</strong>`;
+    slot.innerHTML = `🕐 ${esc(lang==='pt'?'Iniciado às':'Started at')} <strong style="color:var(--text)">${esc(fmt12(new Date(D.customStart[k])))}</strong>`;
   }
 }
 

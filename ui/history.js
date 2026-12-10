@@ -43,9 +43,9 @@ function renderWorkoutHistory() {
       ? 'Opus 15'+timeStr
       : `${h.done}/${h.total} ${lang==='pt'?'exercícios':'exercises'}${h.feedback?' · '+h.feedback.slice(0,40):''}${timeStr}`;
     return `<div class="hist-row">
-      <div class="hist-date">${d}</div>
-      <div class="hist-content"><div class="hist-title">${h.title}</div><div class="hist-sub">${sub}</div></div>
-      <div class="hist-badge" style="${h.complete?'background:var(--green-bg);color:var(--green)':'background:var(--gold-bg);color:var(--gold)'}">${h.complete?'OK':(lang==='pt'?'PARCIAL':'PARTIAL')}</div>
+      <div class="hist-date">${esc(d)}</div>
+      <div class="hist-content"><div class="hist-title">${esc(h.title)}</div><div class="hist-sub">${esc(sub)}</div></div>
+      <div class="hist-badge" style="${esc(h.complete?'background:var(--green-bg);color:var(--green)':'background:var(--gold-bg);color:var(--gold)')}">${esc(h.complete?'OK':(lang==='pt'?'PARCIAL':'PARTIAL'))}</div>
     </div>`;
   }).join('');
 }
@@ -57,10 +57,10 @@ function renderFastHistory2() {
   list.innerHTML = hist.slice(0,20).map((h,i)=>{
     const d=new Date(h.ts).toLocaleDateString(lang==='pt'?'pt-BR':'en-US',{month:'short',day:'numeric'});
     const hours=(h.elapsed/60).toFixed(1);
-    return `<div class="hist-row" onclick="openFastEditEntry(${i})" style="cursor:pointer">
-      <div class="hist-date">${d}</div>
-      <div class="hist-content"><div class="hist-title">${hours}h / ${h.goal}h</div><div class="hist-sub">${h.complete?(lang==='pt'?'Completo':'Complete'):(lang==='pt'?'Parcial':'Partial')}</div></div>
-      <div class="hist-badge" style="${h.complete?'background:var(--green-bg);color:var(--green)':'background:var(--gold-bg);color:var(--gold)'}">${h.complete?'OK':'PARCIAL'}</div>
+    return `<div class="hist-row" onclick="openFastEditEntry(${jsVal(i)})" style="cursor:pointer">
+      <div class="hist-date">${esc(d)}</div>
+      <div class="hist-content"><div class="hist-title">${esc(hours)}h / ${esc(h.goal)}h</div><div class="hist-sub">${esc(h.complete?(lang==='pt'?'Completo':'Complete'):(lang==='pt'?'Parcial':'Partial'))}</div></div>
+      <div class="hist-badge" style="${esc(h.complete?'background:var(--green-bg);color:var(--green)':'background:var(--gold-bg);color:var(--gold)')}">${esc(h.complete?'OK':'PARCIAL')}</div>
       <div style="margin-left:8px;color:var(--dim);font-size:14px">✎</div>
     </div>`;
   }).join('');

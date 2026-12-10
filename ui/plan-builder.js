@@ -46,9 +46,9 @@ function renderTodayHero(){
     const total=(cust.exercises||[]).length;
     const done=(cust.exercises||[]).filter((_,i)=>(D.exChecked||{})['cu_'+cust.id+'_ex_'+i]).length;
     inner = `<div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:3px">🎯 Treino de hoje</div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);letter-spacing:.5px;line-height:1.05">${cust.name}</div>
-      <div style="font-size:12px;color:var(--mid);margin-top:3px">${cust.focus||''} · ${done}/${total} feitos</div>
-      <button onclick="openTodayInPlan(${cust.id})" class="btn btn-gold btn-full" style="padding:13px;margin-top:12px">COMEÇAR TREINO ↓</button>`;
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);letter-spacing:.5px;line-height:1.05">${esc(cust.name)}</div>
+      <div style="font-size:12px;color:var(--mid);margin-top:3px">${esc(cust.focus||'')} · ${esc(done)}/${esc(total)} feitos</div>
+      <button onclick="openTodayInPlan(${jsVal(cust.id)})" class="btn btn-gold btn-full" style="padding:13px;margin-top:12px">COMEÇAR TREINO ↓</button>`;
   } else if(cust==='rest'){
     inner = `<div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:3px">🎯 Treino de hoje</div>
       <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text)">😴 Descanso</div>
@@ -56,7 +56,7 @@ function renderTodayHero(){
   } else {
     const hasBurn = ((D.customPlan||{}).sessions||[]).some(s=>s.preset==='burn60');
     inner = `<div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:3px">🎯 Treino de hoje</div>
-      <div style="font-size:14px;color:var(--mid);margin-top:2px">${hasBurn?'Abra seu plano semanal e defina os dias — ou monte um treino avulso no botão abaixo.':'Você ainda não tem um plano ativo. Carregue o Queima 60 (força + cardio em 1h) ou monte um treino avulso.'}</div>
+      <div style="font-size:14px;color:var(--mid);margin-top:2px">${esc(hasBurn?'Abra seu plano semanal e defina os dias — ou monte um treino avulso no botão abaixo.':'Você ainda não tem um plano ativo. Carregue o Queima 60 (força + cardio em 1h) ou monte um treino avulso.')}</div>
       ${hasBurn
         ? `<button onclick="togglePlanArea(true);switchPlanMode('custom')" class="btn btn-outline btn-full" style="padding:12px;margin-top:12px">📅 Abrir meu plano semanal</button>`
         : `<button onclick="loadBurnPlan()" class="btn btn-gold btn-full" style="padding:13px;margin-top:12px">🔥 Carregar plano Queima 60</button>`}`;
@@ -214,12 +214,12 @@ function renderAIPlan() {
       <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:4px">✨ Gerar plano por objetivo</div>
       <div style="font-size:12px;color:var(--dim);margin-bottom:12px">Escolha o objetivo. A IA monta a semana inteira usando seu perfil e seu foco, e instala aqui no "Meu Plano".</div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px">
-        ${AI_GOALS.map(g=>`<button onclick="generateWeeklyPlan('${g.k}')" style="text-align:left;padding:13px 14px;background:${cur===g.k?'var(--gold-bg)':'var(--s2)'};border:1px solid ${cur===g.k?'rgba(201,169,110,.5)':'var(--bdr)'};border-radius:10px;color:var(--text);font-size:14px;font-weight:700;cursor:pointer">${g.l}<div style="font-size:11px;color:var(--dim);font-weight:500;margin-top:2px">${g.d}</div></button>`).join('')}
+        ${AI_GOALS.map(g=>`<button onclick="generateWeeklyPlan(${jsArg(g.k)})" style="text-align:left;padding:13px 14px;background:${esc(cur===g.k?'var(--gold-bg)':'var(--s2)')};border:1px solid ${esc(cur===g.k?'rgba(201,169,110,.5)':'var(--bdr)')};border-radius:10px;color:var(--text);font-size:14px;font-weight:700;cursor:pointer">${esc(g.l)}<div style="font-size:11px;color:var(--dim);font-weight:500;margin-top:2px">${esc(g.d)}</div></button>`).join('')}
       </div>
       <div id="aiplan-status" style="font-size:12px;color:var(--gold);text-align:center;min-height:16px"></div>
       <div style="margin-top:10px;padding-top:12px;border-top:1px solid var(--bdr)">
         <div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:4px">🎯 Meu foco (a IA usa isto em tudo)</div>
-        <div style="font-size:12px;color:var(--mid);line-height:1.5" id="focus-text">${D.trainingFocus||'—'}</div>
+        <div style="font-size:12px;color:var(--mid);line-height:1.5" id="focus-text">${esc(D.trainingFocus||'—')}</div>
         <button onclick="editFocus()" style="margin-top:8px;background:transparent;border:1px solid var(--bdr);border-radius:6px;color:var(--gold);font-size:11px;font-weight:700;padding:7px 12px;cursor:pointer">✎ Editar meu foco</button>
       </div>
     </div>`;

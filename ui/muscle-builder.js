@@ -42,7 +42,7 @@ function openBodyPart(focusAI){
   const wrap = document.getElementById('bp-muscle-chips');
   if(wrap){
     wrap.innerHTML = Object.keys(MUSCLE_META).map(m=>
-      `<div class="bp-chip" data-m="${m}" onclick="toggleBpChip('${m}',this)" style="padding:8px 12px;background:var(--s2);border:1px solid var(--bdr);border-radius:20px;font-size:12px;font-weight:700;color:var(--mid);cursor:pointer">${MUSCLE_META[m].lbl}</div>`
+      `<div class="bp-chip" data-m="${esc(m)}" onclick="toggleBpChip(${jsArg(m)},this)" style="padding:8px 12px;background:var(--s2);border:1px solid var(--bdr);border-radius:20px;font-size:12px;font-weight:700;color:var(--mid);cursor:pointer">${esc(MUSCLE_META[m].lbl)}</div>`
     ).join('');
   }
   openSheet('bodypart-ov');
@@ -180,19 +180,19 @@ function renderQuickWorkout(){
   const sfb=(D.sessionFeedback||{})['cu_'+qw.id+'_fb']||'';
   const st=(D.customStart||{})[qw.id+'_'+TODAY];
   sec.innerHTML = `
-  <div id="cs-card-${qw.id}" style="margin:0 14px 16px;background:var(--s1);border:1px solid var(--gold);border-radius:var(--r);overflow:hidden;box-shadow:0 0 0 1px rgba(201,169,110,.15)">
+  <div id="cs-card-${esc(qw.id)}" style="margin:0 14px 16px;background:var(--s1);border:1px solid var(--gold);border-radius:var(--r);overflow:hidden;box-shadow:0 0 0 1px rgba(201,169,110,.15)">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:linear-gradient(135deg,var(--gold-bg),var(--s2));border-bottom:1px solid var(--bdr)">
       <div style="flex:1;min-width:0">
         <div style="font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800">Treino de hoje · montado</div>
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--text);letter-spacing:.5px">${qw.name}</div>
-        <div style="font-size:12px;color:var(--dim);margin-top:2px">${qw.focus} · ${total} exercícios</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--text);letter-spacing:.5px">${esc(qw.name)}</div>
+        <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(qw.focus)} · ${esc(total)} exercícios</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px">
-        <span class="badge badge-gold" id="cu-cnt-${qw.id}" style="white-space:nowrap">${done}/${total}</span>
-        <button onclick="toggleQuickWorkout(event)" style="background:transparent;border:1px solid var(--bdr2);border-radius:6px;color:var(--dim);font-size:13px;font-weight:700;padding:6px 10px;cursor:pointer">${D.qwCollapsed?'+':'−'}</button>
+        <span class="badge badge-gold" id="cu-cnt-${esc(qw.id)}" style="white-space:nowrap">${esc(done)}/${esc(total)}</span>
+        <button onclick="toggleQuickWorkout(event)" style="background:transparent;border:1px solid var(--bdr2);border-radius:6px;color:var(--dim);font-size:13px;font-weight:700;padding:6px 10px;cursor:pointer">${esc(D.qwCollapsed?'+':'−')}</button>
       </div>
     </div>
-    <div style="height:4px;background:var(--s2)"><div id="cu-spb-${qw.id}" style="height:100%;width:${progPct}%;background:var(--gold);transition:width .3s"></div></div>
+    <div style="height:4px;background:var(--s2)"><div id="cu-spb-${esc(qw.id)}" style="height:100%;width:${esc(progPct)}%;background:var(--gold);transition:width .3s"></div></div>
     ${D.qwCollapsed ? `<div style="padding:11px 16px;display:flex;align-items:center;justify-content:space-between">
       <span onclick="toggleQuickWorkout(event)" style="font-size:12px;color:var(--gold);font-weight:700;cursor:pointer">Abrir treino ›</span>
       <span onclick="discardQuickWorkout()" style="font-size:11px;color:var(--dim);cursor:pointer">descartar</span>
@@ -203,17 +203,17 @@ function renderQuickWorkout(){
       <button onclick="openAddEx({t:'quick'}, 'Adicionar a este treino montado.')" style="width:100%;padding:12px;background:var(--gold-bg);border:1px dashed rgba(201,169,110,.45);border-radius:10px;color:var(--gold);font-size:13px;font-weight:700;letter-spacing:.5px;cursor:pointer">+ Adicionar exercício</button>
     </div>
     <div style="padding:12px 14px;border-top:1px solid var(--bdr)">
-      <textarea id="cu-sfb-${qw.id}" placeholder="${tr('session_fb_ph')}" style="width:100%;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-size:13px;padding:10px;min-height:54px;outline:none;resize:vertical;box-sizing:border-box">${sfb}</textarea>
-      <button onclick="logCustomSession(${qw.id})" class="btn btn-gold btn-full" style="padding:13px;margin-top:10px">${tr('log_session_btn')}</button>
-      <div id="cu-start-${qw.id}" style="margin-top:8px;text-align:center;font-size:12px;color:var(--mid)">${st?`🕐 ${lang==='pt'?'Iniciado às':'Started at'} <strong style="color:var(--text)">${fmt12(new Date(st))}</strong>`:''}</div>
+      <textarea id="cu-sfb-${esc(qw.id)}" placeholder="${esc(tr('session_fb_ph'))}" style="width:100%;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-size:13px;padding:10px;min-height:54px;outline:none;resize:vertical;box-sizing:border-box">${esc(sfb)}</textarea>
+      <button onclick="logCustomSession(${jsVal(qw.id)})" class="btn btn-gold btn-full" style="padding:13px;margin-top:10px">${esc(tr('log_session_btn'))}</button>
+      <div id="cu-start-${esc(qw.id)}" style="margin-top:8px;text-align:center;font-size:12px;color:var(--mid)">${st?`🕐 ${esc(lang==='pt'?'Iniciado às':'Started at')} <strong style="color:var(--text)">${esc(fmt12(new Date(st)))}</strong>`:''}</div>
     </div>
     <div class="ai-chat-wrap" style="margin:0 14px 14px">
-      <div class="ai-chat-hd"><div class="ai-chat-label">${tr('wo_ai_label')}</div><div class="ai-chat-mode">Online</div></div>
-      <div class="quick-chips">${['wo_qr1','wo_qr2','wo_qr3','wo_qr4'].map(k=>`<div class="qchip" onclick="woQuick(this,'${ckey}')">${tr(k)}</div>`).join('')}</div>
-      <div class="ai-chat-feed" id="wo-feed-${ckey}" style="max-height:250px"></div>
+      <div class="ai-chat-hd"><div class="ai-chat-label">${esc(tr('wo_ai_label'))}</div><div class="ai-chat-mode">Online</div></div>
+      <div class="quick-chips">${['wo_qr1','wo_qr2','wo_qr3','wo_qr4'].map(k=>`<div class="qchip" onclick="woQuick(this,${jsArg(ckey)})">${esc(tr(k))}</div>`).join('')}</div>
+      <div class="ai-chat-feed" id="wo-feed-${esc(ckey)}" style="max-height:250px"></div>
       <div class="ai-chat-input-row">
-        <input class="ai-input" id="wo-input-${ckey}" type="text" placeholder="${lang==='pt'?'Pergunte ao seu personal…':'Ask your trainer…'}" onkeydown="if(event.key==='Enter')sendWoMsg('${ckey}')">
-        <button class="ai-send-btn" onclick="sendWoMsg('${ckey}')"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+        <input class="ai-input" id="wo-input-${esc(ckey)}" type="text" placeholder="${esc(lang==='pt'?'Pergunte ao seu personal…':'Ask your trainer…')}" onkeydown="if(event.key==='Enter')sendWoMsg(${jsArg(ckey)})">
+        <button class="ai-send-btn" onclick="sendWoMsg(${jsArg(ckey)})"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
       </div>
     </div>
     <div style="padding:0 16px 14px;text-align:right"><span onclick="discardQuickWorkout()" style="font-size:11px;color:var(--dim);cursor:pointer">descartar este treino</span></div>`}
@@ -249,12 +249,12 @@ function renderCustomPlan(){
   // ── Card HOJE ──
   let heroInner;
   if(todaySess && todaySess!=='rest'){
-    heroInner = `<div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:4px">${WEEKDAY_PT[today]} · Hoje</div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--text);letter-spacing:.5px;line-height:1.05">${todaySess.name}</div>
-      <div style="font-size:12px;color:var(--mid);margin-top:4px">${todaySess.focus||''}${todaySess.focus?' · ':''}${(todaySess.exercises||[]).length} exercícios</div>
-      <button onclick="(document.getElementById('cs-card-${todaySess.id}')||{}).scrollIntoView&&document.getElementById('cs-card-${todaySess.id}').scrollIntoView({behavior:'smooth',block:'start'})" class="btn btn-gold btn-full" style="padding:12px;margin-top:12px">VER TREINO DE HOJE ↓</button>`;
+    heroInner = `<div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:4px">${esc(WEEKDAY_PT[today])} · Hoje</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--text);letter-spacing:.5px;line-height:1.05">${esc(todaySess.name)}</div>
+      <div style="font-size:12px;color:var(--mid);margin-top:4px">${esc(todaySess.focus||'')}${esc(todaySess.focus?' · ':'')}${esc((todaySess.exercises||[]).length)} exercícios</div>
+      <button onclick="scrollToEl(${jsArg('cs-card-'+todaySess.id)})" class="btn btn-gold btn-full" style="padding:12px;margin-top:12px">VER TREINO DE HOJE ↓</button>`;
   } else if(hasSchedule){
-    heroInner = `<div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:4px">${WEEKDAY_PT[today]} · Hoje</div>
+    heroInner = `<div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:4px">${esc(WEEKDAY_PT[today])} · Hoje</div>
       <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--text);letter-spacing:.5px">😴 Descanso</div>
       <div style="font-size:12px;color:var(--mid);margin-top:4px">Recuperação ativa: caminhada leve, hidratação e sono.</div>`;
   } else {
@@ -271,9 +271,9 @@ function renderCustomPlan(){
     strip = `<div onclick="openSchedule()" style="display:flex;gap:5px;margin:0 14px 4px;cursor:pointer">`
       + DAY_ORDER.map(day=>{
           const tag=schedTag(sch[day]); const isT=day===today;
-          return `<div style="flex:1;text-align:center;padding:7px 2px;border-radius:8px;background:${isT?'var(--gold)':'var(--s2)'};border:1px solid ${isT?'var(--gold)':'var(--bdr)'}">
-            <div style="font-size:9px;font-weight:800;letter-spacing:.5px;color:${isT?'var(--gold-ink)':'var(--dim)'}">${WEEKDAY_SHORT[day]}</div>
-            <div style="font-size:10px;font-weight:700;margin-top:3px;line-height:1.2;color:${isT?'var(--gold-ink)':(tag.rest?'var(--dim)':'var(--mid)')}">${tag.rest?'😴':tag.t}</div>
+          return `<div style="flex:1;text-align:center;padding:7px 2px;border-radius:8px;background:${esc(isT?'var(--gold)':'var(--s2)')};border:1px solid ${esc(isT?'var(--gold)':'var(--bdr)')}">
+            <div style="font-size:9px;font-weight:800;letter-spacing:.5px;color:${esc(isT?'var(--gold-ink)':'var(--dim)')}">${esc(WEEKDAY_SHORT[day])}</div>
+            <div style="font-size:10px;font-weight:700;margin-top:3px;line-height:1.2;color:${esc(isT?'var(--gold-ink)':(tag.rest?'var(--dim)':'var(--mid)'))}">${esc(tag.rest?'😴':tag.t)}</div>
           </div>`;
         }).join('')
       + `</div><div style="text-align:right;margin:0 14px 14px"><button onclick="openSchedule()" style="background:transparent;border:none;color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.5px;cursor:pointer">✎ Ajustar dias</button></div>`;
@@ -289,43 +289,43 @@ function renderCustomPlan(){
     const openMap = D.cuOpen||{};
     const isOpen = Object.prototype.hasOwnProperty.call(openMap, s.id) ? !!openMap[s.id] : !!isToday;
     return `
-    <div id="cs-card-${s.id}" style="margin:0 14px 12px;background:var(--s1);border:1px solid ${isToday?'var(--gold)':'var(--bdr)'};border-radius:var(--r);overflow:hidden">
-      <div onclick="toggleCuSession(${s.id})" style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--s2);border-bottom:1px solid var(--bdr);cursor:pointer">
+    <div id="cs-card-${esc(s.id)}" style="margin:0 14px 12px;background:var(--s1);border:1px solid ${esc(isToday?'var(--gold)':'var(--bdr)')};border-radius:var(--r);overflow:hidden">
+      <div onclick="toggleCuSession(${jsVal(s.id)})" style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--s2);border-bottom:1px solid var(--bdr);cursor:pointer">
         <div style="flex:1;min-width:0">
-          <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--text);letter-spacing:.5px">${s.name||'Sessão '+(si+1)}${isToday?' <span style="font-size:10px;background:var(--gold);color:var(--gold-ink);padding:2px 7px;border-radius:4px;letter-spacing:1px;margin-left:6px;vertical-align:middle">HOJE</span>':''}</div>
-          <div style="font-size:12px;color:var(--dim);margin-top:2px">${s.focus||'—'} · ${total} exercícios</div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--text);letter-spacing:.5px">${esc(s.name||'Sessão '+(si+1))}${isToday?' <span style="font-size:10px;background:var(--gold);color:var(--gold-ink);padding:2px 7px;border-radius:4px;letter-spacing:1px;margin-left:6px;vertical-align:middle">HOJE</span>':''}</div>
+          <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(s.focus||'—')} · ${esc(total)} exercícios</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px">
-          <span class="badge badge-gold" id="cu-cnt-${s.id}" style="white-space:nowrap">${doneCount}/${total}</span>
-          <button onclick="event.stopPropagation();openEditSession(${si})" style="background:var(--gold-bg);border:1px solid rgba(201,169,110,.3);border-radius:6px;color:var(--gold);font-size:11px;font-weight:700;padding:6px 9px;cursor:pointer">✎</button>
-          <button onclick="event.stopPropagation();deleteCustomSession(${si})" style="background:transparent;border:1px solid var(--bdr2);border-radius:6px;color:var(--dim);font-size:11px;font-weight:700;padding:6px 9px;cursor:pointer">✕</button>
-          <span style="color:var(--dim);font-size:13px;width:14px;text-align:center">${isOpen?'▾':'▸'}</span>
+          <span class="badge badge-gold" id="cu-cnt-${esc(s.id)}" style="white-space:nowrap">${esc(doneCount)}/${esc(total)}</span>
+          <button onclick="event.stopPropagation();openEditSession(${jsVal(si)})" style="background:var(--gold-bg);border:1px solid rgba(201,169,110,.3);border-radius:6px;color:var(--gold);font-size:11px;font-weight:700;padding:6px 9px;cursor:pointer">✎</button>
+          <button onclick="event.stopPropagation();deleteCustomSession(${jsVal(si)})" style="background:transparent;border:1px solid var(--bdr2);border-radius:6px;color:var(--dim);font-size:11px;font-weight:700;padding:6px 9px;cursor:pointer">✕</button>
+          <span style="color:var(--dim);font-size:13px;width:14px;text-align:center">${esc(isOpen?'▾':'▸')}</span>
         </div>
       </div>
-      <div style="height:4px;background:var(--s2)"><div id="cu-spb-${s.id}" style="height:100%;width:${progPct}%;background:var(--gold);transition:width .3s"></div></div>
+      <div style="height:4px;background:var(--s2)"><div id="cu-spb-${esc(s.id)}" style="height:100%;width:${esc(progPct)}%;background:var(--gold);transition:width .3s"></div></div>
       ${isOpen ? `
       ${typeof rxSessionSummary==='function' ? rxSessionSummary(s.exercises) : ''}
       ${(s.exercises||[]).map((ex,ei)=>buildCustomExerciseHTML(s, ex, ei)).join('')}
       <div style="padding:10px 14px 0">
-        <button onclick="quickAddExercise(${si})" style="width:100%;padding:12px;background:var(--gold-bg);border:1px dashed rgba(201,169,110,.45);border-radius:10px;color:var(--gold);font-size:13px;font-weight:700;letter-spacing:.5px;cursor:pointer">+ Adicionar exercício</button>
+        <button onclick="quickAddExercise(${jsVal(si)})" style="width:100%;padding:12px;background:var(--gold-bg);border:1px dashed rgba(201,169,110,.45);border-radius:10px;color:var(--gold);font-size:13px;font-weight:700;letter-spacing:.5px;cursor:pointer">+ Adicionar exercício</button>
       </div>
       <div style="padding:12px 14px;border-top:1px solid var(--bdr)">
-        <textarea id="cu-sfb-${s.id}" placeholder="${tr('session_fb_ph')}" style="width:100%;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-size:13px;padding:10px;min-height:54px;outline:none;resize:vertical;box-sizing:border-box">${sfb}</textarea>
-        <button onclick="logCustomSession(${s.id})" class="btn btn-gold btn-full" style="padding:13px;margin-top:10px">${tr('log_session_btn')}</button>
-        <div id="cu-start-${s.id}" style="margin-top:8px;text-align:center;font-size:12px;color:var(--mid)">${(()=>{const st=(D.customStart||{})[s.id+'_'+TODAY];return st?`🕐 ${lang==='pt'?'Iniciado às':'Started at'} <strong style="color:var(--text)">${fmt12(new Date(st))}</strong>`:'';})()}</div>
+        <textarea id="cu-sfb-${esc(s.id)}" placeholder="${esc(tr('session_fb_ph'))}" style="width:100%;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-size:13px;padding:10px;min-height:54px;outline:none;resize:vertical;box-sizing:border-box">${esc(sfb)}</textarea>
+        <button onclick="logCustomSession(${jsVal(s.id)})" class="btn btn-gold btn-full" style="padding:13px;margin-top:10px">${esc(tr('log_session_btn'))}</button>
+        <div id="cu-start-${esc(s.id)}" style="margin-top:8px;text-align:center;font-size:12px;color:var(--mid)">${(()=>{const st=(D.customStart||{})[s.id+'_'+TODAY];return st?`🕐 ${esc(lang==='pt'?'Iniciado às':'Started at')} <strong style="color:var(--text)">${esc(fmt12(new Date(st)))}</strong>`:'';})()}</div>
       </div>
       <div class="ai-chat-wrap" style="margin:0 14px 14px">
         <div class="ai-chat-hd">
-          <div class="ai-chat-label">${tr('wo_ai_label')}</div>
+          <div class="ai-chat-label">${esc(tr('wo_ai_label'))}</div>
           <div class="ai-chat-mode">Online</div>
         </div>
         <div class="quick-chips">
-          ${['wo_qr1','wo_qr2','wo_qr3','wo_qr4'].map(k=>`<div class="qchip" onclick="woQuick(this,'${ckey}')">${tr(k)}</div>`).join('')}
+          ${['wo_qr1','wo_qr2','wo_qr3','wo_qr4'].map(k=>`<div class="qchip" onclick="woQuick(this,${jsArg(ckey)})">${esc(tr(k))}</div>`).join('')}
         </div>
-        <div class="ai-chat-feed" id="wo-feed-${ckey}" style="max-height:250px"></div>
+        <div class="ai-chat-feed" id="wo-feed-${esc(ckey)}" style="max-height:250px"></div>
         <div class="ai-chat-input-row">
-          <input class="ai-input" id="wo-input-${ckey}" type="text" placeholder="${lang==='pt'?'Pergunte ao seu personal…':'Ask your trainer…'}" onkeydown="if(event.key==='Enter')sendWoMsg('${ckey}')">
-          <button class="ai-send-btn" onclick="sendWoMsg('${ckey}')"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+          <input class="ai-input" id="wo-input-${esc(ckey)}" type="text" placeholder="${esc(lang==='pt'?'Pergunte ao seu personal…':'Ask your trainer…')}" onkeydown="if(event.key==='Enter')sendWoMsg(${jsArg(ckey)})">
+          <button class="ai-send-btn" onclick="sendWoMsg(${jsArg(ckey)})"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
         </div>
       </div>` : ''}
     </div>`;}).join('')
@@ -426,12 +426,12 @@ function openSchedule(){
   const list = document.getElementById('sched-list');
   list.innerHTML = DAY_ORDER.map(day=>{
     const cur = sch[day];
-    const opts = `<option value="rest"${cur==='rest'||cur==null?' selected':''}>😴 Descanso</option>`
-      + sessions.map(s=>`<option value="${s.id}"${String(cur)===String(s.id)?' selected':''}>${s.name}</option>`).join('');
+    const opts = `<option value="rest"${esc(cur==='rest'||cur==null?' selected':'')}>😴 Descanso</option>`
+      + sessions.map(s=>`<option value="${esc(s.id)}"${esc(String(cur)===String(s.id)?' selected':'')}>${esc(s.name)}</option>`).join('');
     const isToday = day===today;
-    return `<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;margin-bottom:6px;background:${isToday?'var(--gold-bg)':'var(--s2)'};border:1px solid ${isToday?'rgba(201,169,110,.4)':'var(--bdr)'};border-radius:8px">
-      <div style="width:46px;font-size:12px;font-weight:800;letter-spacing:1px;color:${isToday?'var(--gold)':'var(--mid)'}">${WEEKDAY_SHORT[day]}</div>
-      <select id="sched-sel-${day}" style="flex:1;background:var(--bg);border:1px solid var(--bdr);border-radius:6px;padding:8px 10px;color:var(--text);font-size:13px">${opts}</select>
+    return `<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;margin-bottom:6px;background:${esc(isToday?'var(--gold-bg)':'var(--s2)')};border:1px solid ${esc(isToday?'rgba(201,169,110,.4)':'var(--bdr)')};border-radius:8px">
+      <div style="width:46px;font-size:12px;font-weight:800;letter-spacing:1px;color:${esc(isToday?'var(--gold)':'var(--mid)')}">${esc(WEEKDAY_SHORT[day])}</div>
+      <select id="sched-sel-${esc(day)}" style="flex:1;background:var(--bg);border:1px solid var(--bdr);border-radius:6px;padding:8px 10px;color:var(--text);font-size:13px">${opts}</select>
     </div>`;
   }).join('');
   openSheet('sched-ov');
@@ -486,30 +486,30 @@ function _renderCsExercises(exList){
   list.innerHTML = _csExercises.map((ex,i)=>`
     <div style="background:var(--s2);border:1px solid var(--bdr);border-radius:8px;padding:10px 12px;margin-bottom:8px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-        <input value="${ex.name||''}" onchange="_csExercises[${i}].name=this.value"
+        <input value="${esc(ex.name||'')}" onchange="_csExercises[${jsVal(i)}].name=this.value"
           style="flex:1;background:var(--bg);border:1px solid var(--bdr);border-radius:6px;padding:7px 10px;color:var(--text);font-size:14px"
           placeholder="Nome do exercício">
-        <button onclick="_csRemoveEx(${i})" style="background:transparent;border:none;color:var(--dim);font-size:18px;cursor:pointer;padding:0 4px">×</button>
+        <button onclick="_csRemoveEx(${jsVal(i)})" style="background:transparent;border:none;color:var(--dim);font-size:18px;cursor:pointer;padding:0 4px">×</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px">
         <div>
           <div style="font-size:9px;letter-spacing:1px;color:var(--dim);font-weight:700;margin-bottom:3px">SÉRIES</div>
-          <input type="number" inputmode="numeric" value="${ex.sets||4}" onchange="_csExercises[${i}].sets=this.value"
+          <input type="number" inputmode="numeric" value="${esc(ex.sets||4)}" onchange="_csExercises[${jsVal(i)}].sets=this.value"
             style="width:100%;background:var(--bg);border:1px solid var(--bdr);border-radius:6px;padding:6px 8px;color:var(--text);font-size:14px;text-align:center">
         </div>
         <div>
           <div style="font-size:9px;letter-spacing:1px;color:var(--dim);font-weight:700;margin-bottom:3px">REPS</div>
-          <input value="${ex.reps||'10-12'}" onchange="_csExercises[${i}].reps=this.value"
+          <input value="${esc(ex.reps||'10-12')}" onchange="_csExercises[${jsVal(i)}].reps=this.value"
             style="width:100%;background:var(--bg);border:1px solid var(--bdr);border-radius:6px;padding:6px 8px;color:var(--text);font-size:14px;text-align:center">
         </div>
         <div>
           <div style="font-size:9px;letter-spacing:1px;color:var(--dim);font-weight:700;margin-bottom:3px">PAUSA</div>
-          <input value="${ex.rest||'60s'}" onchange="_csExercises[${i}].rest=this.value"
+          <input value="${esc(ex.rest||'60s')}" onchange="_csExercises[${jsVal(i)}].rest=this.value"
             style="width:100%;background:var(--bg);border:1px solid var(--bdr);border-radius:6px;padding:6px 8px;color:var(--text);font-size:14px;text-align:center">
         </div>
         <div>
           <div style="font-size:9px;letter-spacing:1px;color:var(--dim);font-weight:700;margin-bottom:3px">CARGA</div>
-          <input value="${ex.load||''}" placeholder="—" onchange="_csExercises[${i}].load=this.value"
+          <input value="${esc(ex.load||'')}" placeholder="—" onchange="_csExercises[${jsVal(i)}].load=this.value"
             style="width:100%;background:var(--bg);border:1px solid var(--bdr);border-radius:6px;padding:6px 8px;color:var(--text);font-size:14px;text-align:center">
         </div>
       </div>
@@ -579,19 +579,19 @@ function renderExtraEx(key, label){
     const ck='xx_'+key+'_'+i;
     const done=!!(D.exChecked||{})[ck];
     return `<div style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--bdr)">
-      <div onclick="toggleExtraDone('${key}',${i})" style="width:24px;height:24px;border-radius:7px;border:2px solid ${done?'var(--gold)':'var(--bdr2)'};background:${done?'var(--gold)':'transparent'};display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer">
+      <div onclick="toggleExtraDone(${jsArg(key)},${jsVal(i)})" style="width:24px;height:24px;border-radius:7px;border:2px solid ${esc(done?'var(--gold)':'var(--bdr2)')};background:${esc(done?'var(--gold)':'transparent')};display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer">
         ${done?'<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="var(--gold-ink)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>':''}
       </div>
       <div style="flex:1;min-width:0">
-        <div style="font-size:15px;color:var(--text);font-weight:600${done?';opacity:.5;text-decoration:line-through':''}">${ex.name}</div>
-        <div style="font-size:12px;color:var(--dim);margin-top:1px">${ex.sets}×${ex.reps}${ex.load?' · '+ex.load:''} · <span style="color:var(--gold)">extra</span></div>
+        <div style="font-size:15px;color:var(--text);font-weight:600${esc(done?';opacity:.5;text-decoration:line-through':'')}">${esc(ex.name)}</div>
+        <div style="font-size:12px;color:var(--dim);margin-top:1px">${esc(ex.sets)}×${esc(ex.reps)}${esc(ex.load?' · '+ex.load:'')} · <span style="color:var(--gold)">extra</span></div>
       </div>
-      <button onclick="removeExtraEx('${key}',${i})" style="background:transparent;border:1px solid var(--bdr2);border-radius:6px;color:var(--dim);font-size:11px;font-weight:700;padding:6px 9px;cursor:pointer;flex-shrink:0">✕</button>
+      <button onclick="removeExtraEx(${jsArg(key)},${jsVal(i)})" style="background:transparent;border:1px solid var(--bdr2);border-radius:6px;color:var(--dim);font-size:11px;font-weight:700;padding:6px 9px;cursor:pointer;flex-shrink:0">✕</button>
     </div>`;
   }).join('');
   return `<div style="margin-top:2px">${rows}
     <div style="padding:12px 16px;border-top:1px solid var(--bdr)">
-      <button onclick="openAddEx({t:'extra',key:'${key}'}, ${JSON.stringify((label||'Adicionar exercício extra')).replace(/"/g,'&quot;')})" style="width:100%;padding:12px;background:var(--gold-bg);border:1px dashed rgba(201,169,110,.45);border-radius:10px;color:var(--gold);font-size:13px;font-weight:700;letter-spacing:.5px;cursor:pointer">+ Adicionar exercício</button>
+      <button onclick="openAddEx({t:'extra',key:${jsArg(key)}}, ${jsArg(label||'Adicionar exercício extra')})" style="width:100%;padding:12px;background:var(--gold-bg);border:1px dashed rgba(201,169,110,.45);border-radius:10px;color:var(--gold);font-size:13px;font-weight:700;letter-spacing:.5px;cursor:pointer">+ Adicionar exercício</button>
     </div></div>`;
 }
 function toggleExtraDone(key,i){
@@ -650,8 +650,8 @@ function renderNutHistory() {
     const vs = (t && t.cal) ? ' · '+Math.round(h.kcal/t.cal*100)+'% da meta' : '';
     return `<div class="hist-row">
       <div class="hist-date">${escapeHtml(h.date===TODAY?'Hoje':fmtDateShort(h.date))}</div>
-      <div class="hist-content"><div class="hist-title">${h.kcal} kcal · ${h.prot} g de proteína</div><div class="hist-sub">${escapeHtml(parts.join(' · '))}${vs}</div></div>
-      <div class="hist-val">${h.kcal}</div>
+      <div class="hist-content"><div class="hist-title">${esc(h.kcal)} kcal · ${esc(h.prot)} g de proteína</div><div class="hist-sub">${escapeHtml(parts.join(' · '))}${esc(vs)}</div></div>
+      <div class="hist-val">${esc(h.kcal)}</div>
     </div>`;
   }).join('');
 }

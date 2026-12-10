@@ -85,7 +85,7 @@ function obNext(from) {
   if(from===OB_TOTAL) { obFinish(); return; }
   obShowScreen(from+1);
   if(from+1===OB_TOTAL) {
-    setEl('ob-done-name', 'BEM-VINDO, '+obProfile.name.toUpperCase()+'.');
+    setEl('ob-done-name', esc('BEM-VINDO, '+String(obProfile.name||'').toUpperCase()+'.'));
   }
 }
 
@@ -205,13 +205,13 @@ function renderTrainingToggle(){
     {k:'jejum',  on:D.useFasting!==false,   icon:'⏱️', label:'Jejum'},
     {k:'dieta',  on:D.useNutrition!==false, icon:'🥗', label:'Dieta'},
   ];
-  const chips = mods.map(m=>`<div onclick="toggleModule('${m.k}')" style="flex:1;text-align:center;cursor:pointer;padding:14px 8px;border-radius:12px;border:1.5px solid ${m.on?'var(--gold)':'var(--bdr)'};background:${m.on?'var(--gold-bg)':'var(--s2)'}">
-      <div style="font-size:22px;margin-bottom:4px;opacity:${m.on?1:.45}">${m.icon}</div>
-      <div style="font-size:13px;font-weight:700;color:${m.on?'var(--gold)':'var(--mid)'}">${m.label}</div>
-      <div style="font-size:9px;margin-top:3px;letter-spacing:1px;color:${m.on?'var(--gold)':'var(--dim)'}">${m.on?'LIGADO':'DESLIGADO'}</div>
+  const chips = mods.map(m=>`<div onclick="toggleModule(${jsArg(m.k)})" style="flex:1;text-align:center;cursor:pointer;padding:14px 8px;border-radius:12px;border:1.5px solid ${esc(m.on?'var(--gold)':'var(--bdr)')};background:${esc(m.on?'var(--gold-bg)':'var(--s2)')}">
+      <div style="font-size:22px;margin-bottom:4px;opacity:${esc(m.on?1:.45)}">${esc(m.icon)}</div>
+      <div style="font-size:13px;font-weight:700;color:${esc(m.on?'var(--gold)':'var(--mid)')}">${esc(m.label)}</div>
+      <div style="font-size:9px;margin-top:3px;letter-spacing:1px;color:${esc(m.on?'var(--gold)':'var(--dim)')}">${esc(m.on?'LIGADO':'DESLIGADO')}</div>
     </div>`).join('');
   const presets = [['🏋️⏱️🥗 Tudo','all'],['Só Treino','treino'],['Só Jejum','jejum'],['Só Dieta','dieta']]
-    .map(([lbl,p])=>`<div onclick="setModulePreset('${p}')" style="flex:1;text-align:center;cursor:pointer;padding:9px 4px;border-radius:8px;background:var(--s2);border:1px solid var(--bdr);font-size:11px;font-weight:700;color:var(--mid)">${lbl}</div>`).join('');
+    .map(([lbl,p])=>`<div onclick="setModulePreset(${jsArg(p)})" style="flex:1;text-align:center;cursor:pointer;padding:9px 4px;border-radius:8px;background:var(--s2);border:1px solid var(--bdr);font-size:11px;font-weight:700;color:var(--mid)">${esc(lbl)}</div>`).join('');
   wrap.innerHTML = `<div style="display:flex;gap:8px">${chips}</div>
     <div style="display:flex;gap:6px;margin-top:10px">${presets}</div>
     <div style="font-size:11px;color:var(--dim);margin-top:10px;line-height:1.5">Ligue só o que você usa. As abas e a Home se ajustam ao seu foco.</div>`;
@@ -336,7 +336,7 @@ function renderWoGoalStrip(){
   const txt=(typeof goalLabelList==='function')?goalLabelList(goals):(goals&&goals.length?goals.join(', '):'—');
   el.innerHTML=`<div onclick="openGoalEdit()" style="display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--s1);border:1px solid var(--bdr);border-radius:10px;cursor:pointer">
     <span style="font-size:16px">🎯</span>
-    <div style="flex:1;min-width:0"><span style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);font-weight:700">Objetivo</span> <span style="font-size:13px;color:var(--text);font-weight:600">${txt}</span>${typeof activeRepScheme==='function'?`<div style="font-size:11px;color:var(--dim);margin-top:2px">Reps: ${REP_SCHEMES[activeRepScheme()].label}${activeRepScheme()!=='plan'?' · '+REP_SCHEMES[activeRepScheme()].desc:''}</div>`:''}</div>
+    <div style="flex:1;min-width:0"><span style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);font-weight:700">Objetivo</span> <span style="font-size:13px;color:var(--text);font-weight:600">${esc(txt)}</span>${typeof activeRepScheme==='function'?`<div style="font-size:11px;color:var(--dim);margin-top:2px">Reps: ${esc(REP_SCHEMES[activeRepScheme()].label)}${esc(activeRepScheme()!=='plan'?' · '+REP_SCHEMES[activeRepScheme()].desc:'')}</div>`:''}</div>
     <span style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:.5px">TROCAR ›</span>
   </div>`;
 }
@@ -345,10 +345,10 @@ function renderGoalPick(){
   if(typeof renderRepSchemePick==='function') setTimeout(renderRepSchemePick,0);
   el.innerHTML=GOAL_OPTIONS.map(o=>{
     const on=_goalPick.includes(o.k);
-    return `<div onclick="toggleGoalPick('${o.k}')" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid ${on?'var(--gold)':'var(--bdr)'};background:${on?'var(--gold-bg)':'var(--s2)'};cursor:pointer">
-      <div style="font-size:22px;flex-shrink:0">${o.icon}</div>
-      <div style="flex:1;min-width:0"><div style="font-size:15px;color:var(--text);font-weight:700">${o.t}</div><div style="font-size:12px;color:var(--dim)">${o.s}</div></div>
-      <div style="width:22px;height:22px;border-radius:6px;border:2px solid ${on?'var(--gold)':'var(--bdr2)'};background:${on?'var(--gold)':'transparent'};display:flex;align-items:center;justify-content:center;flex-shrink:0">${on?'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="var(--gold-ink)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>':''}</div>
+    return `<div onclick="toggleGoalPick(${jsArg(o.k)})" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid ${esc(on?'var(--gold)':'var(--bdr)')};background:${esc(on?'var(--gold-bg)':'var(--s2)')};cursor:pointer">
+      <div style="font-size:22px;flex-shrink:0">${esc(o.icon)}</div>
+      <div style="flex:1;min-width:0"><div style="font-size:15px;color:var(--text);font-weight:700">${esc(o.t)}</div><div style="font-size:12px;color:var(--dim)">${esc(o.s)}</div></div>
+      <div style="width:22px;height:22px;border-radius:6px;border:2px solid ${esc(on?'var(--gold)':'var(--bdr2)')};background:${esc(on?'var(--gold)':'transparent')};display:flex;align-items:center;justify-content:center;flex-shrink:0">${on?'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="var(--gold-ink)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>':''}</div>
     </div>`;
   }).join('');
 }
@@ -364,9 +364,9 @@ function renderRepSchemePick(){
   const order=['auto','hyper','strength','classic','endurance','plan'];
   el.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:6px">`+order.map(key=>{
     const on=cur===key;
-    return `<button onclick="setRepScheme('${key}')" style="padding:8px 12px;border-radius:18px;border:1px solid ${on?'var(--gold)':'var(--bdr)'};background:${on?'var(--gold)':'var(--s2)'};color:${on?'var(--gold-ink)':'var(--mid)'};font-size:12px;font-weight:700;cursor:pointer">${REP_SCHEMES[key].label}</button>`;
+    return `<button onclick="setRepScheme(${jsArg(key)})" style="padding:8px 12px;border-radius:18px;border:1px solid ${esc(on?'var(--gold)':'var(--bdr)')};background:${esc(on?'var(--gold)':'var(--s2)')};color:${esc(on?'var(--gold-ink)':'var(--mid)')};font-size:12px;font-weight:700;cursor:pointer">${esc(REP_SCHEMES[key].label)}</button>`;
   }).join('')+`</div>
-  <div style="font-size:12px;color:var(--mid);line-height:1.5;margin-top:8px">${cur==='auto'?`Automática → <strong style="color:var(--text)">${REP_SCHEMES[eff].label}</strong>: `:''}${REP_SCHEMES[eff].desc}${hasKneeLimit()?'. Joelho: quadríceps nunca abaixo de 10 reps.':''}</div>`;
+  <div style="font-size:12px;color:var(--mid);line-height:1.5;margin-top:8px">${cur==='auto'?`Automática → <strong style="color:var(--text)">${esc(REP_SCHEMES[eff].label)}</strong>: `:''}${esc(REP_SCHEMES[eff].desc)}${esc(hasKneeLimit()?'. Joelho: quadríceps nunca abaixo de 10 reps.':'')}</div>`;
 }
 function setRepScheme(key){
   D.repScheme=key; save();

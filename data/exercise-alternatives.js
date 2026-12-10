@@ -320,7 +320,7 @@ let _altContext = null; // {type, i, exName} de quem abriu a lista de alternativ
 function openAlternatives(exName, type, i) {
   const list = document.getElementById('alt-list');
   setEl('alt-title', 'SUBSTITUIR EXERCÍCIO');
-  setEl('alt-desc', `Substituições para: <strong style="color:var(--gold)">${exName}</strong>`);
+  setEl('alt-desc', `Substituições para: <strong style="color:var(--gold)">${esc(exName)}</strong>`);
 
   const canSubstitute = (typeof type !== 'undefined' && typeof i !== 'undefined');
   _altContext = {type, i, exName, canSubstitute};
@@ -350,23 +350,23 @@ function openAlternatives(exName, type, i) {
   }
 
   if(!alts||!alts.length){
-    html += `<div style="font-size:14px;color:var(--mid);padding:10px 0">${lang==='pt'?'Nenhuma alternativa disponível. Pergunte ao seu personal trainer IA na aba do treino.':'No alternatives available.'}</div>`;
+    html += `<div style="font-size:14px;color:var(--mid);padding:10px 0">${esc(lang==='pt'?'Nenhuma alternativa disponível. Pergunte ao seu personal trainer IA na aba do treino.':'No alternatives available.')}</div>`;
   } else {
     html += alts.map((a,ai)=>{
       const ytUrl = 'https://www.youtube.com/results?search_query='+encodeURIComponent(a.name+' execução técnica');
       return `<div style="background:var(--s2);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px">
-        <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:4px">${a.name}</div>
-        <div style="font-size:13px;color:var(--mid);margin-bottom:10px">${a.detail}</div>
+        <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:4px">${esc(a.name)}</div>
+        <div style="font-size:13px;color:var(--mid);margin-bottom:10px">${esc(a.detail)}</div>
         <div style="display:flex;gap:7px;flex-wrap:wrap">
-          <a href="${ytUrl}" target="_blank" style="padding:8px 11px;background:var(--s1);border:1px solid var(--bdr);border-radius:6px;color:var(--text);font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;display:flex;align-items:center;gap:5px">▶ Vídeo</a>
-          <button onclick="markUnavailable('${a.name.replace(/'/g,'')}')" style="padding:8px 11px;background:var(--s1);border:1px solid var(--bdr);border-radius:6px;color:var(--dim);font-size:12px;font-weight:600;cursor:pointer">🚫 Não tenho</button>
-          ${canSubstitute?`<button onclick="substituteExercise(${ai})" style="padding:8px 14px;background:var(--gold);border:none;border-radius:6px;color:var(--gold-ink);font-size:12px;font-weight:700;cursor:pointer;margin-left:auto">SUBSTITUIR</button>`:''}
+          <a href="${esc(ytUrl)}" target="_blank" style="padding:8px 11px;background:var(--s1);border:1px solid var(--bdr);border-radius:6px;color:var(--text);font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;display:flex;align-items:center;gap:5px">▶ Vídeo</a>
+          <button onclick="markUnavailable(${jsArg(a.name)})" style="padding:8px 11px;background:var(--s1);border:1px solid var(--bdr);border-radius:6px;color:var(--dim);font-size:12px;font-weight:600;cursor:pointer">🚫 Não tenho</button>
+          ${canSubstitute?`<button onclick="substituteExercise(${jsVal(ai)})" style="padding:8px 14px;background:var(--gold);border:none;border-radius:6px;color:var(--gold-ink);font-size:12px;font-weight:700;cursor:pointer;margin-left:auto">SUBSTITUIR</button>`:''}
         </div>
       </div>`;
     }).join('');
   }
   if(hiddenCount>0){
-    html += `<div style="text-align:center;padding:6px"><span onclick="restoreUnavailable()" style="font-size:12px;color:var(--dim);cursor:pointer;text-decoration:underline">${hiddenCount} exercício(s) oculto(s) — restaurar todos</span></div>`;
+    html += `<div style="text-align:center;padding:6px"><span onclick="restoreUnavailable()" style="font-size:12px;color:var(--dim);cursor:pointer;text-decoration:underline">${esc(hiddenCount)} exercício(s) oculto(s) — restaurar todos</span></div>`;
   }
   // guarda os alts atuais (filtrados) pra o substituteExercise
   _altContext && (_altContext.alts = alts || []);

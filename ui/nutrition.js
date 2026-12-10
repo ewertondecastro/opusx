@@ -5,7 +5,7 @@
 function renderNutDay() {
   const plan = getNutPlan();
   const day = plan[D.nutDay]||plan[0];
-  setEl('nut-day-label', day.day);
+  setEl('nut-day-label', esc(day.day));
   setEl('nut-kcal', day.kcal);
   setEl('nut-prot', day.prot+'g');
   setEl('nut-carb', day.carb+'g');
@@ -22,25 +22,25 @@ function renderNutDay() {
     const done = !!mealsCheckedOn(TODAY)[mKey];
     return `<div class="meal-block">
       <div class="meal-block-hd">
-        <div class="meal-check${done?' done':''}" onclick="toggleMealCheck('${mKey}',this)">
+        <div class="meal-check${esc(done?' done':'')}" onclick="toggleMealCheck(${jsArg(mKey)},this)">
           <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
         </div>
-        <div class="meal-block-name">${meal.name}</div>
-        <div class="meal-block-kcal">${meal.kcal} kcal</div>
+        <div class="meal-block-name">${esc(meal.name)}</div>
+        <div class="meal-block-kcal">${esc(meal.kcal)} kcal</div>
       </div>
       ${(meal.foods||[]).map(f=>`
         <div class="food-item">
-          <div style="flex:1"><div class="food-name">${f.name}${f.subs&&f.subs.length?`<button onclick="openFoodSub('${f.name.replace(/'/g,'&apos;').replace(/"/g,'&quot;')}',${JSON.stringify(f.subs||[]).replace(/'/g,'&apos;')})" style="background:transparent;border:none;color:var(--gold);font-size:11px;cursor:pointer;padding:0 4px;font-weight:700;vertical-align:middle">↔</button>`:''}</div><div class="food-qty">${f.qty}</div></div>
-          <div class="food-kcal">${f.kcal}</div>
+          <div style="flex:1"><div class="food-name">${esc(f.name)}${f.subs&&f.subs.length?`<button onclick="openFoodSub(${jsArg(f.name)},${jsJson(f.subs||[])})" style="background:transparent;border:none;color:var(--gold);font-size:11px;cursor:pointer;padding:0 4px;font-weight:700;vertical-align:middle">↔</button>`:''}</div><div class="food-qty">${esc(f.qty)}</div></div>
+          <div class="food-kcal">${esc(f.kcal)}</div>
         </div>`).join('')}
       ${meal.recipe?`
-        <div class="recipe-toggle" onclick="toggleRecipe('rec-${mKey}',this)">
+        <div class="recipe-toggle" onclick="toggleRecipe(${jsArg('rec-'+mKey)},this)">
           <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-          Ver receita · ${meal.recipe.time||'—'}
+          Ver receita · ${esc(meal.recipe.time||'—')}
         </div>
-        <div class="recipe-panel" id="rec-${mKey}">
-          <div class="recipe-title">${meal.recipe.title}</div>
-          ${(meal.recipe.steps||[]).map((s,i)=>`<div class="recipe-step"><div class="recipe-step-num">${i+1}</div><div>${s}</div></div>`).join('')}
+        <div class="recipe-panel" id="rec-${esc(mKey)}">
+          <div class="recipe-title">${esc(meal.recipe.title)}</div>
+          ${(meal.recipe.steps||[]).map((s,i)=>`<div class="recipe-step"><div class="recipe-step-num">${esc(i+1)}</div><div>${esc(s)}</div></div>`).join('')}
         </div>`:''}
     </div>`;
   }).join('');
@@ -142,12 +142,12 @@ async function runQuickAddAI(){
     const tp=parsed.total_prot||_quickAddResults.reduce((s,f)=>s+(f.prot||0),0);
     resEl.innerHTML=`<div>${_quickAddResults.map(f=>`
       <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--bdr)">
-        <div style="font-size:14px;color:var(--text);font-weight:600;flex:1;min-width:0">${f.name}</div>
-        <div style="font-size:13px;color:var(--mid);margin-left:10px;white-space:nowrap"><span style="color:var(--gold);font-weight:700">${f.kcal} kcal</span> · ${f.prot}g P</div>
+        <div style="font-size:14px;color:var(--text);font-weight:600;flex:1;min-width:0">${esc(f.name)}</div>
+        <div style="font-size:13px;color:var(--mid);margin-left:10px;white-space:nowrap"><span style="color:var(--gold);font-weight:700">${esc(f.kcal)} kcal</span> · ${esc(f.prot)}g P</div>
       </div>`).join('')}
       <div style="display:flex;justify-content:space-between;padding:10px 0;font-weight:700;font-size:15px">
         <span style="color:var(--text)">TOTAL</span>
-        <span><span style="color:var(--gold)">${tk} kcal</span> · <span style="color:var(--text)">${tp}g proteína</span></span>
+        <span><span style="color:var(--gold)">${esc(tk)} kcal</span> · <span style="color:var(--text)">${esc(tp)}g proteína</span></span>
       </div></div>`;
     document.getElementById('qa-btns').style.display='';
   }catch(e){
@@ -195,12 +195,12 @@ function renderExtraFoods(){
   list.innerHTML=foods.map((f,i)=>`
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--bdr)">
       <div>
-        <div style="font-size:14px;color:var(--text);font-weight:600">${f.name}</div>
-        <div style="font-size:12px;color:var(--dim);margin-top:2px">${f.time}${f.kcal?' · <span style="color:var(--gold)">'+ f.kcal+' kcal</span>':''}${f.prot?' · '+f.prot+'g P':''}</div>
+        <div style="font-size:14px;color:var(--text);font-weight:600">${esc(f.name)}</div>
+        <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(f.time)}${f.kcal?' · <span style="color:var(--gold)">'+ esc(f.kcal)+' kcal</span>':''}${esc(f.prot?' · '+f.prot+'g P':'')}</div>
       </div>
-      <button onclick="removeExtraFood(${i})" style="background:transparent;border:none;color:var(--dim);font-size:18px;cursor:pointer;padding:4px 8px;line-height:1">×</button>
+      <button onclick="removeExtraFood(${jsVal(i)})" style="background:transparent;border:none;color:var(--dim);font-size:18px;cursor:pointer;padding:4px 8px;line-height:1">×</button>
     </div>`).join('')
-    +((totalKcal||totalProt)?`<div style="padding:8px 14px;font-size:12px;color:var(--mid);font-weight:700;text-align:right">Total do dia: <span style="color:var(--gold)">${totalKcal} kcal</span> · ${totalProt}g proteína</div>`:'');
+    +((totalKcal||totalProt)?`<div style="padding:8px 14px;font-size:12px;color:var(--mid);font-weight:700;text-align:right">Total do dia: <span style="color:var(--gold)">${esc(totalKcal)} kcal</span> · ${esc(totalProt)}g proteína</div>`:'');
 }
 
 let _foodPhotoResults = [];
@@ -229,7 +229,7 @@ async function handleFoodPhoto(input){
 
     openSheet('food-photo-ov');
     document.getElementById('food-photo-preview').innerHTML =
-      `<img src="${dataUrl}" style="max-width:100%;max-height:180px;border-radius:10px;object-fit:cover">`;
+      `<img src="${esc(dataUrl)}" style="max-width:100%;max-height:180px;border-radius:10px;object-fit:cover">`;
     document.getElementById('food-photo-result').innerHTML =
       '<div style="text-align:center;padding:24px 0;color:var(--dim);font-size:14px">🔍 Analisando com IA…</div>';
     document.getElementById('food-photo-btns').style.display = 'none';
@@ -269,16 +269,16 @@ async function handleFoodPhoto(input){
           ${_foodPhotoResults.map((f,i)=>`
             <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--bdr)">
               <div style="flex:1;min-width:0">
-                <div style="font-size:14px;color:var(--text);font-weight:600">${f.name}</div>
-                <div style="font-size:12px;color:var(--dim);margin-top:1px">${f.qty} · P:${f.prot}g C:${f.carb}g G:${f.fat}g</div>
+                <div style="font-size:14px;color:var(--text);font-weight:600">${esc(f.name)}</div>
+                <div style="font-size:12px;color:var(--dim);margin-top:1px">${esc(f.qty)} · P:${esc(f.prot)}g C:${esc(f.carb)}g G:${esc(f.fat)}g</div>
               </div>
-              <div style="font-size:15px;color:var(--gold);font-weight:700;margin-left:10px">${f.kcal} kcal</div>
+              <div style="font-size:15px;color:var(--gold);font-weight:700;margin-left:10px">${esc(f.kcal)} kcal</div>
             </div>`).join('')}
           <div style="display:flex;justify-content:space-between;padding:10px 0;font-weight:700;font-size:15px">
             <span style="color:var(--text)">TOTAL</span>
-            <span style="color:var(--red)">${total} kcal</span>
+            <span style="color:var(--red)">${esc(total)} kcal</span>
           </div>
-          ${parsed.tip?`<div style="font-size:12px;color:var(--mid);font-style:italic;padding:6px 0">💡 ${parsed.tip}</div>`:''}
+          ${parsed.tip?`<div style="font-size:12px;color:var(--mid);font-style:italic;padding:6px 0">💡 ${esc(parsed.tip)}</div>`:''}
         </div>`;
       document.getElementById('food-photo-btns').style.display = '';
     } catch(e){
@@ -372,8 +372,8 @@ function renderDietStartCard() {
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
       <div>
         <div style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--green);font-weight:700;margin-bottom:2px">📅 Dieta em Progresso</div>
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--text);line-height:1.1">DIA ${absoluteDay}</div>
-        <div style="font-size:11px;color:var(--dim);margin-top:1px">Iniciada em ${startStr} · Plano dia ${(info?info.planIndex:D.nutDay)+1}/7</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--text);line-height:1.1">DIA ${esc(absoluteDay)}</div>
+        <div style="font-size:11px;color:var(--dim);margin-top:1px">Iniciada em ${esc(startStr)} · Plano dia ${esc((info?info.planIndex:D.nutDay)+1)}/7</div>
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0">
         ${hojeBtn}
@@ -447,14 +447,14 @@ function renderShoppingList() {
       const key = cat.cat+'_'+i;
       const done = (D.shopChecked||{})[key];
       return `<div class="shop-item">
-        <div class="shop-check${done?' done':''}" onclick="toggleShop('${key}',this)">
+        <div class="shop-check${esc(done?' done':'')}" onclick="toggleShop(${jsArg(key)},this)">
           <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
         </div>
-        <div class="shop-name" style="${done?'text-decoration:line-through;opacity:.5':''}">${item.name}</div>
-        <div class="shop-qty">${item.qty}</div>
+        <div class="shop-name" style="${esc(done?'text-decoration:line-through;opacity:.5':'')}">${esc(item.name)}</div>
+        <div class="shop-qty">${esc(item.qty)}</div>
       </div>`;
     }).join('');
-    return `<div class="shop-section"><div class="shop-cat">${cat.cat}</div>${items}</div>`;
+    return `<div class="shop-section"><div class="shop-cat">${esc(cat.cat)}</div>${items}</div>`;
   }).join('');
 }
 
@@ -548,15 +548,15 @@ function openFoodSub(groupKeyOrName, foodLabelOrSubs){
     const foodName = groupKeyOrName;
     const subs = foodLabelOrSubs;
     setEl('foodsub-title', 'SUBSTITUIÇÕES');
-    setEl('foodsub-desc', `Alternativas para <strong style="color:var(--gold)">${foodName}</strong>`);
+    setEl('foodsub-desc', `Alternativas para <strong style="color:var(--gold)">${esc(foodName)}</strong>`);
     const list = document.getElementById('foodsub-list');
     list.innerHTML = subs.map(it=>`
       <div style="background:var(--s2);border:1px solid var(--bdr);border-radius:var(--rs);padding:13px;display:flex;justify-content:space-between;align-items:center">
         <div>
-          <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:3px">${it.name}</div>
-          <div style="font-size:12px;color:var(--mid)">${it.qty}${it.kcal?' · '+it.kcal+' kcal':''}</div>
+          <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:3px">${esc(it.name)}</div>
+          <div style="font-size:12px;color:var(--mid)">${esc(it.qty)}${esc(it.kcal?' · '+it.kcal+' kcal':'')}</div>
         </div>
-        <div style="font-size:13px;color:var(--gold);font-weight:700">${it.kcal||'—'} kcal</div>
+        <div style="font-size:13px;color:var(--gold);font-weight:700">${esc(it.kcal||'—')} kcal</div>
       </div>`).join('');
     track('food_sub_open', {food:foodName});
     openSheet('foodsub-ov');
@@ -565,13 +565,13 @@ function openFoodSub(groupKeyOrName, foodLabelOrSubs){
   // Legacy: groupKey + foodLabel from SUB_GROUPS
   const g = SUB_GROUPS[groupKeyOrName];
   if(!g) return;
-  setEl('foodsub-title', g.title);
-  setEl('foodsub-desc', `Substituições para <strong style="color:var(--gold)">${foodLabelOrSubs}</strong> — ${g.desc}`);
+  setEl('foodsub-title', esc(g.title));
+  setEl('foodsub-desc', `Substituições para <strong style="color:var(--gold)">${esc(foodLabelOrSubs)}</strong> — ${esc(g.desc)}`);
   const list = document.getElementById('foodsub-list');
   list.innerHTML = g.items.map(it=>`
     <div style="background:var(--s2);border:1px solid var(--bdr);border-radius:var(--rs);padding:13px">
-      <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:3px">${it.name}</div>
-      <div style="font-size:12px;color:var(--mid)">${it.info}</div>
+      <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:3px">${esc(it.name)}</div>
+      <div style="font-size:12px;color:var(--mid)">${esc(it.info)}</div>
     </div>`).join('');
   track('food_sub_open', {group:groupKeyOrName});
   openSheet('foodsub-ov');

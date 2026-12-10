@@ -16,6 +16,17 @@ const esc = escapeHtml;
 function jsArg(v) {
   return escapeHtml(JSON.stringify(v === null || v === undefined ? '' : String(v)));
 }
+// Objeto ou lista como argumento de um handler inline.
+function jsJson(v) {
+  return escapeHtml(JSON.stringify(v === undefined ? null : v));
+}
+// Valor solto (sem aspas) dentro de um handler inline: número e booleano saem como estão; qualquer outra coisa vira string segura.
+function jsVal(v) {
+  if (typeof v === 'number') return isFinite(v) ? String(v) : '0';
+  if (typeof v === 'boolean') return v ? 'true' : 'false';
+  if (v === null || v === undefined) return 'null';
+  return jsArg(v);
+}
 // Texto de IA/usuário com quebras de linha e **negrito** simples, sempre escapado antes.
 function richText(v) {
   return escapeHtml(v)
@@ -124,7 +135,7 @@ if (typeof window !== 'undefined' && !Object.getOwnPropertyDescriptor(window, 'T
 
 if (typeof module === 'object' && module.exports) {
   module.exports = {
-    escapeHtml, esc, jsArg, richText, safeUrl,
+    escapeHtml, esc, jsArg, jsJson, jsVal, richText, safeUrl,
     isoDate, todayISO, isISODate, parseISO, addDaysISO, diffDaysISO, legacyDateToISO, anyDateToISO,
     weekStartISO, isoWeekKey, fmtDateShort, fmtDateLong,
     LB_PER_KG, lbToKg, kgToLb, clamp, num, safeParse, isPlainObject,

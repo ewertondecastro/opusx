@@ -637,23 +637,23 @@ function cutWunit(){ return D.weightUnit==='kg'?'kg':'lb'; }
 function cutNum(v, suf){ return (v==null||isNaN(v)) ? '—' : (Math.round(v*10)/10).toLocaleString('pt-BR')+(suf||''); }
 function cutBar(pct, color){
   const p=Math.max(0,Math.min(100,Math.round(pct||0)));
-  return `<div style="height:6px;background:var(--s3);border-radius:4px;overflow:hidden"><div style="height:100%;width:${p}%;background:${color||'var(--gold)'}"></div></div>`;
+  return `<div style="height:6px;background:var(--s3);border-radius:4px;overflow:hidden"><div style="height:100%;width:${esc(p)}%;background:${esc(color||'var(--gold)')}"></div></div>`;
 }
 function cutSectionTitle(icon, t, sub){
-  return `<div style="margin:0 0 10px"><div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">${icon} ${t}</div>${sub?`<div style="font-size:11px;color:var(--dim);margin-top:3px">${sub}</div>`:''}</div>`;
+  return `<div style="margin:0 0 10px"><div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">${esc(icon)} ${esc(t)}</div>${sub?`<div style="font-size:11px;color:var(--dim);margin-top:3px">${esc(sub)}</div>`:''}</div>`;
 }
 function cutCard(inner, border){
-  return `<div style="background:var(--s1);border:1px solid ${border||'var(--bdr)'};border-radius:var(--r);padding:16px;margin:0 0 12px">${inner}</div>`;
+  return `<div style="background:var(--s1);border:1px solid ${esc(border||'var(--bdr)')};border-radius:var(--r);padding:16px;margin:0 0 12px">${inner}</div>`;
 }
 function cutScaleRow(iso, field, label, l1, l10){
   const l=cutLogOf(iso); const cur=l[field];
   let chips='';
   for(let i=1;i<=10;i++){
     const on=cur===i;
-    chips+=`<div onclick="cutSetScale('${iso}','${field}',${i})" style="flex:1;text-align:center;padding:7px 0;background:${on?'var(--gold)':'var(--s2)'};color:${on?'var(--gold-ink)':'var(--mid)'};border:1px solid ${on?'var(--gold)':'var(--bdr)'};border-radius:6px;font-size:12px;font-weight:800;cursor:pointer">${i}</div>`;
+    chips+=`<div onclick="cutSetScale(${jsArg(iso)},${jsArg(field)},${jsVal(i)})" style="flex:1;text-align:center;padding:7px 0;background:${esc(on?'var(--gold)':'var(--s2)')};color:${esc(on?'var(--gold-ink)':'var(--mid)')};border:1px solid ${esc(on?'var(--gold)':'var(--bdr)')};border-radius:6px;font-size:12px;font-weight:800;cursor:pointer">${esc(i)}</div>`;
   }
   return `<div style="margin-bottom:12px">
-    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mid);font-weight:700;margin-bottom:5px"><span>${label}</span><span style="color:var(--dim);font-weight:500">${l1} → ${l10}</span></div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mid);font-weight:700;margin-bottom:5px"><span>${esc(label)}</span><span style="color:var(--dim);font-weight:500">${esc(l1)} → ${esc(l10)}</span></div>
     <div style="display:flex;gap:4px">${chips}</div>
   </div>`;
 }
@@ -661,10 +661,10 @@ function cutInput(iso, field, label, ph, suf){
   const l=cutLogOf(iso);
   const v=l[field]!=null?l[field]:'';
   return `<div style="flex:1;min-width:120px">
-    <div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:4px">${label}</div>
+    <div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:4px">${esc(label)}</div>
     <div style="display:flex;align-items:center;gap:6px;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;padding:8px 10px">
-      <input type="number" inputmode="decimal" value="${v}" placeholder="${ph||''}" onchange="cutSetNum('${iso}','${field}',this.value)" style="width:100%;background:transparent;border:none;outline:none;color:var(--text);font-family:'Bebas Neue',sans-serif;font-size:20px;font-style:italic">
-      ${suf?`<span style="font-size:11px;color:var(--dim);white-space:nowrap">${suf}</span>`:''}
+      <input type="number" inputmode="decimal" value="${esc(v)}" placeholder="${esc(ph||'')}" onchange="cutSetNum(${jsArg(iso)},${jsArg(field)},this.value)" style="width:100%;background:transparent;border:none;outline:none;color:var(--text);font-family:'Bebas Neue',sans-serif;font-size:20px;font-style:italic">
+      ${suf?`<span style="font-size:11px;color:var(--dim);white-space:nowrap">${esc(suf)}</span>`:''}
     </div>
   </div>`;
 }
@@ -674,16 +674,16 @@ function cutFoldOpen(k){ const c=cutState(); return !!(c && c.ui && c.ui[k]); }
 function cutToggleFold(k){ const c=cutState(); if(!c) return; c.ui=c.ui||{}; c.ui[k]=!c.ui[k]; save(); renderCutPage(); }
 function cutBlock(k, icon, title, resumo, fn){
   if(!cutFoldOpen(k)){
-    return `<div onclick="cutToggleFold('${k}')" style="background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);padding:14px 16px;margin:0 0 10px;display:flex;align-items:center;gap:12px;cursor:pointer">
-      <div style="font-size:17px">${icon}</div>
+    return `<div onclick="cutToggleFold(${jsArg(k)})" style="background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);padding:14px 16px;margin:0 0 10px;display:flex;align-items:center;gap:12px;cursor:pointer">
+      <div style="font-size:17px">${esc(icon)}</div>
       <div style="flex:1;min-width:0">
-        <div style="font-size:13px;color:var(--text);font-weight:700">${title}</div>
-        ${resumo?`<div style="font-size:11px;color:var(--dim);margin-top:2px">${resumo}</div>`:''}
+        <div style="font-size:13px;color:var(--text);font-weight:700">${esc(title)}</div>
+        ${resumo?`<div style="font-size:11px;color:var(--dim);margin-top:2px">${esc(resumo)}</div>`:''}
       </div>
       <div style="color:var(--gold);font-size:18px;font-weight:700">›</div>
     </div>`;
   }
-  return `<div onclick="cutToggleFold('${k}')" style="display:flex;justify-content:flex-end;padding:0 4px 6px;cursor:pointer"><span style="font-size:11px;color:var(--dim);letter-spacing:1px">FECHAR ✕</span></div>`+fn();
+  return `<div onclick="cutToggleFold(${jsArg(k)})" style="display:flex;justify-content:flex-end;padding:0 4px 6px;cursor:pointer"><span style="font-size:11px;color:var(--dim);letter-spacing:1px">FECHAR ✕</span></div>`+fn();
 }
 function renderCutPage(){
   const body=document.getElementById('cut-body'); if(!body) return;
@@ -739,7 +739,7 @@ function cutSetupHTML(){
   const unk = plan.unknown.length
     ? `<div style="background:var(--red-bg);border:1px solid rgba(224,82,82,.3);border-radius:10px;padding:11px 13px;margin-bottom:12px">
         <div style="font-size:11px;color:var(--red);font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">⚠️ Dados que faltam</div>
-        <div style="font-size:12px;color:var(--mid);line-height:1.5">${plan.unknown.join(', ')}. Usei a estimativa mais conservadora possível. Preencha no Perfil e toque em RECALCULAR para os números ficarem certos.</div>
+        <div style="font-size:12px;color:var(--mid);line-height:1.5">${esc(plan.unknown.join(', '))}. Usei a estimativa mais conservadora possível. Preencha no Perfil e toque em RECALCULAR para os números ficarem certos.</div>
       </div>` : '';
   return `
   ${cutCard(`
@@ -752,7 +752,7 @@ function cutSetupHTML(){
     ${cutSectionTitle('📋','Antes de apertar START','Pesagem de hoje e três respostas. Depois é só executar.')}
     <div style="font-size:11px;color:var(--dim);margin-bottom:6px">Peso de hoje (em jejum, depois do banheiro)</div>
     <div style="display:flex;gap:8px;margin-bottom:12px">
-      <input id="cut-w0" type="number" inputmode="decimal" step=".1" placeholder="peso em ${wu}" style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-family:'Bebas Neue',sans-serif;font-size:24px;font-style:italic;padding:10px 12px;outline:none">
+      <input id="cut-w0" type="number" inputmode="decimal" step=".1" placeholder="peso em ${esc(wu)}" style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-family:'Bebas Neue',sans-serif;font-size:24px;font-style:italic;padding:10px 12px;outline:none">
       <input id="cut-waist0" type="number" inputmode="decimal" step=".1" placeholder="cintura (opcional)" style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-size:14px;padding:10px 12px;outline:none">
     </div>
     <div style="display:flex;gap:8px;margin-bottom:12px">
@@ -762,7 +762,7 @@ function cutSetupHTML(){
       </div>
       <div style="flex:1">
         <div style="font-size:11px;color:var(--dim);margin-bottom:5px">Hora do treino</div>
-        <input id="cut-train-time" type="time" value="${trainTime}" style="width:100%;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-size:15px;padding:9px 12px;outline:none">
+        <input id="cut-train-time" type="time" value="${esc(trainTime)}" style="width:100%;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-size:15px;padding:9px 12px;outline:none">
       </div>
     </div>
     <div style="display:flex;gap:8px;margin-bottom:14px">
@@ -789,8 +789,8 @@ function cutPreHTML(){
   const days=diffDaysISO(todayISO(), isoDate(d));
   return cutCard(`
     <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">Pronto para começar</div>
-    <div style="font-family:'Bebas Neue',sans-serif;font-size:34px;color:var(--text);letter-spacing:1px;line-height:1.1;margin:6px 0">COMEÇA EM ${days} DIA${days===1?'':'S'}</div>
-    <div style="font-size:13px;color:var(--mid);line-height:1.6">Dia 1 é ${cutDayLabel(c.dates[0])}. Na manhã do dia 1, abra aqui, registre o peso e execute.</div>
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:34px;color:var(--text);letter-spacing:1px;line-height:1.1;margin:6px 0">COMEÇA EM ${esc(days)} DIA${esc(days===1?'':'S')}</div>
+    <div style="font-size:13px;color:var(--mid);line-height:1.6">Dia 1 é ${esc(cutDayLabel(c.dates[0]))}. Na manhã do dia 1, abra aqui, registre o peso e execute.</div>
   `, 'rgba(201,169,110,.35)');
 }
 // números do plano
@@ -806,17 +806,17 @@ function cutPlanHTML(plan){
   return cutCard(`
     ${cutSectionTitle('🔢','Os números','Calculados com os seus dados. Balança ≠ gordura: os dois aparecem separados.')}
     ${rows.map(r=>`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--bdr)">
-      <div style="flex:1"><div style="font-size:13px;color:var(--text);font-weight:600">${r[0]}</div>${r[2]?`<div style="font-size:11px;color:var(--dim);margin-top:2px">${r[2]}</div>`:''}</div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--gold);font-style:italic;white-space:nowrap">${r[1]}</div>
+      <div style="flex:1"><div style="font-size:13px;color:var(--text);font-weight:600">${esc(r[0])}</div>${r[2]?`<div style="font-size:11px;color:var(--dim);margin-top:2px">${esc(r[2])}</div>`:''}</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--gold);font-style:italic;white-space:nowrap">${esc(r[1])}</div>
     </div>`).join('')}
     <div style="display:flex;gap:8px;margin-top:12px">
       ${[['Proteína',plan.prot+' g'],['Carbo',plan.carb+' g'],['Gordura',plan.fat+' g']].map(m=>`
         <div style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:10px;text-align:center">
-          <div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700">${m[0]}</div>
-          <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--text);font-style:italic;line-height:1.1">${m[1]}</div>
+          <div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700">${esc(m[0])}</div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--text);font-style:italic;line-height:1.1">${esc(m[1])}</div>
         </div>`).join('')}
     </div>
-    <div style="font-size:11px;color:var(--dim);margin-top:10px;line-height:1.5">Proteína calculada sobre ${plan.refKg} kg de referência (massa magra + 20%). Água: ${plan.waterOz} oz/dia. Passos: ${plan.steps.toLocaleString('pt-BR')}/dia — ${plan.stepsNote}. Sono: ${plan.sleepMin}–${plan.sleepMax} h.</div>
+    <div style="font-size:11px;color:var(--dim);margin-top:10px;line-height:1.5">Proteína calculada sobre ${esc(plan.refKg)} kg de referência (massa magra + 20%). Água: ${esc(plan.waterOz)} oz/dia. Passos: ${esc(plan.steps.toLocaleString('pt-BR'))}/dia — ${esc(plan.stepsNote)}. Sono: ${esc(plan.sleepMin)}–${esc(plan.sleepMax)} h.</div>
     <div style="font-size:11px;color:var(--dim);margin-top:6px">Estimativas de gasto calórico têm margem de erro grande (±15% ou mais). O que manda é a tendência do peso e da cintura ao longo dos dias.</div>
     ${cutState()?`<button onclick="cutRecalc()" class="btn btn-outline btn-full" style="margin-top:12px;font-size:11px">RECALCULAR COM MEUS DADOS ATUAIS</button>`:''}
   `);
@@ -830,17 +830,17 @@ function cutHeroHTML(i){
     const sc=cutScore(d);
     const on=k<i||(k===i);
     const color = k<i ? (sc&&sc.score>=70?'var(--green)':sc?'var(--gold)':'var(--s3)') : (k===i?'var(--gold)':'var(--s3)');
-    return `<div style="flex:1;height:5px;border-radius:3px;background:${color}"></div>`;
+    return `<div style="flex:1;height:5px;border-radius:3px;background:${esc(color)}"></div>`;
   }).join('');
   return `<div style="background:linear-gradient(150deg,var(--gold-bg),var(--s1));border:1px solid rgba(201,169,110,.35);border-radius:var(--r);padding:16px;margin:0 0 12px">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
       <div>
-        <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">${cutDayLabel(iso)}</div>
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:40px;color:var(--text);letter-spacing:1px;line-height:1">DAY ${i+1} OF 6</div>
+        <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">${esc(cutDayLabel(iso))}</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:40px;color:var(--text);letter-spacing:1px;line-height:1">DAY ${esc(i+1)} OF 6</div>
       </div>
       <div style="text-align:right">
         <div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700">Score de hoje</div>
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:36px;font-style:italic;color:${s&&s.score>=70?'var(--green)':'var(--gold)'};line-height:1" id="cut-score-now">${s?s.score:0}</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:36px;font-style:italic;color:${esc(s&&s.score>=70?'var(--green)':'var(--gold)')};line-height:1" id="cut-score-now">${esc(s?s.score:0)}</div>
       </div>
     </div>
     <div style="display:flex;gap:4px;margin-top:12px">${dots}</div>
@@ -853,8 +853,8 @@ function cutTodayHTML(i){
   const tr=cutTrainingOfDay(i);
   const comp=cutCompensationNote(i);
   const row=(k,v)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--bdr)">
-    <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--mid);font-weight:700">${k}</div>
-    <div style="font-family:'Bebas Neue',sans-serif;font-size:21px;color:var(--text);font-style:italic">${v}</div></div>`;
+    <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--mid);font-weight:700">${esc(k)}</div>
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:21px;color:var(--text);font-style:italic">${esc(v)}</div></div>`;
   return cutCard(`
     ${cutSectionTitle('🎯','Today','Só isso. Nada além disso hoje.')}
     ${row('Calories', p.kcal+' kcal')}
@@ -866,7 +866,7 @@ function cutTodayHTML(i){
     ${row('Water', p.waterOz+' oz')}
     ${row('Eating window', w.start+' → '+w.end+' ('+w.fastH+':'+w.eatH+')')}
     ${row('Sleep goal', p.sleepMin+'–'+p.sleepMax+' h')}
-    ${comp?`<div style="background:var(--red-bg);border:1px solid rgba(224,82,82,.3);border-radius:10px;padding:11px 13px;margin-top:12px;font-size:12px;color:var(--text);line-height:1.5">🚫 ${comp}</div>`:''}
+    ${comp?`<div style="background:var(--red-bg);border:1px solid rgba(224,82,82,.3);border-radius:10px;padding:11px 13px;margin-top:12px;font-size:12px;color:var(--text);line-height:1.5">🚫 ${esc(comp)}</div>`:''}
   `, 'rgba(201,169,110,.25)');
 }
 // não-negociáveis com estado
@@ -883,9 +883,9 @@ function cutNonNegHTML(i){
   return cutCard(`
     ${cutSectionTitle('🔒','Non-negotiables','')}
     ${items.map(it=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bdr)">
-      <div style="width:20px;height:20px;border-radius:6px;border:1px solid ${it[2]?'var(--green)':'var(--bdr2)'};background:${it[2]?'var(--green)':'transparent'};display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:800">${it[2]?'✓':''}</div>
-      <div style="flex:1;font-size:13px;color:var(--text);font-weight:600">${it[0]}</div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:19px;font-style:italic;color:${it[2]?'var(--green)':'var(--mid)'}">${it[1]}</div>
+      <div style="width:20px;height:20px;border-radius:6px;border:1px solid ${esc(it[2]?'var(--green)':'var(--bdr2)')};background:${esc(it[2]?'var(--green)':'transparent')};display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:800">${esc(it[2]?'✓':'')}</div>
+      <div style="flex:1;font-size:13px;color:var(--text);font-weight:600">${esc(it[0])}</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:19px;font-style:italic;color:${esc(it[2]?'var(--green)':'var(--mid)')}">${esc(it[1])}</div>
     </div>`).join('')}
   `);
 }
@@ -898,17 +898,17 @@ function cutCheckinHTML(i){
   const sq=l.sleepQ||0;
   const sleepChips=['😴 Ruim','😐 Ok','🙂 Bom','😃 Ótimo'].map((t,k)=>{
     const v=k+1, on=sq===v;
-    return `<div onclick="cutSetScale('${iso}','sleepQ',${v})" style="flex:1;text-align:center;padding:8px 2px;background:${on?'var(--gold)':'var(--s2)'};color:${on?'var(--gold-ink)':'var(--mid)'};border:1px solid ${on?'var(--gold)':'var(--bdr)'};border-radius:8px;font-size:11px;font-weight:700;cursor:pointer">${t}</div>`;
+    return `<div onclick="cutSetScale(${jsArg(iso)},'sleepQ',${jsVal(v)})" style="flex:1;text-align:center;padding:8px 2px;background:${esc(on?'var(--gold)':'var(--s2)')};color:${esc(on?'var(--gold-ink)':'var(--mid)')};border:1px solid ${esc(on?'var(--gold)':'var(--bdr)')};border-radius:8px;font-size:11px;font-weight:700;cursor:pointer">${esc(t)}</div>`;
   }).join('');
   return cutCard(`
     ${cutSectionTitle('📝','Check-in de hoje','Ao acordar, antes de comer ou beber, depois do banheiro.')}
     <div style="display:flex;gap:8px;margin-bottom:10px">
-      <input id="cut-w-${iso}" type="number" inputmode="decimal" step=".1" value="${wVal}" placeholder="peso (${wu})" style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-family:'Bebas Neue',sans-serif;font-size:22px;font-style:italic;padding:9px 12px;outline:none">
-      <button onclick="cutLogWeight('${iso}')" style="background:var(--gold);color:var(--gold-ink);border:none;border-radius:8px;font-size:11px;font-weight:800;letter-spacing:1px;padding:0 14px;cursor:pointer">PESO</button>
+      <input id="cut-w-${esc(iso)}" type="number" inputmode="decimal" step=".1" value="${esc(wVal)}" placeholder="peso (${esc(wu)})" style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-family:'Bebas Neue',sans-serif;font-size:22px;font-style:italic;padding:9px 12px;outline:none">
+      <button onclick="cutLogWeight(${jsArg(iso)})" style="background:var(--gold);color:var(--gold-ink);border:none;border-radius:8px;font-size:11px;font-weight:800;letter-spacing:1px;padding:0 14px;cursor:pointer">PESO</button>
     </div>
     <div style="display:flex;gap:8px;margin-bottom:14px">
-      <input id="cut-waist-${iso}" type="number" inputmode="decimal" step=".1" value="${l.waist!=null?l.waist:''}" placeholder="cintura (${wUn}) — opcional" style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-size:14px;padding:11px 12px;outline:none">
-      <button onclick="cutLogWaist('${iso}')" style="background:var(--s3);color:var(--gold);border:1px solid var(--bdr2);border-radius:8px;font-size:11px;font-weight:800;letter-spacing:1px;padding:0 14px;cursor:pointer">CINTURA</button>
+      <input id="cut-waist-${esc(iso)}" type="number" inputmode="decimal" step=".1" value="${esc(l.waist!=null?l.waist:'')}" placeholder="cintura (${esc(wUn)}) — opcional" style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-size:14px;padding:11px 12px;outline:none">
+      <button onclick="cutLogWaist(${jsArg(iso)})" style="background:var(--s3);color:var(--gold);border:1px solid var(--bdr2);border-radius:8px;font-size:11px;font-weight:800;letter-spacing:1px;padding:0 14px;cursor:pointer">CINTURA</button>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       ${cutInput(iso,'sleepH','Sono','7.5','h')}
@@ -937,8 +937,8 @@ function cutCheckinHTML(i){
       ${cutInput(iso,'workoutMin','Tempo de treino','60','min')}
     </div>
     <div style="display:flex;gap:8px">
-      <button onclick="cutToggleLift('${iso}')" style="flex:1;padding:12px;border-radius:9px;border:1px solid ${l.lift?'var(--green)':'var(--bdr2)'};background:${l.lift?'var(--green-bg)':'transparent'};color:${l.lift?'var(--green)':'var(--mid)'};font-size:12px;font-weight:800;letter-spacing:1px;cursor:pointer">${l.lift?'✓ TREINO FEITO':'MARCAR TREINO FEITO'}</button>
-      <button onclick="cutPullToday('${iso}')" style="flex:1;padding:12px;border-radius:9px;border:1px solid var(--bdr2);background:transparent;color:var(--gold);font-size:12px;font-weight:800;letter-spacing:1px;cursor:pointer">PUXAR DO APP</button>
+      <button onclick="cutToggleLift(${jsArg(iso)})" style="flex:1;padding:12px;border-radius:9px;border:1px solid ${esc(l.lift?'var(--green)':'var(--bdr2)')};background:${esc(l.lift?'var(--green-bg)':'transparent')};color:${esc(l.lift?'var(--green)':'var(--mid)')};font-size:12px;font-weight:800;letter-spacing:1px;cursor:pointer">${esc(l.lift?'✓ TREINO FEITO':'MARCAR TREINO FEITO')}</button>
+      <button onclick="cutPullToday(${jsArg(iso)})" style="flex:1;padding:12px;border-radius:9px;border:1px solid var(--bdr2);background:transparent;color:var(--gold);font-size:12px;font-weight:800;letter-spacing:1px;cursor:pointer">PUXAR DO APP</button>
     </div>
     <div style="font-size:11px;color:var(--dim);margin-top:9px;line-height:1.5">"Puxar do app" traz o que você já registrou hoje em comida, água, cardio e treino. Depois é só corrigir o que estiver diferente.</div>
     ${cutScoreHTML(iso)}
@@ -949,12 +949,12 @@ function cutScoreHTML(iso){
   return `<div style="margin-top:14px;background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:12px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:800">Score de execução</div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;font-style:italic;color:${s.score>=70?'var(--green)':'var(--gold)'};line-height:1">${s.score}<span style="font-size:13px;color:var(--dim)">/100</span></div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;font-style:italic;color:${esc(s.score>=70?'var(--green)':'var(--gold)')};line-height:1">${esc(s.score)}<span style="font-size:13px;color:var(--dim)">/100</span></div>
     </div>
     ${s.parts.map(pt=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
-      <div style="width:72px;font-size:11px;color:var(--mid)">${pt.l}</div>
+      <div style="width:72px;font-size:11px;color:var(--mid)">${esc(pt.l)}</div>
       <div style="flex:1">${cutBar(pt.s==null?0:pt.s, pt.s==null?'var(--s3)':(pt.s>=90?'var(--green)':'var(--gold)'))}</div>
-      <div style="width:36px;text-align:right;font-size:11px;color:${pt.s==null?'var(--dim)':'var(--mid)'}">${pt.s==null?'—':pt.s+'%'}</div>
+      <div style="width:36px;text-align:right;font-size:11px;color:${esc(pt.s==null?'var(--dim)':'var(--mid)')}">${esc(pt.s==null?'—':pt.s+'%')}</div>
     </div>`).join('')}
     <div style="font-size:11px;color:var(--dim);margin-top:6px">Mede execução, não a balança. Oscilação de peso não tira ponto.</div>
   </div>`;
@@ -970,36 +970,36 @@ function cutMealsHTML(iso){
   return cutCard(`
     ${cutSectionTitle('🍽️','Cardápio do dia','Mesmas refeições os 6 dias. Zero decisão. Janela '+w.start+' → '+w.end+'.')}
     ${meals.map((m,mi)=>`
-      <div style="background:var(--s2);border:1px solid ${done[mi]?'rgba(82,168,120,.4)':'var(--bdr)'};border-radius:12px;padding:12px;margin-bottom:10px">
+      <div style="background:var(--s2);border:1px solid ${esc(done[mi]?'rgba(82,168,120,.4)':'var(--bdr)')};border-radius:12px;padding:12px;margin-bottom:10px">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-          ${c?`<div onclick="cutToggleMeal('${iso}',${mi})" style="width:22px;height:22px;flex-shrink:0;border-radius:7px;border:1px solid ${done[mi]?'var(--green)':'var(--bdr2)'};background:${done[mi]?'var(--green)':'transparent'};display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:800;cursor:pointer">${done[mi]?'✓':''}</div>`:''}
+          ${c?`<div onclick="cutToggleMeal(${jsArg(iso)},${jsVal(mi)})" style="width:22px;height:22px;flex-shrink:0;border-radius:7px;border:1px solid ${esc(done[mi]?'var(--green)':'var(--bdr2)')};background:${esc(done[mi]?'var(--green)':'transparent')};display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:800;cursor:pointer">${esc(done[mi]?'✓':'')}</div>`:''}
           <div style="flex:1">
-            <div style="font-size:14px;color:var(--text);font-weight:700">${m.name}</div>
-            <div style="font-size:11px;color:var(--dim)">${m.time} · ${m.tag}</div>
+            <div style="font-size:14px;color:var(--text);font-weight:700">${esc(m.name)}</div>
+            <div style="font-size:11px;color:var(--dim)">${esc(m.time)} · ${esc(m.tag)}</div>
           </div>
           <div style="text-align:right">
-            <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--gold);font-style:italic;line-height:1">${m.kcal}</div>
+            <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--gold);font-style:italic;line-height:1">${esc(m.kcal)}</div>
             <div style="font-size:10px;color:var(--dim)">kcal</div>
           </div>
         </div>
         ${m.items.map(it=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--bdr)">
-          <div style="font-size:12px;color:var(--text)">${it.n}${it.hint?` <span style="color:var(--dim)">(${it.hint})</span>`:''}</div>
-          <div style="font-size:12px;color:var(--gold);white-space:nowrap;font-weight:700">${it.g} g</div>
+          <div style="font-size:12px;color:var(--text)">${esc(it.n)}${it.hint?` <span style="color:var(--dim)">(${esc(it.hint)})</span>`:''}</div>
+          <div style="font-size:12px;color:var(--gold);white-space:nowrap;font-weight:700">${esc(it.g)} g</div>
         </div>`).join('')}
-        <div style="font-size:11px;color:var(--mid);margin-top:7px">P ${m.p} g · C ${m.c} g · G ${m.f} g</div>
+        <div style="font-size:11px;color:var(--mid);margin-top:7px">P ${esc(m.p)} g · C ${esc(m.c)} g · G ${esc(m.f)} g</div>
       </div>`).join('')}
     <div style="display:flex;gap:8px;margin-top:4px">
       ${[['kcal',tot.kcal,plan.kcal],['P',tot.p,plan.prot],['C',tot.c,plan.carb],['G',tot.f,plan.fat]].map(t=>`
         <div style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:9px;padding:9px 4px;text-align:center">
-          <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;font-weight:700">${t[0]}</div>
-          <div style="font-family:'Bebas Neue',sans-serif;font-size:19px;color:var(--text);font-style:italic;line-height:1.1">${t[1]}</div>
-          <div style="font-size:10px;color:var(--dim)">alvo ${t[2]}</div>
+          <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;font-weight:700">${esc(t[0])}</div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:19px;color:var(--text);font-style:italic;line-height:1.1">${esc(t[1])}</div>
+          <div style="font-size:10px;color:var(--dim)">alvo ${esc(t[2])}</div>
         </div>`).join('')}
     </div>
     <div style="font-size:11px;color:var(--dim);margin-top:10px;line-height:1.5">Pesos em gramas, proteína e carboidrato já cozidos. Vegetais podem passar do peso à vontade. Café e chá sem açúcar liberados o dia todo.</div>
     ${cutFoldOpen('subs') ? `<div style="margin-top:12px">
       <div onclick="cutToggleFold('subs')" style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:6px;cursor:pointer">Trocas equivalentes ✕</div>
-      ${CUT_SUBS.map(s=>`<div style="font-size:11px;color:var(--mid);padding:4px 0;border-bottom:1px solid var(--bdr)"><span style="color:var(--text);font-weight:600">${s.de}</span> → ${s.por}</div>`).join('')}
+      ${CUT_SUBS.map(s=>`<div style="font-size:11px;color:var(--mid);padding:4px 0;border-bottom:1px solid var(--bdr)"><span style="color:var(--text);font-weight:600">${esc(s.de)}</span> → ${esc(s.por)}</div>`).join('')}
     </div>` : `<div onclick="cutToggleFold('subs')" style="margin-top:12px;font-size:12px;color:var(--gold);font-weight:700;cursor:pointer">🔁 Ver trocas equivalentes ›</div>`}
   `);
 }
@@ -1019,10 +1019,10 @@ function cutTrainHTML(i){
     : 'Se sentir tontura treinando em jejum, corte a sessão e coma. Isso não é falha, é segurança.';
   return cutCard(`
     ${cutSectionTitle('🏋️','Treino de hoje', tr?tr.focus:'')}
-    <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);letter-spacing:.5px;line-height:1.1;margin-bottom:6px">${tr?tr.name:'—'}</div>
-    ${sess?`<div style="font-size:12px;color:var(--mid);margin-bottom:10px">${(sess.exercises||[]).length} exercícios · cargas e progressão continuam vindo do motor normal do app.</div>`:''}
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);letter-spacing:.5px;line-height:1.1;margin-bottom:6px">${esc(tr?tr.name:'—')}</div>
+    ${sess?`<div style="font-size:12px;color:var(--mid);margin-bottom:10px">${esc((sess.exercises||[]).length)} exercícios · cargas e progressão continuam vindo do motor normal do app.</div>`:''}
     <div style="background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:11px 13px;font-size:12px;color:var(--mid);line-height:1.5;margin-bottom:10px">
-      ⏰ Treino às ${trainTime}. ${pre}<br>${post}
+      ⏰ Treino às ${esc(trainTime)}. ${esc(pre)}<br>${esc(post)}
     </div>
     <button onclick="goPage('workout')" class="btn btn-gold btn-full" style="font-size:12px">ABRIR O TREINO</button>
     <button onclick="cutRebuildTraining()" class="btn btn-outline btn-full" style="font-size:11px;margin-top:8px">REFAZER OS 6 TREINOS</button>
@@ -1039,20 +1039,20 @@ function cutProjectionHTML(){
     <div style="display:flex;gap:8px;margin-bottom:12px">
       <div style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:11px;text-align:center">
         <div style="font-size:10px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;font-weight:700">Balança</div>
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;font-style:italic;color:${pr.scaleChange<0?'var(--green)':'var(--text)'};line-height:1.1">${sign(D.weightUnit==='kg'?pr.scaleChange*0.453592:pr.scaleChange)}</div>
-        <div style="font-size:10px;color:var(--dim)">${cutWunit()} desde o dia 1</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;font-style:italic;color:${esc(pr.scaleChange<0?'var(--green)':'var(--text)')};line-height:1.1">${esc(sign(D.weightUnit==='kg'?pr.scaleChange*0.453592:pr.scaleChange))}</div>
+        <div style="font-size:10px;color:var(--dim)">${esc(cutWunit())} desde o dia 1</div>
       </div>
       <div style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:11px;text-align:center">
         <div style="font-size:10px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;font-weight:700">Gordura (est.)</div>
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;font-style:italic;color:var(--gold);line-height:1.1">-${(D.weightUnit==='kg'?pr.fatLb*0.453592:pr.fatLb).toFixed(2)}</div>
-        <div style="font-size:10px;color:var(--dim)">${cutWunit()} pelo déficit</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;font-style:italic;color:var(--gold);line-height:1.1">-${esc((D.weightUnit==='kg'?pr.fatLb*0.453592:pr.fatLb).toFixed(2))}</div>
+        <div style="font-size:10px;color:var(--dim)">${esc(cutWunit())} pelo déficit</div>
       </div>
     </div>
     <div style="font-size:12px;color:var(--mid);line-height:1.6">
-      Peso inicial: <strong style="color:var(--text)">${cutW(pr.start)}</strong><br>
-      Peso atual: <strong style="color:var(--text)">${cutW(pr.cur)}</strong>${pr.avg3?` · média dos últimos 3 dias: ${cutW(pr.avg3)}`:''}<br>
-      Déficit acumulado: <strong style="color:var(--text)">${pr.deficit.toLocaleString('pt-BR')} kcal</strong> em ${pr.daysWithFood} dia(s) registrado(s)<br>
-      Provável água, glicogênio e conteúdo intestinal: <strong style="color:var(--text)">${(D.weightUnit==='kg'?Math.abs(pr.otherLb)*0.453592:Math.abs(pr.otherLb)).toFixed(2)} ${cutWunit()}</strong>
+      Peso inicial: <strong style="color:var(--text)">${esc(cutW(pr.start))}</strong><br>
+      Peso atual: <strong style="color:var(--text)">${esc(cutW(pr.cur))}</strong>${pr.avg3?` · média dos últimos 3 dias: ${esc(cutW(pr.avg3))}`:''}<br>
+      Déficit acumulado: <strong style="color:var(--text)">${esc(pr.deficit.toLocaleString('pt-BR'))} kcal</strong> em ${esc(pr.daysWithFood)} dia(s) registrado(s)<br>
+      Provável água, glicogênio e conteúdo intestinal: <strong style="color:var(--text)">${esc((D.weightUnit==='kg'?Math.abs(pr.otherLb)*0.453592:Math.abs(pr.otherLb)).toFixed(2))} ${esc(cutWunit())}</strong>
     </div>
     <div style="font-size:11px;color:var(--dim);margin-top:10px;line-height:1.5">A parte "água/glicogênio/intestino" é o que sobra entre o que a balança mostrou e o que o déficit explica. Ela volta quando você voltar a comer normal. Isso é esperado e não é recaída.</div>
   `);
@@ -1063,7 +1063,7 @@ function cutSymptomsHTML(iso){
   return cutCard(`
     ${cutSectionTitle('🚨','Sintomas','Marque se acontecer. Marcar não é fracasso, é dado.')}
     <div style="display:flex;flex-wrap:wrap;gap:6px">
-      ${CUT_SYMPTOMS.map(s=>`<div onclick="cutToggleSymptom('${iso}','${s.k}')" style="padding:8px 11px;border-radius:18px;border:1px solid ${sym[s.k]?'var(--red)':'var(--bdr)'};background:${sym[s.k]?'var(--red-bg)':'var(--s2)'};color:${sym[s.k]?'var(--red)':'var(--mid)'};font-size:11px;font-weight:700;cursor:pointer">${sym[s.k]?'⚠️ ':''}${s.l}</div>`).join('')}
+      ${CUT_SYMPTOMS.map(s=>`<div onclick="cutToggleSymptom(${jsArg(iso)},${jsArg(s.k)})" style="padding:8px 11px;border-radius:18px;border:1px solid ${esc(sym[s.k]?'var(--red)':'var(--bdr)')};background:${esc(sym[s.k]?'var(--red-bg)':'var(--s2)')};color:${esc(sym[s.k]?'var(--red)':'var(--mid)')};font-size:11px;font-weight:700;cursor:pointer">${esc(sym[s.k]?'⚠️ ':'')}${esc(s.l)}</div>`).join('')}
     </div>
   `);
 }
@@ -1071,7 +1071,7 @@ function cutRedFlagHTML(){
   const rf=cutRedFlag(); if(!rf) return '';
   return `<div style="background:var(--red-bg);border:1px solid rgba(224,82,82,.45);border-radius:var(--r);padding:16px;margin:0 0 12px">
     <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--red);font-weight:800;margin-bottom:6px">🚨 Pare de apertar</div>
-    <div style="font-size:13px;color:var(--text);line-height:1.6">Você registrou ${rf.map(r=>(CUT_SYMPTOMS.find(s=>s.k===r.k)||{}).l).filter((v,i,a)=>a.indexOf(v)===i).join(', ').toLowerCase()} nas últimas 48 h. Nenhum aumento de déficit, de cardio ou de treino é recomendado agora.</div>
+    <div style="font-size:13px;color:var(--text);line-height:1.6">Você registrou ${esc(rf.map(r=>(CUT_SYMPTOMS.find(s=>s.k===r.k)||{}).l).filter((v,i,a)=>a.indexOf(v)===i).join(', ').toLowerCase())} nas últimas 48 h. Nenhum aumento de déficit, de cardio ou de treino é recomendado agora.</div>
     <div style="font-size:13px;color:var(--text);line-height:1.6;margin-top:8px">Hoje: coma o alvo cheio, beba água, durma. Dor no peito, desmaio, palpitação persistente ou confusão pedem avaliação médica agora, não amanhã.</div>
     <button onclick="cutStop()" class="btn btn-red btn-full" style="margin-top:12px;font-size:12px">ENCERRAR O CUT AGORA</button>
   </div>`;
@@ -1081,7 +1081,7 @@ function cutSafetyTextHTML(){
     ${cutSectionTitle('🛡️','Regras de segurança','Fixas. O app não vai sugerir nada fora disso.')}
     <div style="font-size:12px;color:var(--mid);line-height:1.7">
       Nada de diurético, laxante, sauna para perder água, corte de sal, redução de água, vômito, jejum de vários dias ou dia de quase zero caloria.<br>
-      Calorias nunca abaixo do piso de ${(cutState()?cutState().plan:cutComputePlan({})).floor} kcal.<br>
+      Calorias nunca abaixo do piso de ${esc((cutState()?cutState().plan:cutComputePlan({})).floor)} kcal.<br>
       Uma sessão de treino por dia. Sem duas ou três exaustivas.<br>
       Dia ruim não se paga no dia seguinte: o alvo continua o mesmo.<br>
       Sintoma importante interrompe qualquer recomendação de apertar.
@@ -1091,7 +1091,7 @@ function cutSafetyTextHTML(){
 function cutFooterHTML(){
   const c=cutState(); if(!c) return '';
   return `<div style="padding:0 0 30px">
-    <button onclick="cutStop()" class="btn btn-outline btn-full" style="font-size:11px;margin-bottom:8px">${c.stopped?'CUT ENCERRADO':'ENCERRAR O CUT'}</button>
+    <button onclick="cutStop()" class="btn btn-outline btn-full" style="font-size:11px;margin-bottom:8px">${esc(c.stopped?'CUT ENCERRADO':'ENCERRAR O CUT')}</button>
     <button onclick="cutReset()" class="btn btn-outline btn-full" style="font-size:11px;color:var(--red);border-color:rgba(224,82,82,.3)">APAGAR O CUT E COMEÇAR DE NOVO</button>
   </div>`;
 }
@@ -1135,30 +1135,30 @@ function cutReportHTML(stopped){
   const wu=cutWunit();
   const cv=v=>(D.weightUnit==='kg'?v*0.453592:v);
   const row=(k,v,sub)=>`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--bdr)">
-    <div style="flex:1"><div style="font-size:13px;color:var(--text)">${k}</div>${sub?`<div style="font-size:11px;color:var(--dim)">${sub}</div>`:''}</div>
-    <div style="font-family:'Bebas Neue',sans-serif;font-size:21px;color:var(--gold);font-style:italic;white-space:nowrap">${v}</div></div>`;
+    <div style="flex:1"><div style="font-size:13px;color:var(--text)">${esc(k)}</div>${sub?`<div style="font-size:11px;color:var(--dim)">${esc(sub)}</div>`:''}</div>
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:21px;color:var(--gold);font-style:italic;white-space:nowrap">${esc(v)}</div></div>`;
   const perDay=dates.map((d,i)=>{
     const s=cutScore(d); const l=logs[i];
     return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--bdr)">
-      <div style="width:54px;font-size:11px;color:var(--mid);font-weight:700">DIA ${i+1}</div>
-      <div style="flex:1;font-size:11px;color:var(--dim)">${l.kcal!=null?l.kcal+' kcal':'—'} · ${l.prot!=null?l.prot+'g P':'—'} · ${l.steps!=null?Math.round(l.steps/100)/10+'k passos':'—'}${l.lift?' · treino ✓':''}</div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;font-style:italic;color:${s&&s.score>=70?'var(--green)':'var(--gold)'}">${s?s.score:'—'}</div>
+      <div style="width:54px;font-size:11px;color:var(--mid);font-weight:700">DIA ${esc(i+1)}</div>
+      <div style="flex:1;font-size:11px;color:var(--dim)">${esc(l.kcal!=null?l.kcal+' kcal':'—')} · ${esc(l.prot!=null?l.prot+'g P':'—')} · ${esc(l.steps!=null?Math.round(l.steps/100)/10+'k passos':'—')}${esc(l.lift?' · treino ✓':'')}</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;font-style:italic;color:${esc(s&&s.score>=70?'var(--green)':'var(--gold)')}">${esc(s?s.score:'—')}</div>
     </div>`;
   }).join('');
   return `
   ${cutCard(`
-    <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">${stopped?'Cut encerrado antes do fim':'Resultado'}</div>
+    <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">${esc(stopped?'Cut encerrado antes do fim':'Resultado')}</div>
     <div style="font-family:'Bebas Neue',sans-serif;font-size:34px;color:var(--text);letter-spacing:1px;line-height:1.05;margin:4px 0 10px">OPUS X 6-DAY CUT RESULT</div>
     <div style="display:flex;gap:8px">
       <div style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:12px;padding:12px;text-align:center">
         <div style="font-size:10px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;font-weight:700">Weight lost</div>
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;font-style:italic;color:${lost>0?'var(--green)':'var(--text)'};line-height:1.1">${cv(lost).toFixed(2)}</div>
-        <div style="font-size:10px;color:var(--dim)">${wu} na balança</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;font-style:italic;color:${esc(lost>0?'var(--green)':'var(--text)')};line-height:1.1">${cv(lost).toFixed(2)}</div>
+        <div style="font-size:10px;color:var(--dim)">${esc(wu)} na balança</div>
       </div>
       <div style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:12px;padding:12px;text-align:center">
         <div style="font-size:10px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;font-weight:700">Estimated fat lost</div>
         <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;font-style:italic;color:var(--gold);line-height:1.1">${cv(pr.fatLb).toFixed(2)}</div>
-        <div style="font-size:10px;color:var(--dim)">${wu} pelo déficit</div>
+        <div style="font-size:10px;color:var(--dim)">${esc(wu)} pelo déficit</div>
       </div>
     </div>
     <div style="font-size:11px;color:var(--dim);margin-top:10px;line-height:1.5">A diferença entre os dois é água, glicogênio e conteúdo intestinal. Isso volta e não significa que você engordou.</div>
@@ -1188,7 +1188,7 @@ function cutReportHTML(stopped){
   ${cutCard(`
     ${cutSectionTitle('⚖️','Medição final','Sexta de manhã já vale. Se quiser os 6 dias fechados, meça também no sábado de manhã e registre aqui.')}
     <div style="display:flex;gap:8px;margin-bottom:8px">
-      <input id="cut-final-w" type="number" inputmode="decimal" step=".1" placeholder="peso final (${wu})" style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-family:'Bebas Neue',sans-serif;font-size:22px;font-style:italic;padding:9px 12px;outline:none">
+      <input id="cut-final-w" type="number" inputmode="decimal" step=".1" placeholder="peso final (${esc(wu)})" style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-family:'Bebas Neue',sans-serif;font-size:22px;font-style:italic;padding:9px 12px;outline:none">
       <button onclick="cutSaveFinalWeight()" style="background:var(--gold);color:var(--gold-ink);border:none;border-radius:8px;font-size:11px;font-weight:800;letter-spacing:1px;padding:0 14px;cursor:pointer">SALVAR</button>
     </div>
     <div style="display:flex;gap:8px">
@@ -1199,7 +1199,7 @@ function cutReportHTML(stopped){
   ${cutCard(`
     ${cutSectionTitle('➡️','Depois do cut','')}
     <div style="font-size:12px;color:var(--mid);line-height:1.7">
-      Volte para a manutenção em 2 ou 3 dias, subindo o carboidrato aos poucos. A balança vai subir 1 a 2 ${wu} de água e glicogênio: isso não é gordura.<br>
+      Volte para a manutenção em 2 ou 3 dias, subindo o carboidrato aos poucos. A balança vai subir 1 a 2 ${esc(wu)} de água e glicogênio: isso não é gordura.<br>
       Mantenha a proteína no mesmo nível.<br>
       Se quiser continuar perdendo, o déficit sustentável é bem menor que o destes 6 dias (algo perto de 15% a 20% do TDEE).
     </div>
@@ -1229,7 +1229,7 @@ function renderCutHome(){
   if(c.stopped || i>=CUT_TOTAL_DAYS){
     el.innerHTML=`<div onclick="goPage('cut')" style="background:var(--s1);border:1px solid rgba(201,169,110,.3);border-radius:18px;padding:14px;cursor:pointer;display:flex;align-items:center;gap:12px">
       <div style="font-size:20px">🏁</div>
-      <div style="flex:1"><div style="font-size:13px;color:var(--gold);font-weight:800">6-DAY CUT ${c.stopped?'encerrado':'concluído'}</div><div style="font-size:11px;color:var(--dim)">Toque para ver o resultado.</div></div>
+      <div style="flex:1"><div style="font-size:13px;color:var(--gold);font-weight:800">6-DAY CUT ${esc(c.stopped?'encerrado':'concluído')}</div><div style="font-size:11px;color:var(--dim)">Toque para ver o resultado.</div></div>
       <div style="color:var(--gold);font-size:18px;font-weight:700">›</div>
     </div>`;
     return;
@@ -1238,25 +1238,25 @@ function renderCutHome(){
     const d=Math.max(0, diffDaysISO(todayISO(), c.dates[0]));
     el.innerHTML=`<div onclick="goPage('cut')" style="background:linear-gradient(150deg,var(--gold-bg),var(--s1));border:1px solid rgba(201,169,110,.35);border-radius:18px;padding:15px;cursor:pointer">
       <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">6-DAY CUT</div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);letter-spacing:1px;line-height:1.1">COMEÇA EM ${d} DIA${d===1?'':'S'}</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);letter-spacing:1px;line-height:1.1">COMEÇA EM ${esc(d)} DIA${esc(d===1?'':'S')}</div>
     </div>`;
     return;
   }
   const p=c.plan, l=cutLogOf(c.dates[i]), s=cutScore(c.dates[i]);
-  const chip=(lbl,val,ok)=>`<div style="flex:1;min-width:0;background:var(--s2);border:1px solid ${ok?'rgba(82,168,120,.35)':'var(--bdr)'};border-radius:10px;padding:8px 4px;text-align:center">
-    <div style="font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--dim);font-weight:700">${lbl}</div>
-    <div style="font-family:'Bebas Neue',sans-serif;font-size:16px;font-style:italic;color:${ok?'var(--green)':'var(--text)'};line-height:1.2">${val}</div></div>`;
+  const chip=(lbl,val,ok)=>`<div style="flex:1;min-width:0;background:var(--s2);border:1px solid ${esc(ok?'rgba(82,168,120,.35)':'var(--bdr)')};border-radius:10px;padding:8px 4px;text-align:center">
+    <div style="font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--dim);font-weight:700">${esc(lbl)}</div>
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:16px;font-style:italic;color:${esc(ok?'var(--green)':'var(--text)')};line-height:1.2">${esc(val)}</div></div>`;
   const tr=cutTrainingOfDay(i);
   el.innerHTML=`<div onclick="goPage('cut')" style="background:linear-gradient(150deg,var(--gold-bg),var(--s1));border:1px solid rgba(201,169,110,.4);border-radius:18px;padding:15px;cursor:pointer">
     <div style="display:flex;align-items:flex-start;justify-content:space-between">
       <div>
         <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">🔥 6-Day Cut</div>
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--text);letter-spacing:1px;line-height:1">DAY ${i+1} OF 6</div>
-        <div style="font-size:11px;color:var(--mid);margin-top:2px">${tr?tr.name.replace(/^DIA \d+ · /,''):''}</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--text);letter-spacing:1px;line-height:1">DAY ${esc(i+1)} OF 6</div>
+        <div style="font-size:11px;color:var(--mid);margin-top:2px">${esc(tr?tr.name.replace(/^DIA \d+ · /,''):'')}</div>
       </div>
       <div style="text-align:right">
         <div style="font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700">Score</div>
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;font-style:italic;color:${s&&s.score>=70?'var(--green)':'var(--gold)'};line-height:1">${s?s.score:0}</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;font-style:italic;color:${esc(s&&s.score>=70?'var(--green)':'var(--gold)')};line-height:1">${esc(s?s.score:0)}</div>
       </div>
     </div>
     <div style="display:flex;gap:6px;margin-top:11px">

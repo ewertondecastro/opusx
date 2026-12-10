@@ -19,8 +19,8 @@ function celebrate(title, sub){
     bit.style.animation = `confettiFall ${dur}s ${delay}s cubic-bezier(.3,.1,.5,1) forwards`;
     layer.appendChild(bit);
   }
-  setEl('celeb-title', title || 'FEITO!');
-  setEl('celeb-sub', sub || '');
+  setEl('celeb-title', esc(title || 'FEITO!'));
+  setEl('celeb-sub', esc(sub || ''));
   banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show');
   if(navigator.vibrate) navigator.vibrate([40,60,40,60,120]);
   setTimeout(()=>{ banner.classList.remove('show'); }, 3200);

@@ -16,8 +16,8 @@ function buildTimerTicks() {
     const r1=isMaj?116:120, r2=140;
     const x1=(130+r1*Math.cos(rad)).toFixed(1), y1=(130+r1*Math.sin(rad)).toFixed(1);
     const x2=(130+r2*Math.cos(rad)).toFixed(1), y2=(130+r2*Math.sin(rad)).toFixed(1);
-    h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--bg)" stroke-width="${isMaj?1.5:.8}" stroke-linecap="round"/>`;
-    if(isMaj&&i>0){const lr=108,lx=(130+lr*Math.cos(rad)).toFixed(1),ly=(130+lr*Math.sin(rad)+4).toFixed(1);h+=`<text x="${lx}" y="${ly}" text-anchor="middle" font-size="10" fill="var(--dim)" font-family="'Inter',sans-serif">${i}h</text>`;}
+    h += `<line x1="${esc(x1)}" y1="${esc(y1)}" x2="${esc(x2)}" y2="${esc(y2)}" stroke="var(--bg)" stroke-width="${esc(isMaj?1.5:.8)}" stroke-linecap="round"/>`;
+    if(isMaj&&i>0){const lr=108,lx=(130+lr*Math.cos(rad)).toFixed(1),ly=(130+lr*Math.sin(rad)+4).toFixed(1);h+=`<text x="${esc(lx)}" y="${esc(ly)}" text-anchor="middle" font-size="10" fill="var(--dim)" font-family="'Inter',sans-serif">${esc(i)}h</text>`;}
   }
   const el = document.getElementById('t-ticks');
   if(el) el.innerHTML = h;
@@ -28,10 +28,10 @@ function buildZones() {
   if(!list) return;
   const visible = ZONES.filter(z => z.h <= Math.max(D.fastH+2,12));
   list.innerHTML = visible.map(z => `
-    <div class="zone-row" id="zr-${z.h}" data-from="${z.h}">
-      <div class="zone-bar" style="background:${z.color}"></div>
-      <div class="zone-info"><div class="zone-name">${tr(z.ck+'_name')}</div><div class="zone-desc">${tr(z.ck+'_desc')}</div></div>
-      <div class="zone-h">${z.h}h</div>
+    <div class="zone-row" id="zr-${esc(z.h)}" data-from="${esc(z.h)}">
+      <div class="zone-bar" style="background:${esc(z.color)}"></div>
+      <div class="zone-info"><div class="zone-name">${esc(tr(z.ck+'_name'))}</div><div class="zone-desc">${esc(tr(z.ck+'_desc'))}</div></div>
+      <div class="zone-h">${esc(z.h)}h</div>
     </div>`).join('');
 }
 
@@ -71,13 +71,13 @@ function openFastInfo(h){
   document.getElementById('fastinfo-body').innerHTML = `
     <div style="background:var(--green-bg);border:1px solid rgba(82,168,120,.25);border-radius:var(--rs);padding:14px;margin-bottom:10px">
       <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--green);font-weight:700;margin-bottom:8px">✓ Benefícios</div>
-      ${info.benef.map(b=>`<div style="font-size:14px;color:var(--text);line-height:1.55;margin-bottom:6px">• ${b}</div>`).join('')}
+      ${info.benef.map(b=>`<div style="font-size:14px;color:var(--text);line-height:1.55;margin-bottom:6px">• ${esc(b)}</div>`).join('')}
     </div>
     <div style="background:var(--red-bg);border:1px solid rgba(224,82,82,.25);border-radius:var(--rs);padding:14px;margin-bottom:10px">
       <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);font-weight:700;margin-bottom:8px">⚠ Cuidados</div>
-      ${info.cuid.map(c=>`<div style="font-size:14px;color:var(--text);line-height:1.55;margin-bottom:6px">• ${c}</div>`).join('')}
+      ${info.cuid.map(c=>`<div style="font-size:14px;color:var(--text);line-height:1.55;margin-bottom:6px">• ${esc(c)}</div>`).join('')}
     </div>
-    <div style="font-size:12px;color:var(--dim);line-height:1.55;padding:0 4px">${FAST_CONTRA}</div>`;
+    <div style="font-size:12px;color:var(--dim);line-height:1.55;padding:0 4px">${esc(FAST_CONTRA)}</div>`;
   track('fast_info_open', {h});
   openSheet('fastinfo-ov');
 }

@@ -236,24 +236,24 @@ function rxShort(rx){
 function rxBoxHTML(rx, ex, exKey, altCall){
   const st=RX_STYLE[rx.action]||RX_STYLE.hold;
   const enc=encodeURIComponent(ex.name);
-  const altName=(ex._substituted?ex._origName:ex.name).replace(/^[A-D]\d\)\s*/,'').replace(/'/g,'').trim();
-  const swapCall = altCall || `openAlternatives('${altName}','cu','${exKey}')`;
+  const altName=(ex._substituted?ex._origName:ex.name).replace(/^[A-D]\d\)\s*/,'').trim();
+  const swapCall = altCall || `openAlternatives(${jsArg(altName)},'cu',${jsArg(exKey)})`;
   const rg=rx.range;
   const schemeLbl = (!rx.unit && rg) ? `faixa ${rg.lo}–${rg.hi}${activeRepScheme()!=='plan'?' · '+REP_SCHEMES[activeRepScheme()].label.toLowerCase():''}` : '';
   return `<div style="padding:12px 14px;border-top:1px solid var(--bdr);background:rgba(201,169,110,.06)">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
-      <span style="font-size:10px;letter-spacing:1.5px;font-weight:800;color:${st.color}">${st.icon} ${st.label}</span>
-      <span style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--text);font-style:italic;line-height:1">${rx.sets}×${rx.repsTarget}${rx.unit||''}${rx.load!=null?`<span style="font-size:14px;color:var(--gold);font-style:normal"> · ${rx.load} lb</span>`:''}</span>
+      <span style="font-size:10px;letter-spacing:1.5px;font-weight:800;color:${esc(st.color)}">${esc(st.icon)} ${esc(st.label)}</span>
+      <span style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--text);font-style:italic;line-height:1">${esc(rx.sets)}×${esc(rx.repsTarget)}${esc(rx.unit||'')}${rx.load!=null?`<span style="font-size:14px;color:var(--gold);font-style:normal"> · ${esc(rx.load)} lb</span>`:''}</span>
     </div>
-    ${schemeLbl?`<div style="font-size:10px;color:var(--dim);letter-spacing:.5px;margin-bottom:6px;text-transform:uppercase;font-weight:700">${schemeLbl}</div>`:''}
-    <div style="font-size:13px;color:var(--mid);line-height:1.5">${rx.why}</div>
+    ${schemeLbl?`<div style="font-size:10px;color:var(--dim);letter-spacing:.5px;margin-bottom:6px;text-transform:uppercase;font-weight:700">${esc(schemeLbl)}</div>`:''}
+    <div style="font-size:13px;color:var(--mid);line-height:1.5">${esc(rx.why)}</div>
     <div style="font-size:12px;color:var(--text);line-height:1.5;margin-top:8px;padding:8px 10px;background:var(--s2);border-radius:8px">✍️ As séries abaixo já vêm com o alvo. <strong>Fez exatamente isso? Só marque ✓.</strong> Fez menos ou mais? <strong>Troque o número antes de marcar.</strong></div>
     ${rx.action==='swap'?`<button onclick="${swapCall}" style="width:100%;margin-top:10px;padding:9px;background:var(--red-bg);border:1px solid rgba(224,82,82,.35);border-radius:8px;color:var(--red);font-size:12px;font-weight:700;cursor:pointer">🔁 Ver substitutos</button>`:''}
     <div style="font-size:10px;color:var(--dim);margin-top:10px;margin-bottom:4px">Como foi a carga hoje? (ajusta a próxima)</div>
     <div style="display:flex;gap:6px">
-      <button onclick="rateEffort('${enc}','easy')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">😅 Fácil</button>
-      <button onclick="rateEffort('${enc}','ok')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">👍 Na medida</button>
-      <button onclick="rateEffort('${enc}','hard')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">🥵 Difícil</button>
+      <button onclick="rateEffort(${jsArg(enc)},'easy')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">😅 Fácil</button>
+      <button onclick="rateEffort(${jsArg(enc)},'ok')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">👍 Na medida</button>
+      <button onclick="rateEffort(${jsArg(enc)},'hard')" style="flex:1;padding:7px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:11px;font-weight:700;cursor:pointer">🥵 Difícil</button>
     </div>
   </div>`;
 }
@@ -263,13 +263,13 @@ function rxSessionSummary(exercises, opts){
   const c={load:0,reps:0,volume:0,hold:0,reduce:0,swap:0,deload:0,calibrate:0};
   (exercises||[]).forEach(e=>{ const rx=prescribe(e.name,e,opts); if(rx) c[rx.action]=(c[rx.action]||0)+1; });
   const parts=[];
-  if(c.load) parts.push(`<span style="color:var(--green)">⬆️ carga em ${c.load}</span>`);
-  if(c.volume) parts.push(`<span style="color:var(--green)">📈 +1 série em ${c.volume}</span>`);
-  if(c.reps) parts.push(`<span style="color:var(--gold)">➕ reps em ${c.reps}</span>`);
-  if(c.hold+c.reduce) parts.push(`<span style="color:var(--mid)">⏸️ manter ${c.hold+c.reduce}</span>`);
-  if(c.swap) parts.push(`<span style="color:var(--red)">🔁 trocar ${c.swap}</span>`);
+  if(c.load) parts.push(`<span style="color:var(--green)">⬆️ carga em ${esc(c.load)}</span>`);
+  if(c.volume) parts.push(`<span style="color:var(--green)">📈 +1 série em ${esc(c.volume)}</span>`);
+  if(c.reps) parts.push(`<span style="color:var(--gold)">➕ reps em ${esc(c.reps)}</span>`);
+  if(c.hold+c.reduce) parts.push(`<span style="color:var(--mid)">⏸️ manter ${esc(c.hold+c.reduce)}</span>`);
+  if(c.swap) parts.push(`<span style="color:var(--red)">🔁 trocar ${esc(c.swap)}</span>`);
   if(c.deload) parts.push(`<span style="color:var(--blue)">🌙 semana leve</span>`);
-  if(c.calibrate) parts.push(`<span style="color:var(--dim)">🎯 calibrar ${c.calibrate}</span>`);
+  if(c.calibrate) parts.push(`<span style="color:var(--dim)">🎯 calibrar ${esc(c.calibrate)}</span>`);
   if(!parts.length) return '';
   return `<div style="padding:10px 16px;border-bottom:1px solid var(--bdr);background:var(--s1);font-size:12px;font-weight:700;line-height:1.7">
     <span style="font-size:10px;letter-spacing:1.5px;color:var(--dim);font-weight:800;margin-right:6px">📈 PROGRESSÃO DE HOJE</span>${parts.join(' <span style="color:var(--dim)">·</span> ')}
@@ -313,7 +313,7 @@ function renderDeloadCard(){
     const until=new Date(D.deloadUntil).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
     el.innerHTML=`<div style="margin:0 14px 12px;padding:14px 16px;background:var(--blue-bg);border:1px solid rgba(82,137,201,.35);border-radius:var(--r);display:flex;align-items:center;gap:12px">
       <div style="font-size:22px">🌙</div>
-      <div style="flex:1"><div style="font-size:13px;color:var(--blue);font-weight:800">Semana leve ativa até ${until}</div><div style="font-size:11px;color:var(--mid)">Cargas −15% e 1 série a menos. Volte mais forte.</div></div>
+      <div style="flex:1"><div style="font-size:13px;color:var(--blue);font-weight:800">Semana leve ativa até ${esc(until)}</div><div style="font-size:11px;color:var(--mid)">Cargas −15% e 1 série a menos. Volte mais forte.</div></div>
       <button onclick="endDeload()" style="background:transparent;border:1px solid var(--bdr2);border-radius:6px;color:var(--dim);font-size:11px;font-weight:700;padding:6px 10px;cursor:pointer">Encerrar</button>
     </div>`;
   } else if(deloadDue()){
@@ -424,9 +424,9 @@ function renderVolumeWeek(){
     const low=foco && e.sets<10;
     const col = low?'var(--red)':(e.sets>=10?'var(--green)':'var(--gold)');
     return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:7px">
-      <div style="width:80px;font-size:12px;color:${foco?'var(--gold)':'var(--mid)'};font-weight:${foco?'700':'500'}">${_VOL_LABEL[e.m]}</div>
-      <div style="flex:1;height:10px;background:var(--s2);border-radius:5px;overflow:hidden"><div style="height:100%;width:${Math.round(e.sets/max*100)}%;background:${col}"></div></div>
-      <div style="width:56px;text-align:right;font-size:12px;color:var(--text);font-weight:700">${e.sets} séries</div>
+      <div style="width:80px;font-size:12px;color:${esc(foco?'var(--gold)':'var(--mid)')};font-weight:${esc(foco?'700':'500')}">${esc(_VOL_LABEL[e.m])}</div>
+      <div style="flex:1;height:10px;background:var(--s2);border-radius:5px;overflow:hidden"><div style="height:100%;width:${Math.round(e.sets/max*100)}%;background:${esc(col)}"></div></div>
+      <div style="width:56px;text-align:right;font-size:12px;color:var(--text);font-weight:700">${esc(e.sets)} séries</div>
     </div>`;
   }).join('') + `<div style="font-size:10px;color:var(--dim);margin-top:6px;line-height:1.5">Alvo p/ crescer: ~10–16 séries por grupo/semana. Em <span style="color:var(--gold)">dourado</span> seus grupos-foco (costas, ombro, braço). <span style="color:var(--red)">Vermelho</span> = está baixo.</div>`;
 }
@@ -451,11 +451,11 @@ function renderRecovery(){
   });
   const fresh=rows.filter(r=>r.fresh).length;
   const pills=rows.map(r=>`<div style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;background:var(--s2);border:1px solid var(--bdr);border-radius:16px;margin:0 6px 6px 0">
-    <span style="width:8px;height:8px;border-radius:50%;background:${r.col};display:inline-block"></span>
-    <span style="font-size:12px;color:var(--text)">${r.l}</span></div>`).join('');
+    <span style="width:8px;height:8px;border-radius:50%;background:${esc(r.col)};display:inline-block"></span>
+    <span style="font-size:12px;color:var(--text)">${esc(r.l)}</span></div>`).join('');
   el.innerHTML=`<div style="margin:0 14px 12px;background:var(--s1);border:1px solid var(--bdr);border-radius:16px;padding:16px">
     <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:10px">
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:34px;color:var(--green);line-height:1;font-style:italic">${fresh}</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:34px;color:var(--green);line-height:1;font-style:italic">${esc(fresh)}</div>
       <div><div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800">Músculos frescos</div><div style="font-size:11px;color:var(--dim)">prontos pra treinar hoje</div></div>
     </div>
     <div style="display:flex;flex-wrap:wrap">${pills}</div>
@@ -473,15 +473,15 @@ function renderReadiness(){
     el.innerHTML=`<div style="margin:0 14px 12px;padding:14px;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r)">
       <div style="font-size:12px;color:var(--mid);margin-bottom:10px">☀️ Como você está hoje? Ajusto a carga/intensidade do dia.</div>
       <div style="display:flex;gap:8px">
-        <button onclick="setReadiness('low')" style="${btn}">😴<br>Fraco</button>
-        <button onclick="setReadiness('ok')" style="${btn}">😐<br>Ok</button>
-        <button onclick="setReadiness('high')" style="${btn}">💪<br>Forte</button>
+        <button onclick="setReadiness('low')" style="${esc(btn)}">😴<br>Fraco</button>
+        <button onclick="setReadiness('ok')" style="${esc(btn)}">😐<br>Ok</button>
+        <button onclick="setReadiness('high')" style="${esc(btn)}">💪<br>Forte</button>
       </div>
     </div>`;
   } else {
     const lbl={low:'😴 Fraco — hoje mais leve',ok:'😐 Ok',high:'💪 Forte'}[r]||r;
     el.innerHTML=`<div style="margin:0 14px 12px;padding:10px 14px;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);display:flex;align-items:center;justify-content:space-between">
-      <div style="font-size:12px;color:var(--mid)">Prontidão hoje: <strong style="color:var(--text)">${lbl}</strong></div>
+      <div style="font-size:12px;color:var(--mid)">Prontidão hoje: <strong style="color:var(--text)">${esc(lbl)}</strong></div>
       <button onclick="clearReadiness()" style="background:transparent;border:none;color:var(--gold);font-size:11px;font-weight:700;cursor:pointer">✎ mudar</button>
     </div>`;
   }

@@ -163,12 +163,12 @@ function renderReportsHistory() {
   list.innerHTML = reports.slice(0,20).map((r,i) => {
     const d = new Date(r.ts).toLocaleDateString('pt-BR',{month:'short',day:'numeric',year:'2-digit'});
     const preview = r.text.replace(/\*\*/g,'').slice(0,80)+'…';
-    return `<div style="padding:14px 16px;border-bottom:1px solid var(--bdr);cursor:pointer" onclick="viewSavedReport(${i})">
+    return `<div style="padding:14px 16px;border-bottom:1px solid var(--bdr);cursor:pointer" onclick="viewSavedReport(${jsVal(i)})">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-        <div class="badge badge-gold" style="font-size:10px">${r.label}</div>
-        <div style="font-size:11px;color:var(--dim)">${d}</div>
+        <div class="badge badge-gold" style="font-size:10px">${esc(r.label)}</div>
+        <div style="font-size:11px;color:var(--dim)">${esc(d)}</div>
       </div>
-      <div style="font-size:13px;color:var(--mid);line-height:1.5;margin-top:6px">${preview}</div>
+      <div style="font-size:13px;color:var(--mid);line-height:1.5;margin-top:6px">${esc(preview)}</div>
     </div>`;
   }).join('');
 }
@@ -321,12 +321,12 @@ function openStreakDetail() {
     {label:'Jejuns completos', icon:'✅', val:fastComplete+'/'+fastCount, sub:'meta atingida', color:'var(--green)'},
   ].map(s=>`
     <div style="display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--bdr)">
-      <div style="font-size:24px">${s.icon}</div>
+      <div style="font-size:24px">${esc(s.icon)}</div>
       <div style="flex:1">
-        <div style="font-size:14px;color:var(--mid);font-weight:600">${s.label}</div>
-        <div style="font-size:12px;color:var(--dim);margin-top:2px">${s.sub}</div>
+        <div style="font-size:14px;color:var(--mid);font-weight:600">${esc(s.label)}</div>
+        <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(s.sub)}</div>
       </div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:32px;color:${s.color};letter-spacing:.5px">${s.val}</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:32px;color:${esc(s.color)};letter-spacing:.5px">${esc(s.val)}</div>
     </div>`).join('');
 
   openSheet('streak-detail-ov');

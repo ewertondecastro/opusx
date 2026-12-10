@@ -49,13 +49,13 @@ function renderFastCoach(){
   const info = FAST_INFO[s.h];
   const isCurrent = D.fastH === s.h;
   body.innerHTML = `
-    <div style="font-size:13px;color:var(--mid);line-height:1.6;margin-bottom:12px">${s.why}</div>
+    <div style="font-size:13px;color:var(--mid);line-height:1.6;margin-bottom:12px">${esc(s.why)}</div>
     <div style="display:flex;align-items:center;gap:12px;background:var(--gold-bg);border:1px solid rgba(201,169,110,.25);border-radius:var(--rs);padding:14px">
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--gold);letter-spacing:.5px;flex-shrink:0">${info.nome}</div>
-      <div style="flex:1;font-size:12px;color:var(--mid)">Recomendado pra você${isCurrent?' · já selecionado ✓':''}</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--gold);letter-spacing:.5px;flex-shrink:0">${esc(info.nome)}</div>
+      <div style="flex:1;font-size:12px;color:var(--mid)">Recomendado pra você${esc(isCurrent?' · já selecionado ✓':'')}</div>
       ${isCurrent
-        ? `<button onclick="openFastInfo(${s.h})" style="padding:9px 12px;background:var(--s1);border:1px solid var(--bdr);border-radius:6px;color:var(--gold);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">Ver detalhes</button>`
-        : `<button onclick="applyCoachProto(${s.h})" style="padding:9px 12px;background:var(--gold);border:none;border-radius:6px;color:var(--gold-ink);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">Usar este</button>`}
+        ? `<button onclick="openFastInfo(${jsVal(s.h)})" style="padding:9px 12px;background:var(--s1);border:1px solid var(--bdr);border-radius:6px;color:var(--gold);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">Ver detalhes</button>`
+        : `<button onclick="applyCoachProto(${jsVal(s.h)})" style="padding:9px 12px;background:var(--gold);border:none;border-radius:6px;color:var(--gold-ink);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">Usar este</button>`}
     </div>`;
 }
 

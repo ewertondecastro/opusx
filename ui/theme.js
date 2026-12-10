@@ -42,15 +42,15 @@ function renderThemePicker(){
   const modeRow = `<div style="display:flex;gap:8px;margin-bottom:14px">
     ${[['dark','🌙 Escuro'],['light','☀️ Claro']].map(([m,lbl])=>{
       const on = m===mode;
-      return `<div onclick="setMode('${m}')" style="flex:1;text-align:center;cursor:pointer;padding:10px;border-radius:8px;border:1.5px solid ${on?'var(--gold)':'var(--bdr)'};background:${on?'var(--gold-bg)':'var(--s2)'};font-size:13px;font-weight:700;color:${on?'var(--gold)':'var(--mid)'}">${lbl}</div>`;
+      return `<div onclick="setMode(${jsArg(m)})" style="flex:1;text-align:center;cursor:pointer;padding:10px;border-radius:8px;border:1.5px solid ${esc(on?'var(--gold)':'var(--bdr)')};background:${esc(on?'var(--gold-bg)':'var(--s2)')};font-size:13px;font-weight:700;color:${esc(on?'var(--gold)':'var(--mid)')}">${esc(lbl)}</div>`;
     }).join('')}
   </div>`;
   const swatches = `<div style="display:flex;gap:10px">${Object.keys(THEMES).map(k=>{
     const t = THEMES[k];
     const on = k===current;
-    return `<div onclick="setTheme('${k}')" style="flex:1;min-width:60px;cursor:pointer;text-align:center">
-      <div style="width:100%;height:38px;border-radius:8px;background:${t.swatch};border:2.5px solid ${on?'var(--text)':'transparent'};box-shadow:0 0 0 1px var(--bdr)"></div>
-      <div style="font-size:11px;margin-top:5px;color:${on?'var(--text)':'var(--dim)'};font-weight:${on?'700':'400'}">${t.name}</div>
+    return `<div onclick="setTheme(${jsArg(k)})" style="flex:1;min-width:60px;cursor:pointer;text-align:center">
+      <div style="width:100%;height:38px;border-radius:8px;background:${esc(t.swatch)};border:2.5px solid ${esc(on?'var(--text)':'transparent')};box-shadow:0 0 0 1px var(--bdr)"></div>
+      <div style="font-size:11px;margin-top:5px;color:${esc(on?'var(--text)':'var(--dim)')};font-weight:${esc(on?'700':'400')}">${esc(t.name)}</div>
     </div>`;
   }).join('')}</div>`;
   wraps.forEach(w=>{ w.innerHTML = modeRow + swatches; });

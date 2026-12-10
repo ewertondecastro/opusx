@@ -16,7 +16,7 @@ function renderProfilePage() {
     const on=(typeof getGistToken==='function')?!!getGistToken():false;
     if(!on){ bl.innerHTML='<span style="color:var(--red,#E05252)">⚠️ Backup na nuvem desligado.</span> Seus dados estão só neste aparelho.'; }
     else { const ts=(typeof lastSyncTs==='function')?lastSyncTs():0; const stale=!ts||(Date.now()-ts>24*3600000);
-      bl.innerHTML= stale ? `<span style="color:var(--gold)">⚠️ Backup pode estar desatualizado.</span> ${ts?'Último '+timeAgoPt(ts)+'.':''}` : `<span style="color:var(--green)">✓ Backup na nuvem ${timeAgoPt(ts)}.</span>`; }
+      bl.innerHTML= stale ? `<span style="color:var(--gold)">⚠️ Backup pode estar desatualizado.</span> ${esc(ts?'Último '+timeAgoPt(ts)+'.':'')}` : `<span style="color:var(--green)">✓ Backup na nuvem ${esc(timeAgoPt(ts))}.</span>`; }
   }
   // Preenche email da conta
   const emailEl = document.getElementById('auth-user-email');
@@ -25,15 +25,15 @@ function renderProfilePage() {
   const name = D.name || '—';
   const initials = name.split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase();
 
-  setEl('profile-name-display', name);
-  setEl('profile-avatar-init', initials);
+  setEl('profile-name-display', esc(name));
+  setEl('profile-avatar-init', esc(initials));
 
   const goalLabels = {recomp:'Recomposição',hyper:'Hipertrofia',fat:'Perda de gordura',strength:'Força',endurance:'Condicionamento',glutes:'Glúteos & pernas',mobility:'Mobilidade',health:'Saúde geral'};
   const levelLabels = {beginner:'Iniciante',inter:'Intermediário',adv:'Avançado'};
   const goalsArr = Array.isArray(p.goals) ? p.goals : (p.goal ? [p.goal] : []);
   const goalParts = goalsArr.map(g=>goalLabels[g]||g);
   if(p.goalCustom) goalParts.push(p.goalCustom);
-  setEl('profile-goal-display', goalParts.length ? goalParts.join(' · ') : 'Objetivo não definido');
+  setEl('profile-goal-display', esc(goalParts.length ? goalParts.join(' · ') : 'Objetivo não definido'));
   setEl('profile-level-display', levelLabels[p.level] || 'Nível não definido');
 
   // Stats
@@ -90,14 +90,14 @@ function renderProfilePage() {
   const dl = document.getElementById('profile-details-list');
   if(dl) dl.innerHTML = details.map(d=>`
     <div style="display:flex;justify-content:space-between;align-items:center;padding:13px 16px;border-bottom:1px solid var(--bdr)">
-      <div style="font-size:14px;color:var(--mid)">${d.label}</div>
-      <div style="font-size:14px;color:var(--text);font-weight:600">${d.val}</div>
+      <div style="font-size:14px;color:var(--mid)">${esc(d.label)}</div>
+      <div style="font-size:14px;color:var(--text);font-weight:600">${esc(d.val)}</div>
     </div>`).join('');
 
   const limLabels = {knee:'Joelhos',back:'Lombar',shoulder:'Ombros',neck:'Pescoço',wrist:'Punho/Cotovelo',hip:'Quadril',ankle:'Tornozelo/Pé',heart:'Cardíaco',pregnancy:'Gestante/Pós-parto',none:'Nenhuma'};
   const lims = (p.limitations||[]).filter(l=>l!=='none').map(l=>limLabels[l]||l);
   if(p.limitationsNote) lims.push(p.limitationsNote);
-  setEl('profile-limitations', lims.length ? lims.join(', ') : 'Nenhuma restrição informada');
+  setEl('profile-limitations', esc(lims.length ? lims.join(', ') : 'Nenhuma restrição informada'));
 
   // Avatar
   const avImg = document.getElementById('profile-avatar-img');

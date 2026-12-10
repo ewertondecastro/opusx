@@ -23,7 +23,7 @@ function buildWorkoutUI() {
     const session = plan[key];
     const isToday = key === todayKey;
     const typeClass = session.type==='cardio'?' cardio':session.type==='rest'?' rest':'';
-    tabsEl.innerHTML += `<div class="day-tab${typeClass}${isToday?' on':''}" onclick="switchWorkoutDay('${key}')">${session.label}</div>`;
+    tabsEl.innerHTML += `<div class="day-tab${esc(typeClass)}${esc(isToday?' on':'')}" onclick="switchWorkoutDay(${jsArg(key)})">${esc(session.label)}</div>`;
     sessionsEl.innerHTML += buildSessionHTML(key, session, idx);
   });
 
@@ -63,10 +63,10 @@ function isTimedEx(ex) {
 
 function buildSessionHTML(key, session, idx) {
   if(session.type==='rest') {
-    return `<div class="workout-session" id="ws-${key}">
+    return `<div class="workout-session" id="ws-${esc(key)}">
       <div class="card" style="margin-top:14px;text-align:center">
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--green);margin-bottom:8px">${session.title}</div>
-        <div style="font-size:14px;color:var(--mid)">${lang==='pt'?'Caminhada leve, alongamento ou descanso total. O crescimento acontece aqui.':'Light walk, stretching or full rest. Growth happens here.'}</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--green);margin-bottom:8px">${esc(session.title)}</div>
+        <div style="font-size:14px;color:var(--mid)">${esc(lang==='pt'?'Caminhada leve, alongamento ou descanso total. O crescimento acontece aqui.':'Light walk, stretching or full rest. Growth happens here.')}</div>
       </div>
     </div>`;
   }
@@ -137,79 +137,79 @@ function buildSessionHTML(key, session, idx) {
       const repsHasRef = !sd.reps && refReps;
       const loadHasRef = !sd.load && refLoad;
 
-      return `<div id="srow-${sk}" style="display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--bdr);background:${sdone?'rgba(82,168,120,.06)':''}">
+      return `<div id="srow-${esc(sk)}" style="display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--bdr);background:${esc(sdone?'rgba(82,168,120,.06)':'')}">
         <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;width:32px">
-          <span style="font-size:10px;color:var(--dim);font-weight:700;letter-spacing:.5px">S${s+1}</span>
-          <div id="wochk-${sk}" onclick="woSeriesDone('${sk}','${exKey}',${s},${NSERIES})" style="width:26px;height:26px;border-radius:6px;border:1.5px solid ${sdone?'var(--green)':'var(--bdr2)'};background:${sdone?'var(--green)':'transparent'};display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;flex-shrink:0">
-            <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;display:${sdone?'block':'none'}"><polyline points="20 6 9 17 4 12"/></svg>
+          <span style="font-size:10px;color:var(--dim);font-weight:700;letter-spacing:.5px">S${esc(s+1)}</span>
+          <div id="wochk-${esc(sk)}" onclick="woSeriesDone(${jsArg(sk)},${jsArg(exKey)},${jsVal(s)},${jsVal(NSERIES)})" style="width:26px;height:26px;border-radius:6px;border:1.5px solid ${esc(sdone?'var(--green)':'var(--bdr2)')};background:${esc(sdone?'var(--green)':'transparent')};display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;flex-shrink:0">
+            <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;display:${esc(sdone?'block':'none')}"><polyline points="20 6 9 17 4 12"/></svg>
           </div>
         </div>
         <div style="flex:1;min-width:0">
-          <div style="font-size:9px;color:var(--dim);font-weight:700;letter-spacing:1px;margin-bottom:3px">${isTimed?'TEMPO (seg)':'REPS'}</div>
+          <div style="font-size:9px;color:var(--dim);font-weight:700;letter-spacing:1px;margin-bottom:3px">${esc(isTimed?'TEMPO (seg)':'REPS')}</div>
           <div style="position:relative">
-            <input type="number" inputmode="numeric" id="woreps-${sk}"
-              placeholder="${isTimed?'seg':ex.reps.split(/[-–]/)[0].trim()||'10'}" value="${fillReps}"
-              style="width:${isTimed?'80px':'56px'};background:var(--s2);border:1px solid ${repsHasRef?'rgba(201,169,110,.35)':'var(--bdr)'};color:${repsHasRef?'var(--gold)':'var(--text)'};font-family:'Bebas Neue',sans-serif;font-size:20px;padding:6px 8px;border-radius:6px;outline:none;text-align:center"
+            <input type="number" inputmode="numeric" id="woreps-${esc(sk)}"
+              placeholder="${esc(isTimed?'seg':ex.reps.split(/[-–]/)[0].trim()||'10')}" value="${esc(fillReps)}"
+              style="width:${esc(isTimed?'80px':'56px')};background:var(--s2);border:1px solid ${esc(repsHasRef?'rgba(201,169,110,.35)':'var(--bdr)')};color:${esc(repsHasRef?'var(--gold)':'var(--text)')};font-family:'Bebas Neue',sans-serif;font-size:20px;padding:6px 8px;border-radius:6px;outline:none;text-align:center"
               onfocus="this.style.borderColor='var(--gold)';this.style.color='var(--text)'" onblur="this.style.borderColor='var(--bdr)'"
-              onchange="saveWoSeriesData('${sk}','${exKey}')">
+              onchange="saveWoSeriesData(${jsArg(sk)},${jsArg(exKey)})">
           </div>
         </div>
         ${isTimed ? '' : `<div style="flex:1;min-width:0">
           <div style="font-size:9px;color:var(--dim);font-weight:700;letter-spacing:1px;margin-bottom:3px">CARGA</div>
           <div style="position:relative">
-            <input type="text" inputmode="decimal" id="woload-${sk}"
-              placeholder="lbs" value="${fillLoad}"
-              style="width:64px;background:var(--s2);border:1px solid ${loadHasRef?'rgba(201,169,110,.35)':'var(--bdr)'};color:var(--gold);font-family:'Bebas Neue',sans-serif;font-size:20px;padding:6px 8px;border-radius:6px;outline:none;text-align:center"
+            <input type="text" inputmode="decimal" id="woload-${esc(sk)}"
+              placeholder="lbs" value="${esc(fillLoad)}"
+              style="width:64px;background:var(--s2);border:1px solid ${esc(loadHasRef?'rgba(201,169,110,.35)':'var(--bdr)')};color:var(--gold);font-family:'Bebas Neue',sans-serif;font-size:20px;padding:6px 8px;border-radius:6px;outline:none;text-align:center"
               onfocus="this.style.borderColor='var(--gold)'" onblur="this.style.borderColor='var(--bdr)'"
-              onchange="saveWoSeriesData('${sk}','${exKey}')">
+              onchange="saveWoSeriesData(${jsArg(sk)},${jsArg(exKey)})">
           </div>
         </div>`}
-        <button onclick="woSeriesDone('${sk}','${exKey}',${s},${NSERIES},true);startRestTimer('${ck}',${restSecs})"
+        <button onclick="woSeriesDone(${jsArg(sk)},${jsArg(exKey)},${jsVal(s)},${jsVal(NSERIES)},true);startRestTimer(${jsArg(ck)},${jsVal(restSecs)})"
           style="padding:8px 10px;background:var(--gold-bg);border:1px solid rgba(201,169,110,.3);border-radius:6px;color:var(--gold);font-size:10px;font-weight:700;cursor:pointer;flex-shrink:0;white-space:nowrap">
-          ✓ ${restSecs>=60?Math.floor(restSecs/60)+'m':restSecs+'s'}
+          ✓ ${esc(restSecs>=60?Math.floor(restSecs/60)+'m':restSecs+'s')}
         </button>
       </div>
-      <div class="rest-timer-wrap" id="timer-${ck}">
-        <div class="rest-timer-num" id="timer-num-${ck}">${restSecs}</div>
-        <div class="rest-timer-bar"><div class="rest-timer-fill" id="timer-bar-${ck}" style="width:100%"></div></div>
-        <button class="btn-start-rest" onclick="startRestTimer('${ck}',${restSecs})">RESET</button>
-        <button class="btn-start-rest" onclick="stopRestTimer('${ck}')" style="background:var(--s2);color:var(--mid);border:1px solid var(--bdr)">✕</button>
+      <div class="rest-timer-wrap" id="timer-${esc(ck)}">
+        <div class="rest-timer-num" id="timer-num-${esc(ck)}">${esc(restSecs)}</div>
+        <div class="rest-timer-bar"><div class="rest-timer-fill" id="timer-bar-${esc(ck)}" style="width:100%"></div></div>
+        <button class="btn-start-rest" onclick="startRestTimer(${jsArg(ck)},${jsVal(restSecs)})">RESET</button>
+        <button class="btn-start-rest" onclick="stopRestTimer(${jsArg(ck)})" style="background:var(--s2);color:var(--mid);border:1px solid var(--bdr)">✕</button>
       </div>`;
     }).join('');
 
-    return `<div class="ex-row${exDone?' done-ex':''}" id="exrow-${exKey}">
-      <div class="ex-top" style="cursor:pointer" onclick="toggleWoExpand('${exKey}')">
-        <div class="ex-checkbox${exDone?' done':''}" onclick="event.stopPropagation();toggleExCheck('${exKey}',this,'exrow-${exKey}')">
+    return `<div class="ex-row${esc(exDone?' done-ex':'')}" id="exrow-${esc(exKey)}">
+      <div class="ex-top" style="cursor:pointer" onclick="toggleWoExpand(${jsArg(exKey)})">
+        <div class="ex-checkbox${esc(exDone?' done':'')}" onclick="event.stopPropagation();toggleExCheck(${jsArg(exKey)},this,${jsArg('exrow-'+exKey)})">
           <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
         </div>
         ${exThumb(ex.name)}
         <div class="ex-info">
-          <div class="ex-name">${ex.name}${ex._substituted?` <span style="color:var(--gold);font-size:10px;font-weight:700;letter-spacing:.5px">↔ SUB</span>`:''}</div>
-          <div class="ex-detail">${ex.sets}×${ex.reps} · ${ex.rest}${(!isTimed&&!rx)?' · <span style="color:var(--gold)">'+ex.load+'</span>':''}</div>
-          ${rx?`<div style="margin-top:3px;font-size:11px;font-weight:800;color:${(RX_STYLE[rx.action]||{}).color||'var(--gold)'}">${rxShort(rx)}</div>`:''}
-          ${lastBadge?`<div style="margin-top:2px;font-size:11px;color:var(--dim)">${lastBadge}</div>`:''}
+          <div class="ex-name">${esc(ex.name)}${ex._substituted?` <span style="color:var(--gold);font-size:10px;font-weight:700;letter-spacing:.5px">↔ SUB</span>`:''}</div>
+          <div class="ex-detail">${esc(ex.sets)}×${esc(ex.reps)} · ${esc(ex.rest)}${(!isTimed&&!rx)?' · <span style="color:var(--gold)">'+esc(ex.load)+'</span>':''}</div>
+          ${rx?`<div style="margin-top:3px;font-size:11px;font-weight:800;color:${esc((RX_STYLE[rx.action]||{}).color||'var(--gold)')}">${esc(rxShort(rx))}</div>`:''}
+          ${lastBadge?`<div style="margin-top:2px;font-size:11px;color:var(--dim)">${esc(lastBadge)}</div>`:''}
         </div>
         <div class="ex-actions" onclick="event.stopPropagation()">
-          <a class="ex-yt-btn" href="https://www.youtube.com/results?search_query=${ex.yt}" target="_blank">
+          <a class="ex-yt-btn" href="https://www.youtube.com/results?search_query=${esc(ex.yt)}" target="_blank">
             <svg viewBox="0 0 24 24"><path d="M23 7s-.3-2-1.2-2.8c-1.1-1.2-2.4-1.2-3-1.3C16.2 2.8 12 2.8 12 2.8s-4.2 0-6.8.2c-.6.1-1.9.1-3 1.3C1.3 5 1 7 1 7S.7 9.1.7 11.2v2c0 2 .3 4.2.3 4.2s.3 2 1.2 2.8c1.1 1.2 2.6 1.1 3.3 1.2C7.2 21.5 12 21.5 12 21.5s4.2 0 6.8-.3c.6-.1 1.9-.1 3-1.3.9-.8 1.2-2.8 1.2-2.8s.3-2.1.3-4.2v-2C23.3 9.1 23 7 23 7zM9.7 15.5V8.3l6.6 3.6-6.6 3.6z"/></svg>
             YT
           </a>
-          <div class="ex-yt-btn" onclick="openAlternatives('${(ex._substituted?ex._origName:ex.name).replace(/'/g,'')}','wo','${exKey}')" style="background:var(--gold-bg);border-color:rgba(201,169,110,.25);color:var(--gold);cursor:pointer">ALT</div>
-          <div class="ex-yt-btn" onclick="askExercise('${exKey}')" style="background:rgba(82,137,201,.14);border-color:rgba(82,137,201,.3);color:var(--blue);cursor:pointer" title="Perguntar à IA sobre este exercício">🤖</div>
-          <div class="ex-expand-btn" id="woexp-btn-${exKey}">${isExpanded?'−':'+'}</div>
+          <div class="ex-yt-btn" onclick="openAlternatives(${jsArg((ex._substituted?ex._origName:ex.name))},'wo',${jsArg(exKey)})" style="background:var(--gold-bg);border-color:rgba(201,169,110,.25);color:var(--gold);cursor:pointer">ALT</div>
+          <div class="ex-yt-btn" onclick="askExercise(${jsArg(exKey)})" style="background:rgba(82,137,201,.14);border-color:rgba(82,137,201,.3);color:var(--blue);cursor:pointer" title="Perguntar à IA sobre este exercício">🤖</div>
+          <div class="ex-expand-btn" id="woexp-btn-${esc(exKey)}">${esc(isExpanded?'−':'+')}</div>
         </div>
       </div>
-      <div id="woexp-${exKey}" style="display:${isExpanded?'block':'none'}">
-        ${rx ? rxBoxHTML(rx, ex, exKey, `openAlternatives('${(ex._substituted?ex._origName:ex.name).replace(/'/g,'')}','wo','${exKey}')`) : ''}
+      <div id="woexp-${esc(exKey)}" style="display:${esc(isExpanded?'block':'none')}">
+        ${rx ? rxBoxHTML(rx, ex, exKey, `openAlternatives(${jsArg(ex._substituted?ex._origName:ex.name)},'wo',${jsArg(exKey)})`) : ''}
         ${warmupHint((rx&&rx.load!=null) ? rx.load : ((!isTimed&&ex.load) ? ex.load : (lastSeries&&lastSeries[0]&&lastSeries[0].load)))}
         <div style="background:var(--s1);border-top:1px solid var(--bdr)">${seriesRows}</div>
         <div style="padding:10px 14px;border-top:1px solid var(--bdr)">
-          <div class="ex-notes"><strong>${lang==='pt'?'EXECUÇÃO':'EXECUTION'}</strong>${ex.notes}</div>
-          <textarea class="ex-feedback-input" id="fb-${fbKey}" placeholder="${tr('feedback_ph')}">${fb}</textarea>
-          <button class="ex-feedback-save" onclick="saveExFeedback('${fbKey}')">${lang==='pt'?'SALVAR':'SAVE'}</button>
+          <div class="ex-notes"><strong>${esc(lang==='pt'?'EXECUÇÃO':'EXECUTION')}</strong>${esc(ex.notes)}</div>
+          <textarea class="ex-feedback-input" id="fb-${esc(fbKey)}" placeholder="${esc(tr('feedback_ph'))}">${esc(fb)}</textarea>
+          <button class="ex-feedback-save" onclick="saveExFeedback(${jsArg(fbKey)})">${esc(lang==='pt'?'SALVAR':'SAVE')}</button>
           <div style="clear:both;margin-top:8px"></div>
           ${exPrefControl(ex.name)}
-          <button onclick="openSkipModal('exercise','${ex.name.replace(/'/g,'')}')" style="width:100%;padding:9px;background:transparent;border:1px dashed var(--bdr2);border-radius:6px;color:var(--dim);font-size:12px;font-weight:600;cursor:pointer;margin-top:6px">😮‍💨 Não vou fazer esse exercício</button>
+          <button onclick="openSkipModal('exercise',${jsArg(ex.name)})" style="width:100%;padding:9px;background:transparent;border:1px dashed var(--bdr2);border-radius:6px;color:var(--dim);font-size:12px;font-weight:600;cursor:pointer;margin-top:6px">😮‍💨 Não vou fazer esse exercício</button>
         </div>
       </div>
     </div>`;
@@ -218,40 +218,40 @@ function buildSessionHTML(key, session, idx) {
   const sfKey = key+'_session_fb';
   const sf = (D.sessionFeedback||{})[sfKey]||'';
 
-  return `<div class="workout-session" id="ws-${key}">
+  return `<div class="workout-session" id="ws-${esc(key)}">
     <div class="session-header">
       <div>
-        <div class="session-title">${session.title}</div>
-        <div class="session-meta">${session.focus}</div>
+        <div class="session-title">${esc(session.title)}</div>
+        <div class="session-meta">${esc(session.focus)}</div>
       </div>
-      <div class="badge badge-gold">${doneCount}/${exercises.length}</div>
+      <div class="badge badge-gold">${esc(doneCount)}/${esc(exercises.length)}</div>
     </div>
-    <div class="session-progress-bar"><div class="spb-fill" id="spb-${key}" style="width:${progPct}%"></div></div>
+    <div class="session-progress-bar"><div class="spb-fill" id="spb-${esc(key)}" style="width:${esc(progPct)}%"></div></div>
     ${typeof rxSessionSummary==='function' ? rxSessionSummary(exercises,{fixedSets:NSERIES}) : ''}
     <div class="exercise-list">${exHTML}</div>
     ${renderExtraEx('wo_'+key, 'Adicionar ao treino de hoje.')}
     <div class="session-feedback">
-      <textarea placeholder="${tr('session_fb_ph')}" id="sfb-${sfKey}">${sf}</textarea>
+      <textarea placeholder="${esc(tr('session_fb_ph'))}" id="sfb-${esc(sfKey)}">${esc(sf)}</textarea>
     </div>
-    <button class="btn btn-gold btn-full session-log-btn" onclick="logSession('${key}')">${tr('log_session_btn')}</button>
+    <button class="btn btn-gold btn-full session-log-btn" onclick="logSession(${jsArg(key)})">${esc(tr('log_session_btn'))}</button>
     ${(()=>{
       const _wst = (D.woSessionStart||{})[TODAY];
-      return _wst ? `<div style="margin:8px 0 4px;text-align:center;font-size:12px;color:var(--mid)">🕐 Iniciado às <strong style="color:var(--text)">${fmt12(new Date(_wst))}</strong></div>` : '';
+      return _wst ? `<div style="margin:8px 0 4px;text-align:center;font-size:12px;color:var(--mid)">🕐 Iniciado às <strong style="color:var(--text)">${esc(fmt12(new Date(_wst)))}</strong></div>` : '';
     })()}
 
     <!-- Trainer AI Chat -->
     <div class="ai-chat-wrap" style="margin:0 14px 14px">
       <div class="ai-chat-hd">
-        <div class="ai-chat-label" id="wo-ai-label-${key}">${tr('wo_ai_label')}</div>
+        <div class="ai-chat-label" id="wo-ai-label-${esc(key)}">${esc(tr('wo_ai_label'))}</div>
         <div class="ai-chat-mode">Online</div>
       </div>
       <div class="quick-chips">
-        ${['wo_qr1','wo_qr2','wo_qr3','wo_qr4'].map(k=>`<div class="qchip" onclick="woQuick(this,'${key}')">${tr(k)}</div>`).join('')}
+        ${['wo_qr1','wo_qr2','wo_qr3','wo_qr4'].map(k=>`<div class="qchip" onclick="woQuick(this,${jsArg(key)})">${esc(tr(k))}</div>`).join('')}
       </div>
-      <div class="ai-chat-feed" id="wo-feed-${key}" style="max-height:250px"></div>
+      <div class="ai-chat-feed" id="wo-feed-${esc(key)}" style="max-height:250px"></div>
       <div class="ai-chat-input-row">
-        <input class="ai-input" id="wo-input-${key}" type="text" placeholder="${lang==='pt'?'Pergunte ao seu personal…':'Ask your trainer…'}" onkeydown="if(event.key==='Enter')sendWoMsg('${key}')">
-        <button class="ai-send-btn" onclick="sendWoMsg('${key}')"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+        <input class="ai-input" id="wo-input-${esc(key)}" type="text" placeholder="${esc(lang==='pt'?'Pergunte ao seu personal…':'Ask your trainer…')}" onkeydown="if(event.key==='Enter')sendWoMsg(${jsArg(key)})">
+        <button class="ai-send-btn" onclick="sendWoMsg(${jsArg(key)})"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
       </div>
     </div>
   </div>`;
@@ -481,16 +481,16 @@ function renderWoExLoadHist(exKey) {
     const dateLabel = e.date === TODAY ? 'Hoje' : fmtDateShort(e.date);
     const loadTxt = (e.reps ? e.reps+' × ' : '') + (e.load||'—');
     const isLatest = i===0;
-    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:6px;margin-bottom:3px;${isLatest?'background:rgba(201,169,110,.09);border:1px solid rgba(201,169,110,.18)':'border-bottom:1px solid var(--bdr)'}">
-      <span style="font-size:11px;min-width:52px;color:${isLatest?'var(--gold)':'var(--dim)'};${isLatest?'font-weight:700':''}">${dateLabel}</span>
-      <span style="font-family:'Bebas Neue',sans-serif;font-size:${isLatest?21:16}px;color:${isLatest?'var(--text)':'var(--mid)'};flex:1;text-align:center;letter-spacing:.5px">${loadTxt}</span>
-      <span style="font-size:14px;color:${arrowColor};font-weight:700;min-width:20px;text-align:right">${arrow}</span>
+    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:6px;margin-bottom:3px;${esc(isLatest?'background:rgba(201,169,110,.09);border:1px solid rgba(201,169,110,.18)':'border-bottom:1px solid var(--bdr)')}">
+      <span style="font-size:11px;min-width:52px;color:${esc(isLatest?'var(--gold)':'var(--dim)')};${esc(isLatest?'font-weight:700':'')}">${esc(dateLabel)}</span>
+      <span style="font-family:'Bebas Neue',sans-serif;font-size:${esc(isLatest?21:16)}px;color:${esc(isLatest?'var(--text)':'var(--mid)')};flex:1;text-align:center;letter-spacing:.5px">${esc(loadTxt)}</span>
+      <span style="font-size:14px;color:${esc(arrowColor)};font-weight:700;min-width:20px;text-align:right">${esc(arrow)}</span>
     </div>`;
   }).join('');
 
   const tip = _progressionTip(entries);
   const tipHtml = tip
-    ? `<div style="margin-top:8px;padding:8px 10px;background:rgba(255,255,255,.03);border-radius:6px;border-left:3px solid ${tip.color};font-size:12px;color:${tip.color};font-weight:600;line-height:1.4">${tip.text}</div>`
+    ? `<div style="margin-top:8px;padding:8px 10px;background:rgba(255,255,255,.03);border-radius:6px;border-left:3px solid ${esc(tip.color)};font-size:12px;color:${esc(tip.color)};font-weight:600;line-height:1.4">${esc(tip.text)}</div>`
     : '';
 
   histEl.innerHTML = rows + tipHtml;

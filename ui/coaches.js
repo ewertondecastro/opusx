@@ -69,7 +69,7 @@ function openCoach(){
   if(feed && !feed.dataset.init){
     // reidrata histórico salvo
     const hist=(D.coachChats&&D.coachChats.general)||[];
-    feed.innerHTML = hist.map(m=>`<div class="ai-msg ${m.role==='bot'?'ai':'user'}"><div class="ai-bubble">${(typeof mdToHtml==='function'?mdToHtml(m.content):m.content)}</div></div>`).join('');
+    feed.innerHTML = hist.map(m=>`<div class="ai-msg ${esc(m.role==='bot'?'ai':'user')}"><div class="ai-bubble">${mdToHtml(m.content)}</div></div>`).join('');
     feed.dataset.init='1';
     if(!hist.length){
       feed.innerHTML = `<div class="ai-msg ai">👋 Sou seu coach de treino e nutrição. Pergunte o que quiser — execução de exercício, o que comer, proteína, jejum, dor, o que priorizar… Sei seu perfil e suas metas.</div>`;
@@ -78,7 +78,7 @@ function openCoach(){
   const chips=document.getElementById('coach-chips');
   if(chips){
     const qs=['Como acelerar a queima de gordura?','O que comer no pós-treino?','Como bater 200g de proteína?','Melhor exercício pra postura?','Posso treinar sentindo dor?'];
-    chips.innerHTML = qs.map(q=>`<div class="qchip" onclick="coachChip(this)">${q}</div>`).join('');
+    chips.innerHTML = qs.map(q=>`<div class="qchip" onclick="coachChip(this)">${esc(q)}</div>`).join('');
   }
   openSheet('coach-ov');
   setTimeout(()=>{ const i=document.getElementById('coach-input'); if(i) i.focus(); },150);
@@ -91,7 +91,7 @@ async function sendCoachMsg(){
   if(!D.apiKey){
     inp.value='';
     appendAiMsg(feed,'user',msg);
-    appendAiMsg(feed,'bot','💡 '+_coachFallback(msg,'trainer')+'<br><br><span style="font-size:11px;color:var(--dim)">Ative a IA (✨ no topo) para respostas personalizadas de treino e nutrição.</span>');
+    appendAiMsg(feed,'bot','💡 '+_coachFallback(msg,'trainer')+'\n\n*Ative a IA (✨ no topo) para respostas personalizadas de treino e nutrição.*');
     return;
   }
   inp.value='';
@@ -141,9 +141,9 @@ function installCoachWorkout(p){
   // cartão no chat com resumo + botão pra abrir
   const el=document.getElementById('coach-feed');
   if(el){
-    const summary=exs.map((e,i)=>`${i+1}. <strong>${e.name}</strong> — ${e.sets}×${e.reps}`).join('<br>');
+    const summary=exs.map((e,i)=>`${esc(i+1)}. <strong>${esc(e.name)}</strong> — ${esc(e.sets)}×${esc(e.reps)}`).join('<br>');
     const div=document.createElement('div'); div.className='ai-msg ai';
-    div.innerHTML=`<div class="ai-bubble"><div style="font-family:'Bebas Neue',sans-serif;color:var(--gold);font-size:20px;margin-bottom:2px">${(p.title||'TREINO').toUpperCase()}</div><div style="font-size:12px;color:var(--dim);margin-bottom:8px">${p.focus||''} · ${exs.length} exercícios</div><div style="font-size:13px;line-height:1.8">${summary}</div><button onclick="openCoachWorkout()" class="btn btn-gold btn-full" style="padding:12px;margin-top:12px">▶ Abrir treino clicável</button></div>`;
+    div.innerHTML=`<div class="ai-bubble"><div style="font-family:'Bebas Neue',sans-serif;color:var(--gold);font-size:20px;margin-bottom:2px">${esc((p.title||'TREINO').toUpperCase())}</div><div style="font-size:12px;color:var(--dim);margin-bottom:8px">${esc(p.focus||'')} · ${esc(exs.length)} exercícios</div><div style="font-size:13px;line-height:1.8">${summary}</div><button onclick="openCoachWorkout()" class="btn btn-gold btn-full" style="padding:12px;margin-top:12px">▶ Abrir treino clicável</button></div>`;
     el.appendChild(div); setTimeout(()=>el.scrollTop=el.scrollHeight,50);
   }
   // guarda no histórico como texto pra reidratar depois
@@ -173,9 +173,9 @@ function installCoachMeal(p){
   const totK=items.reduce((a,f)=>a+f.kcal,0), totP=items.reduce((a,f)=>a+f.prot,0);
   const el=document.getElementById('coach-feed');
   if(el){
-    const rows=items.map(f=>`<strong>${f.name}</strong> — <span style="color:var(--gold)">${f.kcal} kcal</span> · ${f.prot}g P`).join('<br>');
+    const rows=items.map(f=>`<strong>${esc(f.name)}</strong> — <span style="color:var(--gold)">${esc(f.kcal)} kcal</span> · ${esc(f.prot)}g P`).join('<br>');
     const div=document.createElement('div'); div.className='ai-msg ai';
-    div.innerHTML=`<div class="ai-bubble"><div style="font-family:'Bebas Neue',sans-serif;color:var(--gold);font-size:20px;margin-bottom:4px">${(p.title||'REFEIÇÃO').toUpperCase()}</div><div style="font-size:13px;line-height:1.8">${rows}</div><div style="font-size:13px;margin-top:8px;font-weight:700">Total: <span style="color:var(--gold)">${totK} kcal</span> · ${totP}g proteína</div><div style="font-size:12px;color:var(--green);margin-top:6px;font-weight:700">✓ Lançado no seu dia</div></div>`;
+    div.innerHTML=`<div class="ai-bubble"><div style="font-family:'Bebas Neue',sans-serif;color:var(--gold);font-size:20px;margin-bottom:4px">${esc((p.title||'REFEIÇÃO').toUpperCase())}</div><div style="font-size:13px;line-height:1.8">${rows}</div><div style="font-size:13px;margin-top:8px;font-weight:700">Total: <span style="color:var(--gold)">${esc(totK)} kcal</span> · ${esc(totP)}g proteína</div><div style="font-size:12px;color:var(--green);margin-top:6px;font-weight:700">✓ Lançado no seu dia</div></div>`;
     el.appendChild(div); setTimeout(()=>el.scrollTop=el.scrollHeight,50);
   }
   if(!D.coachChats) D.coachChats={}; if(!D.coachChats.general) D.coachChats.general=[];
@@ -209,7 +209,7 @@ function initNutChat() {
 
 function renderQuickChips(elId, keys, sendFn) {
   const wrap = document.getElementById(elId); if(!wrap) return;
-  wrap.innerHTML = keys.map(k=>`<div class="qchip" onclick="${sendFn}(this)">${tr(k)}</div>`).join('');
+  wrap.innerHTML = keys.map(k=>`<div class="qchip" onclick="${sendFn}(this)">${esc(tr(k))}</div>`).join('');
 }
 
 // converte markdown simples da IA em HTML com o estilo do app
@@ -238,7 +238,7 @@ function appendAiMsg(feedId, role, text) {
   const feed = document.getElementById(feedId); if(!feed) return;
   const time = new Date().toLocaleTimeString(lang==='pt'?'pt-BR':'en-US',{hour:'2-digit',minute:'2-digit'});
   const div = document.createElement('div'); div.className='ai-msg '+role;
-  div.innerHTML = `<div class="ai-bubble">${mdToHtml(text)}</div><div class="ai-msg-time">${time}</div>`;
+  div.innerHTML = `<div class="ai-bubble">${mdToHtml(text)}</div><div class="ai-msg-time">${esc(time)}</div>`;
   feed.appendChild(div);
   setTimeout(()=>feed.scrollTop=feed.scrollHeight,50);
 }
@@ -291,7 +291,7 @@ async function sendNutMsg() {
     if(!q) return;
     document.getElementById('nut-input').value='';
     const feed = document.getElementById('nut-chat-feed');
-    if(feed){ feed.innerHTML += `<div class="ai-msg user">${q}</div><div class="ai-msg ai">💡 ${_coachFallback(q,'nut')}<br><br><span style="font-size:11px;color:var(--dim)">Ative o Coach IA com sua API Key para respostas personalizadas →</span></div>`; feed.scrollTop=9999; }
+    if(feed){ feed.innerHTML += `<div class="ai-msg user">${esc(q)}</div><div class="ai-msg ai">💡 ${esc(_coachFallback(q,'nut'))}<br><br><span style="font-size:11px;color:var(--dim)">Ative o Coach IA com sua API Key para respostas personalizadas →</span></div>`; feed.scrollTop=9999; }
     return;
   }
   inp.value=''; document.getElementById('nut-send-btn').disabled=true;
@@ -324,7 +324,7 @@ async function sendWoMsg(dayKey) {
     const q = inp?.value?.trim()||msg;
     inp.value='';
     const feedEl = document.getElementById(feed);
-    if(feedEl){ feedEl.innerHTML += `<div class="ai-msg user">${q}</div><div class="ai-msg ai">💡 ${_coachFallback(q,'trainer')}<br><br><span style="font-size:11px;color:var(--dim)">Ative o Coach IA com sua API Key para respostas personalizadas →</span></div>`; feedEl.scrollTop=9999; }
+    if(feedEl){ feedEl.innerHTML += `<div class="ai-msg user">${esc(q)}</div><div class="ai-msg ai">💡 ${esc(_coachFallback(q,'trainer'))}<br><br><span style="font-size:11px;color:var(--dim)">Ative o Coach IA com sua API Key para respostas personalizadas →</span></div>`; feedEl.scrollTop=9999; }
     return;
   }
   inp.value='';
@@ -358,7 +358,7 @@ function woQuick(el, dayKey) {
 
 function renderNutQChips() {
   const wrap = document.getElementById('nut-qchips'); if(!wrap) return;
-  wrap.innerHTML = ['nut_qr1','nut_qr2','nut_qr3','nut_qr4'].map(k=>`<div class="qchip" onclick="nutQuick(this)">${tr(k)}</div>`).join('');
+  wrap.innerHTML = ['nut_qr1','nut_qr2','nut_qr3','nut_qr4'].map(k=>`<div class="qchip" onclick="nutQuick(this)">${esc(tr(k))}</div>`).join('');
 }
 
 function nutQuick(el) {
