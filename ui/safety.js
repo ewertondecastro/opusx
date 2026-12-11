@@ -8,8 +8,11 @@
 // Todo gerador passa a lista por aqui antes de gravar. Nada bloqueado entra num treino gerado.
 function guardExercises(list) { return swapBlocked(list, D); }
 function guardSessions(sessions) {
-  return (sessions || []).map(s => Object.assign({}, s, { exercises: guardExercises(s.exercises || []) }));
+  return (sessions || []).map(s => makeSession(Object.assign({}, s, { exercises: guardExercises(s.exercises || []) }))).filter(Boolean);
 }
+// Toda sessão que vai para o estado (plano próprio, treino rápido, planos prontos, IA) passa por aqui:
+// sai no schema único de sessão (core/session.js), com a versão carimbada.
+function makeSession(raw) { return normSession(raw); }
 
 // Exercício que já estava salvo (treino próprio, plano antigo) e que o perfil bloqueia: aviso com troca em 1 toque.
 function limitBannerHTML(name, type, exKey) {

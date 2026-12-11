@@ -50,7 +50,7 @@ function renderThemePicker(){
     const on = k===current;
     return `<div onclick="setTheme(${jsArg(k)})" style="flex:1;min-width:60px;cursor:pointer;text-align:center">
       <div style="width:100%;height:38px;border-radius:8px;background:${esc(t.swatch)};border:2.5px solid ${esc(on?'var(--text)':'transparent')};box-shadow:0 0 0 1px var(--bdr)"></div>
-      <div style="font-size:11px;margin-top:5px;color:${esc(on?'var(--text)':'var(--dim)')};font-weight:${esc(on?'700':'400')}">${esc(t.name)}</div>
+      <div style="font-size:12px;margin-top:5px;color:${esc(on?'var(--text)':'var(--dim)')};font-weight:${esc(on?'700':'400')}">${esc(t.name)}</div>
     </div>`;
   }).join('')}</div>`;
   wraps.forEach(w=>{ w.innerHTML = modeRow + swatches; });

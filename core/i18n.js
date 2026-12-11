@@ -2,7 +2,10 @@
 // ══════════════════════════════════════
 // LANGUAGE
 // ══════════════════════════════════════
-let lang = _lsGet('apex_lang') || 'pt';
+// O app é pt-BR. A tradução para inglês cobre só parte das telas, então o botão EN fica escondido
+// para ninguém cair numa interface misturada. Para reativar: OPUSX_EN_TOGGLE = true.
+const OPUSX_EN_TOGGLE = false;
+let lang = (OPUSX_EN_TOGGLE && _lsGet('apex_lang')) || 'pt';
 const T = {
   greet_morning:{pt:'BOM DIA',en:'GOOD MORNING'}, greet_after:{pt:'BOA TARDE',en:'GOOD AFTERNOON'}, greet_evening:{pt:'BOA NOITE',en:'GOOD EVENING'},
   sub:{pt:'Consistência bate perfeição.',en:'Consistency beats perfection.'},
@@ -14,9 +17,9 @@ const T = {
   fast_goal:{pt:'Meta',en:'Goal'}, fast_remain:{pt:'Restante',en:'Remaining'}, fast_progress:{pt:'Progresso',en:'Progress'},
   fast_start_btn:{pt:'INICIAR JEJUM',en:'START FAST'}, fast_end_btn:{pt:'ENCERRAR JEJUM',en:'END FAST'},
   proto_eye:{pt:'PROTOCOLO',en:'PROTOCOL'},
-  pt14:{pt:'Mais leve',en:'Lighter'}, pt16:{pt:'Mais usado',en:'Most used'}, pt18:{pt:'Mais longo',en:'Longest'},
+  pt14:{pt:'Mais leve',en:'Lighter'}, pt16:{pt:'Mais usado',en:'Most used'},
   cproto_lbl:{pt:'Personalizado:',en:'Custom:'}, cproto_h:{pt:'horas (até 16)',en:'hours (up to 16)'},
-  streak_title:{pt:'ESTA SEMANA',en:'THIS WEEK'}, zones_eye:{pt:'O QUE MUDA AO LONGO DAS HORAS',en:'WHAT CHANGES OVER THE HOURS'},
+  streak_title:{pt:'DIAS ATIVOS (7 DIAS)',en:'ACTIVE DAYS (7 DAYS)'}, zones_eye:{pt:'O QUE MUDA AO LONGO DAS HORAS',en:'WHAT CHANGES OVER THE HOURS'},
   win_eye:{pt:'JANELA DE ALIMENTAÇÃO',en:'EATING WINDOW'},
   win_ended:{pt:'Encerrado às',en:'Ended at'}, win_eat_by:{pt:'Comer até:',en:'Eat by:'},
   win_tip:{pt:'Quebre com proteína leve. Evite açúcar.',en:'Break with light protein. Avoid sugar.'},
@@ -29,21 +32,20 @@ const T = {
   z16_name:{pt:'Jejum mais longo',en:'Longer fast'}, z16_desc:{pt:'Faixa mais longa que o app acompanha. Fome e cansaço podem aumentar',en:'The longest range the app tracks. Hunger and fatigue may rise'},
   rec14:{pt:'14:10 costuma ser o mais fácil de manter.',en:'14:10 is usually the easiest to keep.'},
   rec16:{pt:'16:8 é o formato mais estudado.',en:'16:8 is the most studied format.'},
-  rec18:{pt:'18:6 é o maior protocolo do app.',en:'18:6 is the longest protocol in the app.'},
   h_fast_title:{pt:'JEJUM',en:'FAST'}, h_water_title:{pt:'ÁGUA',en:'WATER'},
   h_water_note:{pt:'Toque para registrar · Meta: 8 copos',en:'Tap to log · Goal: 8 cups'},
   h_workout_title:{pt:'TREINO DE HOJE',en:'TODAY\'S WORKOUT'},
   wo_ey:{pt:'PLANO SEMANAL',en:'WEEKLY PLAN'}, wo_title:{pt:'TREINOS',en:'WORKOUTS'},
   nu_ey:{pt:'PLANO 7 DIAS',en:'7-DAY PLAN'}, nu_title:{pt:'NUTRIÇÃO',en:'NUTRITION'},
-  hist_ey:{pt:'REGISTRO',en:'LOG'}, hist_title:{pt:'HISTÓRICO',en:'HISTORY'},
-  nav_home:{pt:'Home',en:'Home'}, nav_fast:{pt:'Jejum',en:'Fast'}, nav_wo:{pt:'Treino',en:'Workout'},
-  nav_nu:{pt:'Nutrição',en:'Nutrition'}, nav_hi:{pt:'Histórico',en:'History'},
+  hist_ey:{pt:'PAINEL',en:'DASHBOARD'}, hist_title:{pt:'EVOLUÇÃO',en:'PROGRESS'},
+  nav_home:{pt:'Início',en:'Home'}, nav_fast:{pt:'Jejum',en:'Fast'}, nav_wo:{pt:'Treino',en:'Workout'},
+  nav_nu:{pt:'Nutrição',en:'Nutrition'}, nav_hi:{pt:'Evolução',en:'Progress'},
   sheet_cancel:{pt:'Cancelar',en:'Cancel'}, sheet_save:{pt:'Salvar',en:'Save'},
   sheet_desc:{pt:'Opcional. Liga os coaches de IA. A chave é criada em <strong>console.anthropic.com</strong> → API Keys e o uso é pago na sua conta da Anthropic.',en:'Optional. Turns on the AI coaches. Create the key at <strong>console.anthropic.com</strong> → API Keys; usage is billed to your Anthropic account.'},
   w_cur_lbl:{pt:'PESO ATUAL',en:'CURRENT WEIGHT'}, bmi_under:{pt:'Abaixo',en:'Under'},
   bmi_normal:{pt:'Faixa de referência',en:'Reference range'}, bmi_over:{pt:'Acima',en:'Above'},
   w_log_btn:{pt:'LOG',en:'LOG'}, shop_title:{pt:'LISTA DE COMPRAS',en:'SHOPPING LIST'}, shop_sub:{pt:'Semana completa',en:'Full week'},
-  h_streak_lbl:{pt:'Streak',en:'Streak'},
+  h_streak_lbl:{pt:'Dias ativos',en:'Active days'},
   t_fast_start:{pt:'Jejum iniciado!',en:'Fast started!'}, t_fast_end:{pt:'Jejum concluído!',en:'Fast complete!'},
   t_weight_ok:{pt:'Peso registrado',en:'Weight logged'}, t_api_saved:{pt:'API Key salva',en:'API key saved'},
   t_api_needed:{pt:'Configure sua API Key',en:'Set your API key'}, t_wo_logged:{pt:'Sessão registrada!',en:'Session logged!'},
@@ -68,14 +70,14 @@ const tr = k => T[k]?.[lang] || T[k]?.pt || k;
 
 function applyLang(){
   document.documentElement.lang = lang==='pt'?'pt-BR':'en';
-  document.getElementById('lang-btn').textContent = lang==='pt'?'EN':'PT';
+  const lb=document.getElementById('lang-btn'); if(lb){ lb.textContent = lang==='pt'?'EN':'PT'; lb.hidden = !OPUSX_EN_TOGGLE; }
   const s=(id,k)=>{const e=document.getElementById(id);if(e)e.innerHTML=tr(k);};
   const st=(id,k)=>{const e=document.getElementById(id);if(e)e.textContent=tr(k);};
   s('h-sub','sub');s('rl-kl','calories');s('rl-pl','protein');s('rl-wl','cups');
   s('h-fast-title','h_fast_title');s('h-water-title','h_water_title');s('h-water-note','h_water_note');s('h-workout-title','h_workout_title');
   s('fast-title','fast_title');
   s('fm-goal-l','fast_goal');s('fm-rem-l','fast_remain');s('fm-pct-l','fast_progress');
-  s('proto-eye','proto_eye');s('pt14','pt14');s('pt16','pt16');s('pt18','pt18');
+  s('proto-eye','proto_eye');s('pt14','pt14');s('pt16','pt16');
   s('cproto-lbl','cproto_lbl');s('cproto-h','cproto_h');s('streak-title','streak_title');s('zones-eye','zones_eye');s('win-eye','win_eye');
   document.getElementById('fast-btn').textContent=D.fastStart?tr('fast_end_btn'):tr('fast_start_btn');
   s('fh-title','fh_title');s('fh-empty','fh_empty');
@@ -91,4 +93,4 @@ function applyLang(){
   buildZones(); renderWeek(); updateCoachRec(); renderNutDay(); renderShoppingList();
   renderFastHistory(); renderWeightPage(); renderWorkoutHistory(); buildWorkoutUI();
 }
-function toggleLang(){lang=lang==='pt'?'en':'pt';_lsSet('apex_lang',lang);applyLang();}
+function toggleLang(){if(!OPUSX_EN_TOGGLE)return;lang=lang==='pt'?'en':'pt';_lsSet('apex_lang',lang);applyLang();}

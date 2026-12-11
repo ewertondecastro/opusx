@@ -57,7 +57,7 @@ function recordProgression(name, series, repsStr, sets, fixedRange, extra){
   const rg=fixedRange ? progRange(repsStr) : repRangeFor({name, reps:repsStr});
   D.progLog=D.progLog||{};
   const arr=D.progLog[k]=D.progLog[k]||[];
-  const entry={date:TODAY, ts:Date.now(), load:loads.length?Math.max(...loads):null, reps, lo:rg?rg.lo:null, hi:rg?rg.hi:null, sets:sets||reps.length, deload:isDeloadActive()};
+  const entry={date:TODAY, ts:Date.now(), n:String(name).slice(0,80), load:loads.length?Math.max(...loads):null, reps, lo:rg?rg.lo:null, hi:rg?rg.hi:null, sets:sets||reps.length, deload:isDeloadActive()};
   if(extra && extra.partial){ entry.partial=true; if(extra.reason) entry.reason=extra.reason; }
   const i=arr.findIndex(e=>e.date===TODAY);
   if(i>=0) arr[i]=entry; else arr.push(entry);
@@ -193,6 +193,7 @@ function rxContext(name){
   const rec=recoveryToday();
   const m=(typeof muscleOf==='function')?muscleOf(name):null;
   return { deload:isDeloadActive(), lowRecovery:rec.low, recoveryWhy:rec.why, health:healthFlagRecent(),
+    minimal:(typeof dayModeOn==='function' && dayModeOn(D,TODAY)==='min'),
     weeklySets:weeklySetsFor(m), volumeCap:VOLUME_CAP_SETS, muscleLabel:m?((typeof _VOL_LABEL!=='undefined' && _VOL_LABEL[m])||m).toLowerCase():'' };
 }
 
@@ -208,6 +209,7 @@ function prescribeTimed(name, ex, opts){
   const rec=recoveryToday();
   let sets=opts.fixedSets||Math.max(1,parseInt(ex.sets)||3);
   if(rec.low) sets=Math.max(1,sets-1);
+  if(typeof dayModeOn==='function' && dayModeOn(D,TODAY)==='min') sets=Math.min(sets,2);
   if(!hist.length) return {action:'calibrate', load:null, repsTarget:rg.hi, sets, range:rg, unit:'s', why:`Primeira vez: segure ${rg.hi}s com boa postura. O app aumenta o tempo a partir daqui.`};
   const last=hist[hist.length-1], minR=Math.min(...last.reps);
   const gap=_rxDays(last.date, TODAY);
@@ -218,7 +220,7 @@ function prescribeTimed(name, ex, opts){
 
 // Decisão pura da prescrição. Não lê D: tudo chega em `inp`, para poder ser testada no Node.
 // inp: { rg:{lo,hi}, baseSets, fixedSets, hist (sem hoje, em ordem), today, unit, lastLoad, effort:{r,rir,pain,ts}, ctx }
-// ctx: { deload, lowRecovery, recoveryWhy, health:'sick'|'pain'|null, weeklySets, volumeCap, muscleLabel }
+// ctx: { deload, lowRecovery, recoveryWhy, health:'sick'|'pain'|null, weeklySets, volumeCap, muscleLabel, minimal }
 function rxDecide(inp){
   const rg=inp.rg, unit=inp.unit||'lb', U=' '+unit, ctx=inp.ctx||{};
   const hist=inp.hist||[], baseSets=inp.baseSets||3, fixed=!!inp.fixedSets;
@@ -227,7 +229,7 @@ function rxDecide(inp){
 
   if(!hist.length){
     const L=inp.lastLoad||0;
-    return {action:'calibrate', load:L||null, repsTarget:rg.lo, sets:baseSets, range:rg,
+    return {action:'calibrate', load:L||null, repsTarget:rg.lo, sets:ctx.minimal?Math.min(baseSets,2):baseSets, range:rg, minimal:!!ctx.minimal,
       why: L ? `Começando o acompanhamento com ${L}${U}. Faça ${R} reps; o app ajusta a partir daqui.`
              : `Primeira vez: escolha uma carga que você faça ${R} reps sobrando 2. O app ajusta a partir daqui.`};
   }
@@ -338,6 +340,12 @@ function rxDecide(inp){
     const ds=fixed ? baseSets : Math.max(Math.min(baseSets,2),baseSets-1);
     r={...r, action:'deload', load:dl, sets:Math.min(ds,r.sets), repsTarget:rg.lo, why:`Semana leve: ${dl!=null?dl+U+', ':''}${Math.min(ds,r.sets)} séries de ${rg.lo}, sem ir à falha. Recuperação também é progresso.`};
   }
+  // versão mínima do dia (estado do dia): no máximo 2 séries e nenhum aumento
+  if(ctx.minimal){
+    lockRaise(`Versão mínima hoje: sem aumento. Mantém ${keepTxt}.`);
+    const s=Math.min(r.sets,2);
+    r={...r, sets:s, minimal:true, why:r.why+(/Versão mínima/.test(r.why)?'':` Versão mínima: ${s} séries.`)};
+  }
   r.range=rg;
   return r;
 }
@@ -432,7 +440,7 @@ function rxSessionSummary(exercises, opts){
   if(c.calibrate) parts.push(`<span style="color:var(--dim)">🎯 calibrar ${esc(c.calibrate)}</span>`);
   if(!parts.length) return '';
   return `<div style="padding:10px 16px;border-bottom:1px solid var(--bdr);background:var(--s1);font-size:12px;font-weight:700;line-height:1.7">
-    <span style="font-size:10px;letter-spacing:1.5px;color:var(--dim);font-weight:800;margin-right:6px">📈 PROGRESSÃO DE HOJE</span>${parts.join(' <span style="color:var(--dim)">·</span> ')}
+    <span style="font-size:12px;letter-spacing:1.5px;color:var(--dim);font-weight:800;margin-right:6px">📈 PROGRESSÃO DE HOJE</span>${parts.join(' <span style="color:var(--dim)">·</span> ')}
   </div>`;
 }
 
@@ -494,8 +502,8 @@ function renderDeloadCard(){
     const until=new Date(D.deloadUntil).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
     el.innerHTML=`<div style="margin:0 14px 12px;padding:14px 16px;background:var(--blue-bg);border:1px solid rgba(82,137,201,.35);border-radius:var(--r);display:flex;align-items:center;gap:12px">
       <div style="font-size:22px">🌙</div>
-      <div style="flex:1"><div style="font-size:13px;color:var(--blue);font-weight:800">Semana leve ativa até ${esc(until)}</div><div style="font-size:11px;color:var(--mid)">Cargas −15% e 1 série a menos. Volte mais forte.</div></div>
-      <button onclick="endDeload()" style="background:transparent;border:1px solid var(--bdr2);border-radius:6px;color:var(--dim);font-size:11px;font-weight:700;padding:6px 10px;cursor:pointer">Encerrar</button>
+      <div style="flex:1"><div style="font-size:13px;color:var(--blue);font-weight:800">Semana leve ativa até ${esc(until)}</div><div style="font-size:12px;color:var(--mid)">Cargas −15% e 1 série a menos. Volte mais forte.</div></div>
+      <button onclick="endDeload()" style="background:transparent;border:1px solid var(--bdr2);border-radius:6px;color:var(--dim);font-size:12px;font-weight:700;padding:6px 10px;cursor:pointer">Encerrar</button>
     </div>`;
   } else if(deloadDue()){
     el.innerHTML=`<div style="margin:0 14px 12px;padding:14px 16px;background:var(--s1);border:1px solid rgba(82,137,201,.45);border-radius:var(--r)">
@@ -588,7 +596,7 @@ function startPostureRoutine(){
     {name:'Superman no chão',sets:2,reps:'12',rest:'20s',load:'',notes:'De barriga pra baixo, levante braços e pernas 1s. Fortalece a cadeia posterior.',muscle:'costas'},
     {name:'Alongamento de Peito na Porta',sets:2,reps:'30s',rest:'0s',load:'',notes:'Antebraço na batente, gire o corpo. Abre o peito encurtado pela postura.',muscle:'peito'},
   ];
-  D.quickWorkout={ id:Date.now(), name:'🧍 Postura (rápida)', focus:'Anti-corcunda · costas e ombro · ~8 min', exercises:ex, ts:Date.now(), quick:true, posture:true };
+  D.quickWorkout=normSession({ id:Date.now(), name:'🧍 Postura (rápida)', focus:'Anti-corcunda · costas e ombro · ~8 min', exercises:ex, ts:Date.now(), quick:true, posture:true });
   save();
   renderQuickWorkout(); goPage('workout');
   setTimeout(()=>{ const c=document.getElementById('quick-workout-section'); if(c) c.scrollIntoView({behavior:'smooth',block:'start'}); },80);
@@ -630,64 +638,19 @@ function toggleVolumeWeek(){
   if(open) renderVolumeWeek();
 }
 
-// 🔋 Recuperação / músculos frescos (Fitbod-style)
-const RECOV_MUSCLES=[{k:'peito',l:'Peito'},{k:'costas',l:'Costas'},{k:'ombro',l:'Ombro'},{k:'biceps',l:'Bíceps'},{k:'triceps',l:'Tríceps'},{k:'quadriceps',l:'Quadríceps'},{k:'posterior',l:'Posterior'},{k:'gluteo',l:'Glúteo'},{k:'abdomen',l:'Abdômen'}];
-function renderRecovery(){
-  const el=document.getElementById('recovery-card'); if(!el) return;
-  const lastTs={};
-  (D.volumeLog||[]).forEach(v=>{ if(!lastTs[v.muscle] || v.ts>lastTs[v.muscle]) lastTs[v.muscle]=v.ts; });
-  const now=Date.now();
-  const rows=RECOV_MUSCLES.map(m=>{
-    const t=lastTs[m.k]; const hrs=t?(now-t)/3600000:999;
-    let col; if(hrs>=48) col='var(--green)'; else if(hrs>=24) col='var(--gold)'; else col='#B5786A';
-    return {...m,col,fresh:hrs>=48};
-  });
-  const fresh=rows.filter(r=>r.fresh).length;
-  const pills=rows.map(r=>`<div style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;background:var(--s2);border:1px solid var(--bdr);border-radius:16px;margin:0 6px 6px 0">
-    <span style="width:8px;height:8px;border-radius:50%;background:${esc(r.col)};display:inline-block"></span>
-    <span style="font-size:12px;color:var(--text)">${esc(r.l)}</span></div>`).join('');
-  el.innerHTML=`<div style="margin:0 14px 12px;background:var(--s1);border:1px solid var(--bdr);border-radius:16px;padding:16px">
-    <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:10px">
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:34px;color:var(--green);line-height:1;font-style:italic">${esc(fresh)}</div>
-      <div><div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800">Músculos frescos</div><div style="font-size:11px;color:var(--dim)">prontos pra treinar hoje</div></div>
-    </div>
-    <div style="display:flex;flex-wrap:wrap">${pills}</div>
-    <div style="font-size:10px;color:var(--dim);margin-top:4px">Verde = fresco (48h+) · dourado = recuperando · terracota = treinado recente</div>
-  </div>`;
-}
-
-// ☀️ Check-in de prontidão — ajusta a intensidade sugerida do dia
+// ☀️ Prontidão do dia (o cartão fica em ui/today.js): ajusta a intensidade sugerida
 function readinessToday(){ return (D.readiness||{})[TODAY]||null; }
-function renderReadiness(){
-  const el=document.getElementById('readiness-card'); if(!el) return;
-  const r=readinessToday();
-  if(!r){
-    const btn='flex:1;padding:12px 6px;background:var(--s2);border:1px solid var(--bdr);border-radius:10px;color:var(--text);font-size:12px;font-weight:700;cursor:pointer;line-height:1.5';
-    el.innerHTML=`<div style="margin:0 14px 12px;padding:14px;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r)">
-      <div style="font-size:12px;color:var(--mid);margin-bottom:10px">☀️ Como você está hoje? Ajusto a carga/intensidade do dia.</div>
-      <div style="display:flex;gap:8px">
-        <button onclick="setReadiness('low')" style="${esc(btn)}">😴<br>Fraco</button>
-        <button onclick="setReadiness('ok')" style="${esc(btn)}">😐<br>Ok</button>
-        <button onclick="setReadiness('high')" style="${esc(btn)}">💪<br>Forte</button>
-      </div>
-    </div>`;
-  } else {
-    const lbl={low:'😴 Fraco — hoje mais leve',ok:'😐 Ok',high:'💪 Forte'}[r]||r;
-    el.innerHTML=`<div style="margin:0 14px 12px;padding:10px 14px;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);display:flex;align-items:center;justify-content:space-between">
-      <div style="font-size:12px;color:var(--mid)">Prontidão hoje: <strong style="color:var(--text)">${esc(lbl)}</strong></div>
-      <button onclick="clearReadiness()" style="background:transparent;border:none;color:var(--gold);font-size:11px;font-weight:700;cursor:pointer">✎ mudar</button>
-    </div>`;
-  }
-}
 function setReadiness(level){
   if(!D.readiness) D.readiness={};
   D.readiness[TODAY]=level; save();
-  renderReadiness();
-  if(typeof renderQuickWorkout==='function') renderQuickWorkout();
-  if(typeof renderCustomPlan==='function' && D.customPlan && D.customPlan.active) renderCustomPlan();
-  toast(level==='low'?'Anotado. Hoje a gente vai com calma. 🧘':level==='high'?'Boa! Bora com tudo. 🔥':'Anotado 👍');
+  if(typeof refreshDayViews==='function') refreshDayViews();
+  else {
+    if(typeof renderQuickWorkout==='function') renderQuickWorkout();
+    if(typeof renderCustomPlan==='function' && D.customPlan && D.customPlan.active) renderCustomPlan();
+  }
+  toast(level==='low'?'Anotado. Hoje vai uma série a menos e sem aumento de carga.':level==='high'?'Anotado. Dia forte.':'Anotado.');
 }
-function clearReadiness(){ if(D.readiness) delete D.readiness[TODAY]; save(); renderReadiness(); }
+function clearReadiness(){ if(D.readiness) delete D.readiness[TODAY]; save(); if(typeof refreshDayViews==='function') refreshDayViews(); }
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { progRange, progRound, progStep, progStallSessions, rxDecide, convertLoads, convertLoadNumber, VOLUME_CAP_SETS, VOLUME_BAND, RETURN_GAP };

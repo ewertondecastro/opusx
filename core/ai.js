@@ -6,14 +6,19 @@
 //   · erro de verdade vira mensagem de verdade: chave inválida, sem crédito, limite, sobrecarga, offline
 // A chave fica só neste aparelho (localStorage) e vai direto do navegador para a Anthropic.
 // ══════════════════════════════════
-const AI_MODEL = 'claude-opus-5-5';
-const AI_MODEL_LABEL = 'Claude Opus 5.5';
-const AI_PRICE_USD_PER_MTOK = { input: 4, output: 20 };      // preço de tabela do AI_MODEL
+// ── MODELO: para trocar, mude só este bloco ──
+// Haiku 4.5: modelo econômico para chat de app. IDs e preços: https://docs.anthropic.com/en/docs/about-claude/models
+const AI_MODEL = 'claude-haiku-4-5';
+const AI_MODEL_LABEL = 'Claude Haiku 4.5';
+const AI_PRICE_USD_PER_MTOK = { input: 1, output: 5 };       // preço de tabela do AI_MODEL (US$ por milhão de tokens)
+// O que o modelo aceita no pedido. Haiku 4.5 recusa output_config.effort e não usa modelo de reserva.
+const AI_MODEL_CAPS = { effort: false, fallbacks: false };
+const AI_DEFAULT_MAX_TOKENS = 4096;    // teto da resposta; o tamanho desejado é pedido no prompt
+// ── fim do bloco do modelo ──
 const AI_API_URL = 'https://api.anthropic.com/v1/messages';
 const AI_API_VERSION = '2023-06-01';
-const AI_FALLBACK_BETA = 'server-side-fallback-2026-07-01';  // se o modelo recusar, a API tenta o modelo de reserva na mesma chamada
+const AI_FALLBACK_BETA = 'server-side-fallback-2026-07-01';  // só usado quando AI_MODEL_CAPS.fallbacks é true
 const AI_TIMEOUT_MS = 120000;
-const AI_DEFAULT_MAX_TOKENS = 16000;   // o raciocínio do modelo também conta aqui; o tamanho da resposta é pedido no prompt
 
 function AiError(code, message, status) {
   const e = new Error(message || code);
@@ -88,21 +93,23 @@ function aiCostUSD(usage) {
 
 // Texto de custo mostrado na UI: sempre derivado do modelo e do preço acima.
 function aiCostNote() {
-  // mensagem típica do coach: ~2 mil tokens de entrada e ~1 mil de saída (resposta + raciocínio)
-  const typical = aiCostUSD({ input_tokens: 2000, output_tokens: 1000 });
-  const lo = Math.max(1, Math.round(typical * 100 / 2)), hi = Math.max(lo + 1, Math.round(typical * 100 * 1.5));
-  return 'Modelo: ' + AI_MODEL_LABEL + '. Custo aproximado de ' + lo + ' a ' + hi + ' centavos de dólar por mensagem, cobrado direto na sua conta da Anthropic. A chave fica só neste aparelho.';
+  // mensagem típica do coach: cerca de 2 mil tokens de entrada e 1 mil de saída
+  const cents = aiCostUSD({ input_tokens: 2000, output_tokens: 1000 }) * 100;
+  let cost;
+  if (cents < 1.5) cost = 'cerca de 1 centavo de dólar por mensagem';
+  else { const lo = Math.max(1, Math.round(cents / 2)), hi = Math.max(lo + 1, Math.round(cents * 1.5)); cost = 'de ' + lo + ' a ' + hi + ' centavos de dólar por mensagem'; }
+  return 'Modelo: ' + AI_MODEL_LABEL + '. Custo aproximado: ' + cost + ', cobrado direto na sua conta da Anthropic. A chave fica só neste aparelho.';
 }
 
-let _aiFallbacksOn = true;   // desligado na sessão se a API ou o navegador recusarem o recurso
+let _aiFallbacksOn = AI_MODEL_CAPS.fallbacks;   // desligado na sessão se a API ou o navegador recusarem o recurso
 
 function _aiBody(o, withFallbacks) {
   const body = {
     model: AI_MODEL,
     max_tokens: o.maxTokens || AI_DEFAULT_MAX_TOKENS,
-    output_config: { effort: o.effort || 'low' },
     messages: o.messages,
   };
+  if (AI_MODEL_CAPS.effort) body.output_config = { effort: o.effort || 'low' };
   if (o.system) body.system = o.system;
   if (withFallbacks) body.fallbacks = 'default';
   return body;
@@ -166,5 +173,5 @@ function renderAiCostNote() {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { AI_MODEL, AI_MODEL_LABEL, AI_PRICE_USD_PER_MTOK, AiError, isAiError, aiErrorFromResponse, aiErrorText, aiExtractText, aiParseJson, aiCostUSD, aiCostNote, aiChatMessages, _aiBody };
+  module.exports = { AI_MODEL, AI_MODEL_LABEL, AI_PRICE_USD_PER_MTOK, AI_MODEL_CAPS, AI_DEFAULT_MAX_TOKENS, AiError, isAiError, aiErrorFromResponse, aiErrorText, aiExtractText, aiParseJson, aiCostUSD, aiCostNote, aiChatMessages, _aiBody };
 }

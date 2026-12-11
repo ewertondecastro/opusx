@@ -18,7 +18,7 @@ function buildTimerTicks() {
     const x1=(130+r1*Math.cos(rad)).toFixed(1), y1=(130+r1*Math.sin(rad)).toFixed(1);
     const x2=(130+r2*Math.cos(rad)).toFixed(1), y2=(130+r2*Math.sin(rad)).toFixed(1);
     h += `<line x1="${esc(x1)}" y1="${esc(y1)}" x2="${esc(x2)}" y2="${esc(y2)}" stroke="var(--bg)" stroke-width="${esc(isMaj?1.5:.8)}" stroke-linecap="round"/>`;
-    if(isMaj&&i>0){const lr=108,lx=(130+lr*Math.cos(rad)).toFixed(1),ly=(130+lr*Math.sin(rad)+4).toFixed(1);h+=`<text x="${esc(lx)}" y="${esc(ly)}" text-anchor="middle" font-size="10" fill="var(--dim)" font-family="'Inter',sans-serif">${esc(i)}h</text>`;}
+    if(isMaj&&i>0){const lr=108,lx=(130+lr*Math.cos(rad)).toFixed(1),ly=(130+lr*Math.sin(rad)+4).toFixed(1);h+=`<text x="${esc(lx)}" y="${esc(ly)}" text-anchor="middle" font-size="12" fill="var(--dim)" font-family="'Inter',sans-serif">${esc(i)}h</text>`;}
   }
   const el = document.getElementById('t-ticks');
   if(el) el.innerHTML = h;
@@ -46,9 +46,6 @@ const FAST_INFO = {
   16: { nome:'16:8', tag:'Mais usado',
     benef:['É o formato mais estudado de alimentação com horário restrito.','Para muita gente ajuda a organizar as refeições e a comer menos sem contar tudo.'],
     cuid:['Os estudos mostram resultado parecido com o de uma dieta comum com as mesmas calorias.','Garanta a proteína do dia dentro das 8 horas.','Tontura, fraqueza ou dor de cabeça forte: coma e encerre.'] },
-  18: { nome:'18:6', tag:'Mais longo',
-    benef:['Janela de 6 horas, para quem já se adaptou bem ao 16:8.'],
-    cuid:['É o maior protocolo que o app oferece.','Fica mais difícil comer proteína e calorias suficientes em 6 horas.','Tontura, fraqueza ou compulsão na janela são sinais para voltar a um formato mais leve.'] },
 };
 const FAST_CONTRA = 'Jejum não é indicado para gestantes, lactantes, menores de idade, pessoas abaixo do peso, com diabetes em uso de insulina ou remédio para glicose, com condição cardíaca ou com histórico de transtorno alimentar. Quem usa medicação contínua deve conversar com o médico antes.';
 
@@ -95,7 +92,8 @@ async function fastActivate(){
     { title: g.dateOk ? 'Ativar a prática do jejum?' : 'Ativar antes da data?', ok: 'Ativar', cancel: 'Continuar estudando' });
   if(!ok) return;
   D.useFasting = true; D.fastManualAt = Date.now(); D.fastTab = true;
-  if(!(D.fastH >= 1) || D.fastH > FAST_MAX_H) D.fastH = 14;
+  if(!(D.fastH >= 1)) D.fastH = 14;
+  if(D.fastH > FAST_MAX_H) D.fastH = FAST_MAX_H;   // quem vinha de um protocolo maior cai no teto de 16 h
   save(); refreshFastPage(); toast('Prática do jejum ativada');
 }
 async function fastDeactivate(){
@@ -124,11 +122,11 @@ function openFastInfo(h){
   setEl('fastinfo-sub', info.tag);
   document.getElementById('fastinfo-body').innerHTML = `
     <div style="background:var(--green-bg);border:1px solid rgba(82,168,120,.25);border-radius:var(--rs);padding:14px;margin-bottom:10px">
-      <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--green);font-weight:700;margin-bottom:8px">Como costuma ser</div>
+      <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--green);font-weight:700;margin-bottom:8px">Como costuma ser</div>
       ${info.benef.map(b=>`<div style="font-size:14px;color:var(--text);line-height:1.55;margin-bottom:6px">• ${esc(b)}</div>`).join('')}
     </div>
     <div style="background:var(--red-bg);border:1px solid rgba(224,82,82,.25);border-radius:var(--rs);padding:14px;margin-bottom:10px">
-      <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);font-weight:700;margin-bottom:8px">⚠ Cuidados</div>
+      <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);font-weight:700;margin-bottom:8px">⚠ Cuidados</div>
       ${info.cuid.map(c=>`<div style="font-size:14px;color:var(--text);line-height:1.55;margin-bottom:6px">• ${esc(c)}</div>`).join('')}
     </div>
     <div style="font-size:12px;color:var(--dim);line-height:1.55;padding:0 4px">${esc(FAST_CONTRA)}</div>`;

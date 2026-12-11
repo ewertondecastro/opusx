@@ -43,9 +43,11 @@ function openBodyPart(focusAI){
   const wrap = document.getElementById('bp-muscle-chips');
   if(wrap){
     wrap.innerHTML = Object.keys(MUSCLE_META).map(m=>
-      `<div class="bp-chip" data-m="${esc(m)}" onclick="toggleBpChip(${jsArg(m)},this)" style="padding:8px 12px;background:var(--s2);border:1px solid var(--bdr);border-radius:20px;font-size:12px;font-weight:700;color:var(--mid);cursor:pointer">${esc(MUSCLE_META[m].lbl)}</div>`
+      `<button type="button" class="bp-chip" data-m="${esc(m)}" onclick="toggleBpChip(${jsArg(m)},this)" style="padding:8px 12px;background:var(--s2);border:1px solid var(--bdr);border-radius:20px;font-size:12px;font-weight:700;color:var(--mid);cursor:pointer">${esc(MUSCLE_META[m].lbl)}</button>`
     ).join('');
   }
+  // começa marcado só para quem informou limitação de joelho no perfil
+  const kn = document.getElementById('bp-knee'); if(kn) kn.checked = hasLimit(D, 'knee');
   openSheet('bodypart-ov');
   // abre o teclado no campo da IA — dá pra tocar no microfone 🎤 do teclado e falar
   if(focusAI){ setTimeout(()=>{ const t=document.getElementById('bp-ai-text'); if(t) t.focus(); }, 250); }
@@ -61,7 +63,7 @@ function generateFromChips(){
 }
 
 function generateWorkout(sel){
-  const kneeSafe = (document.getElementById('bp-knee') ? document.getElementById('bp-knee').checked : true);
+  const kneeSafe = (document.getElementById('bp-knee') ? document.getElementById('bp-knee').checked : hasLimit(D, 'knee'));
   let muscles, name;
   if(typeof sel==='string' && BODY_PRESETS[sel]){ muscles = BODY_PRESETS[sel].muscles.slice(); name = BODY_PRESETS[sel].name; }
   else if(Array.isArray(sel)){ muscles = sel.slice(); name = '🎯 Treino — '+muscles.map(m=>MUSCLE_META[m]?MUSCLE_META[m].lbl:m).join(', '); }
@@ -87,7 +89,7 @@ function generateWorkout(sel){
   picks.push(_cardioFinisher());
 
   const focus = muscles.map(m=>MUSCLE_META[m]?MUSCLE_META[m].lbl:m).join(' · ') + (kneeSafe?' · poupa joelho':'') + ' · +15min cardio · 1h';
-  D.quickWorkout = { id: Date.now(), name, focus, exercises:picks, ts:Date.now(), quick:true };
+  D.quickWorkout = makeSession({ id: Date.now(), name, focus, exercises:picks, ts:Date.now(), quick:true });
   save();
   closeSheet('bodypart-ov');
   renderQuickWorkout();
@@ -121,7 +123,7 @@ async function runAIWorkout(){
   const txt=(el?el.value:'').trim();
   if(!txt){ toast('Descreva o treino que você quer'); return; }
   const status=document.getElementById('bp-ai-status');
-  const kneeSafe=(document.getElementById('bp-knee')?document.getElementById('bp-knee').checked:true);
+  const kneeSafe=(document.getElementById('bp-knee')?document.getElementById('bp-knee').checked:hasLimit(D,'knee'));
 
   // Sem IA → fallback por palavra-chave usando o gerador local
   if(!D.apiKey){
@@ -144,7 +146,7 @@ async function runAIWorkout(){
       rest:String(e.rest||'60s'), load:'', notes:String(e.notes||''), muscle:e.muscle||''
     }));
     if(!exs.length) throw new Error('vazio');
-    D.quickWorkout={ id:Date.now(), name:parsed.title||'✨ Treino IA', focus:(parsed.focus||'Personalizado')+(kneeSafe?' · poupa joelho':''), exercises:guardExercises(exs), ts:Date.now(), quick:true, ai:true };
+    D.quickWorkout=makeSession({ id:Date.now(), name:parsed.title||'✨ Treino IA', focus:(parsed.focus||'Personalizado')+(kneeSafe?' · poupa joelho':''), exercises:guardExercises(exs), ts:Date.now(), quick:true, ai:true });
     save();
     closeSheet('bodypart-ov');
     renderQuickWorkout();
@@ -159,8 +161,8 @@ async function runAIWorkout(){
   }finally{ const b=document.getElementById('bp-ai-btn'); if(b) b.disabled=false; }
 }
 
-function discardQuickWorkout(){
-  if(!confirm('Descartar este treino montado?')) return;
+async function discardQuickWorkout(){
+  if(!(await uiConfirm('Descartar este treino montado?', {title:'Descartar treino', ok:'Descartar', cancel:'Manter', danger:true}))) return;
   D.quickWorkout = null; save(); renderQuickWorkout();
   toast('Treino descartado');
 }
@@ -180,7 +182,7 @@ function renderQuickWorkout(){
   <div id="cs-card-${esc(qw.id)}" style="margin:0 14px 16px;background:var(--s1);border:1px solid var(--gold);border-radius:var(--r);overflow:hidden;box-shadow:0 0 0 1px rgba(201,169,110,.15)">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:linear-gradient(135deg,var(--gold-bg),var(--s2));border-bottom:1px solid var(--bdr)">
       <div style="flex:1;min-width:0">
-        <div style="font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800">Treino de hoje · montado</div>
+        <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800">Treino de hoje · montado</div>
         <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--text);letter-spacing:.5px">${esc(qw.name)}</div>
         <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(qw.focus)} · ${esc(total)} exercícios</div>
       </div>
@@ -192,7 +194,7 @@ function renderQuickWorkout(){
     <div style="height:4px;background:var(--s2)"><div id="cu-spb-${esc(qw.id)}" style="height:100%;width:${esc(progPct)}%;background:var(--gold);transition:width .3s"></div></div>
     ${D.qwCollapsed ? `<div style="padding:11px 16px;display:flex;align-items:center;justify-content:space-between">
       <span onclick="toggleQuickWorkout(event)" style="font-size:12px;color:var(--gold);font-weight:700;cursor:pointer">Abrir treino ›</span>
-      <span onclick="discardQuickWorkout()" style="font-size:11px;color:var(--dim);cursor:pointer">descartar</span>
+      <span onclick="discardQuickWorkout()" style="font-size:12px;color:var(--dim);cursor:pointer">descartar</span>
     </div>` : `
     ${typeof rxSessionSummary==='function' ? rxSessionSummary(qw.exercises) : ''}
     ${(qw.exercises||[]).map((ex,ei)=>buildCustomExerciseHTML(qw, ex, ei)).join('')}
@@ -206,14 +208,14 @@ function renderQuickWorkout(){
     </div>
     <div class="ai-chat-wrap" style="margin:0 14px 14px">
       <div class="ai-chat-hd"><div class="ai-chat-label">${esc(tr('wo_ai_label'))}</div><div class="ai-chat-mode">Online</div></div>
-      <div class="quick-chips">${['wo_qr1','wo_qr2','wo_qr3','wo_qr4'].map(k=>`<div class="qchip" onclick="woQuick(this,${jsArg(ckey)})">${esc(tr(k))}</div>`).join('')}</div>
+      <div class="quick-chips">${['wo_qr1','wo_qr2','wo_qr3','wo_qr4'].map(k=>`<button type="button" class="qchip" onclick="woQuick(this,${jsArg(ckey)})">${esc(tr(k))}</button>`).join('')}</div>
       <div class="ai-chat-feed" id="wo-feed-${esc(ckey)}" style="max-height:250px"></div>
       <div class="ai-chat-input-row">
         <input class="ai-input" id="wo-input-${esc(ckey)}" type="text" placeholder="${esc(lang==='pt'?'Pergunte ao seu personal…':'Ask your trainer…')}" onkeydown="if(event.key==='Enter')sendWoMsg(${jsArg(ckey)})">
-        <button class="ai-send-btn" onclick="sendWoMsg(${jsArg(ckey)})"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+        <button aria-label="Enviar pergunta" class="ai-send-btn" onclick="sendWoMsg(${jsArg(ckey)})"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
       </div>
     </div>
-    <div style="padding:0 16px 14px;text-align:right"><span onclick="discardQuickWorkout()" style="font-size:11px;color:var(--dim);cursor:pointer">descartar este treino</span></div>`}
+    <div style="padding:0 16px 14px;text-align:right"><span onclick="discardQuickWorkout()" style="font-size:12px;color:var(--dim);cursor:pointer">descartar este treino</span></div>`}
   </div>`;
 }
 // ✕ fecha o card do treino montado sem apagar nada
@@ -233,7 +235,7 @@ function renderCustomPlan(){
         <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);letter-spacing:.5px;margin-bottom:8px">CRIE SEU TREINO</div>
         <div style="font-size:14px;color:var(--dim);line-height:1.6;max-width:280px;margin:0 auto 24px">Monte suas sessões com os exercícios, séries e cargas que você escolher.</div>
         <button onclick="loadBurnPlan()" class="btn btn-gold btn-full" style="padding:14px;max-width:320px;margin:0 auto 10px">🔥 CARREGAR PLANO QUEIMA 60</button>
-        <div style="font-size:11px;color:var(--dim);margin-bottom:18px">Força + cárdio em 1h · 3 sessões prontas · adaptado p/ joelho</div>
+        <div style="font-size:12px;color:var(--dim);margin-bottom:18px">Força + cárdio em 1h · 3 sessões prontas · adaptado p/ joelho</div>
         <button onclick="openNewSession()" class="btn btn-outline" style="padding:12px 28px">+ Criar sessão do zero</button>
       </div>`;
     return;
@@ -246,16 +248,16 @@ function renderCustomPlan(){
   // ── Card HOJE ──
   let heroInner;
   if(todaySess && todaySess!=='rest'){
-    heroInner = `<div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:4px">${esc(WEEKDAY_PT[today])} · Hoje</div>
+    heroInner = `<div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:4px">${esc(WEEKDAY_PT[today])} · Hoje</div>
       <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--text);letter-spacing:.5px;line-height:1.05">${esc(todaySess.name)}</div>
       <div style="font-size:12px;color:var(--mid);margin-top:4px">${esc(todaySess.focus||'')}${esc(todaySess.focus?' · ':'')}${esc((todaySess.exercises||[]).length)} exercícios</div>
       <button onclick="scrollToEl(${jsArg('cs-card-'+todaySess.id)})" class="btn btn-gold btn-full" style="padding:12px;margin-top:12px">VER TREINO DE HOJE ↓</button>`;
   } else if(hasSchedule){
-    heroInner = `<div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:4px">${esc(WEEKDAY_PT[today])} · Hoje</div>
+    heroInner = `<div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:4px">${esc(WEEKDAY_PT[today])} · Hoje</div>
       <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--text);letter-spacing:.5px">😴 Descanso</div>
       <div style="font-size:12px;color:var(--mid);margin-top:4px">Recuperação ativa: caminhada leve, hidratação e sono.</div>`;
   } else {
-    heroInner = `<div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:4px">Sem dias definidos</div>
+    heroInner = `<div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:4px">Sem dias definidos</div>
       <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);letter-spacing:.5px">Defina seu cronograma</div>
       <div style="font-size:12px;color:var(--mid);margin-top:4px">Diga qual treino fazer em cada dia da semana e o app cuida do resto.</div>
       <button onclick="openSchedule()" class="btn btn-gold btn-full" style="padding:12px;margin-top:12px">🗓️ DEFINIR DIAS DA SEMANA</button>`;
@@ -269,11 +271,11 @@ function renderCustomPlan(){
       + DAY_ORDER.map(day=>{
           const tag=schedTag(sch[day]); const isT=day===today;
           return `<div style="flex:1;text-align:center;padding:7px 2px;border-radius:8px;background:${esc(isT?'var(--gold)':'var(--s2)')};border:1px solid ${esc(isT?'var(--gold)':'var(--bdr)')}">
-            <div style="font-size:9px;font-weight:800;letter-spacing:.5px;color:${esc(isT?'var(--gold-ink)':'var(--dim)')}">${esc(WEEKDAY_SHORT[day])}</div>
-            <div style="font-size:10px;font-weight:700;margin-top:3px;line-height:1.2;color:${esc(isT?'var(--gold-ink)':(tag.rest?'var(--dim)':'var(--mid)'))}">${esc(tag.rest?'😴':tag.t)}</div>
+            <div style="font-size:12px;font-weight:800;letter-spacing:.5px;color:${esc(isT?'var(--gold-ink)':'var(--dim)')}">${esc(WEEKDAY_SHORT[day])}</div>
+            <div style="font-size:12px;font-weight:700;margin-top:3px;line-height:1.2;color:${esc(isT?'var(--gold-ink)':(tag.rest?'var(--dim)':'var(--mid)'))}">${esc(tag.rest?'😴':tag.t)}</div>
           </div>`;
         }).join('')
-      + `</div><div style="text-align:right;margin:0 14px 14px"><button onclick="openSchedule()" style="background:transparent;border:none;color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.5px;cursor:pointer">✎ Ajustar dias</button></div>`;
+      + `</div><div style="text-align:right;margin:0 14px 14px"><button onclick="openSchedule()" style="background:transparent;border:none;color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.5px;cursor:pointer">✎ Ajustar dias</button></div>`;
   }
 
   sec.innerHTML = hero + strip + sessions.map((s,si)=>{
@@ -289,13 +291,13 @@ function renderCustomPlan(){
     <div id="cs-card-${esc(s.id)}" style="margin:0 14px 12px;background:var(--s1);border:1px solid ${esc(isToday?'var(--gold)':'var(--bdr)')};border-radius:var(--r);overflow:hidden">
       <div onclick="toggleCuSession(${jsVal(s.id)})" style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--s2);border-bottom:1px solid var(--bdr);cursor:pointer">
         <div style="flex:1;min-width:0">
-          <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--text);letter-spacing:.5px">${esc(s.name||'Sessão '+(si+1))}${isToday?' <span style="font-size:10px;background:var(--gold);color:var(--gold-ink);padding:2px 7px;border-radius:4px;letter-spacing:1px;margin-left:6px;vertical-align:middle">HOJE</span>':''}</div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--text);letter-spacing:.5px">${esc(s.name||'Sessão '+(si+1))}${isToday?' <span style="font-size:12px;background:var(--gold);color:var(--gold-ink);padding:2px 7px;border-radius:4px;letter-spacing:1px;margin-left:6px;vertical-align:middle">HOJE</span>':''}</div>
           <div style="font-size:12px;color:var(--dim);margin-top:2px">${esc(s.focus||'—')} · ${esc(total)} exercícios</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px">
           <span class="badge badge-gold" id="cu-cnt-${esc(s.id)}" style="white-space:nowrap">${esc(doneCount)}/${esc(total)}</span>
-          <button onclick="event.stopPropagation();openEditSession(${jsVal(si)})" style="background:var(--gold-bg);border:1px solid rgba(201,169,110,.3);border-radius:6px;color:var(--gold);font-size:11px;font-weight:700;padding:6px 9px;cursor:pointer">✎</button>
-          <button onclick="event.stopPropagation();deleteCustomSession(${jsVal(si)})" style="background:transparent;border:1px solid var(--bdr2);border-radius:6px;color:var(--dim);font-size:11px;font-weight:700;padding:6px 9px;cursor:pointer">✕</button>
+          <button onclick="event.stopPropagation();openEditSession(${jsVal(si)})" style="background:var(--gold-bg);border:1px solid rgba(201,169,110,.3);border-radius:6px;color:var(--gold);font-size:12px;font-weight:700;padding:6px 9px;cursor:pointer">✎</button>
+          <button onclick="event.stopPropagation();deleteCustomSession(${jsVal(si)})" style="background:transparent;border:1px solid var(--bdr2);border-radius:6px;color:var(--dim);font-size:12px;font-weight:700;padding:6px 9px;cursor:pointer">✕</button>
           <span style="color:var(--dim);font-size:13px;width:14px;text-align:center">${esc(isOpen?'▾':'▸')}</span>
         </div>
       </div>
@@ -317,12 +319,12 @@ function renderCustomPlan(){
           <div class="ai-chat-mode">Online</div>
         </div>
         <div class="quick-chips">
-          ${['wo_qr1','wo_qr2','wo_qr3','wo_qr4'].map(k=>`<div class="qchip" onclick="woQuick(this,${jsArg(ckey)})">${esc(tr(k))}</div>`).join('')}
+          ${['wo_qr1','wo_qr2','wo_qr3','wo_qr4'].map(k=>`<button type="button" class="qchip" onclick="woQuick(this,${jsArg(ckey)})">${esc(tr(k))}</button>`).join('')}
         </div>
         <div class="ai-chat-feed" id="wo-feed-${esc(ckey)}" style="max-height:250px"></div>
         <div class="ai-chat-input-row">
           <input class="ai-input" id="wo-input-${esc(ckey)}" type="text" placeholder="${esc(lang==='pt'?'Pergunte ao seu personal…':'Ask your trainer…')}" onkeydown="if(event.key==='Enter')sendWoMsg(${jsArg(ckey)})">
-          <button class="ai-send-btn" onclick="sendWoMsg(${jsArg(ckey)})"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+          <button aria-label="Enviar pergunta" class="ai-send-btn" onclick="sendWoMsg(${jsArg(ckey)})"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
         </div>
       </div>` : ''}
     </div>`;}).join('')
@@ -345,7 +347,7 @@ async function loadBurnPlan(){
   const base = Date.now();
   const mk=(i,name,focus,exercises)=>({name,focus,exercises,preset:'burn60',id:base+i});
   const presets = [
-    mk(1,'🔥 Força A — Corpo Inteiro','Supersets · ~60 min · poupa joelho',[
+    mk(1,'🔥 Força A — Corpo Inteiro','Supersets · ~60 min · baixo impacto',[
       {name:'A1) Leg Press (amplitude confortável)',sets:3,reps:'12-15',rest:'60s',load:'Moderada',notes:'Pés na largura do quadril. Desça só até onde o joelho ficar confortável (sem dor). Empurre pelo calcanhar, sem travar o joelho no topo.'},
       {name:'A2) Supino com Halteres',sets:3,reps:'10-12',rest:'60s',load:'',notes:'Desça os halteres controlando 2-3s até a linha do peito. Cotovelos a ~45° do tronco. Contraia o peito ao subir.'},
       {name:'B1) Terra Romeno (RDL) c/ Halteres',sets:3,reps:'10-12',rest:'60s',load:'',notes:'Dobra de QUADRIL, não de joelho. Empurre o bumbum pra trás, costas retas, halteres rente às pernas. Sinta o posterior alongar.'},
@@ -386,7 +388,6 @@ async function loadBurnPlan(){
   switchPlanMode('custom');
   if(typeof togglePlanArea==='function') togglePlanArea(true);
   if(typeof renderTodayHero==='function') renderTodayHero();
-  if(typeof renderReadiness==='function') renderReadiness();
   setTimeout(()=>{ const c=document.getElementById('plan-area-body'); if(c) c.scrollIntoView({behavior:'smooth',block:'start'}); }, 90);
   toast('Plano Queima 60 carregado 🔥');
 }
@@ -490,22 +491,22 @@ function _renderCsExercises(exList){
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px">
         <div>
-          <div style="font-size:9px;letter-spacing:1px;color:var(--dim);font-weight:700;margin-bottom:3px">SÉRIES</div>
+          <div style="font-size:12px;letter-spacing:1px;color:var(--dim);font-weight:700;margin-bottom:3px">SÉRIES</div>
           <input type="number" inputmode="numeric" value="${esc(ex.sets||4)}" onchange="_csExercises[${jsVal(i)}].sets=this.value"
             style="width:100%;background:var(--bg);border:1px solid var(--bdr);border-radius:6px;padding:6px 8px;color:var(--text);font-size:14px;text-align:center">
         </div>
         <div>
-          <div style="font-size:9px;letter-spacing:1px;color:var(--dim);font-weight:700;margin-bottom:3px">REPS</div>
+          <div style="font-size:12px;letter-spacing:1px;color:var(--dim);font-weight:700;margin-bottom:3px">REPS</div>
           <input value="${esc(ex.reps||'10-12')}" onchange="_csExercises[${jsVal(i)}].reps=this.value"
             style="width:100%;background:var(--bg);border:1px solid var(--bdr);border-radius:6px;padding:6px 8px;color:var(--text);font-size:14px;text-align:center">
         </div>
         <div>
-          <div style="font-size:9px;letter-spacing:1px;color:var(--dim);font-weight:700;margin-bottom:3px">PAUSA</div>
+          <div style="font-size:12px;letter-spacing:1px;color:var(--dim);font-weight:700;margin-bottom:3px">PAUSA</div>
           <input value="${esc(ex.rest||'60s')}" onchange="_csExercises[${jsVal(i)}].rest=this.value"
             style="width:100%;background:var(--bg);border:1px solid var(--bdr);border-radius:6px;padding:6px 8px;color:var(--text);font-size:14px;text-align:center">
         </div>
         <div>
-          <div style="font-size:9px;letter-spacing:1px;color:var(--dim);font-weight:700;margin-bottom:3px">CARGA</div>
+          <div style="font-size:12px;letter-spacing:1px;color:var(--dim);font-weight:700;margin-bottom:3px">CARGA</div>
           <input value="${esc(ex.load||'')}" placeholder="—" onchange="_csExercises[${jsVal(i)}].load=this.value"
             style="width:100%;background:var(--bg);border:1px solid var(--bdr);border-radius:6px;padding:6px 8px;color:var(--text);font-size:14px;text-align:center">
         </div>
@@ -583,7 +584,7 @@ function renderExtraEx(key, label){
         <div style="font-size:15px;color:var(--text);font-weight:600${esc(done?';opacity:.5;text-decoration:line-through':'')}">${esc(ex.name)}</div>
         <div style="font-size:12px;color:var(--dim);margin-top:1px">${esc(ex.sets)}×${esc(ex.reps)}${esc(ex.load?' · '+ex.load:'')} · <span style="color:var(--gold)">extra</span></div>
       </div>
-      <button onclick="removeExtraEx(${jsArg(key)},${jsVal(i)})" style="background:transparent;border:1px solid var(--bdr2);border-radius:6px;color:var(--dim);font-size:11px;font-weight:700;padding:6px 9px;cursor:pointer;flex-shrink:0">✕</button>
+      <button onclick="removeExtraEx(${jsArg(key)},${jsVal(i)})" style="background:transparent;border:1px solid var(--bdr2);border-radius:6px;color:var(--dim);font-size:12px;font-weight:700;padding:6px 9px;cursor:pointer;flex-shrink:0">✕</button>
     </div>`;
   }).join('');
   return `<div style="margin-top:2px">${rows}
@@ -618,9 +619,9 @@ function saveCustomSession(){
   if(_editingSessionIdx >= 0){
     // preserva id (cronograma + sets marcados usam o id) e demais campos como preset
     const prev = D.customPlan.sessions[_editingSessionIdx] || {};
-    D.customPlan.sessions[_editingSessionIdx] = { ...prev, name, focus, exercises };
+    D.customPlan.sessions[_editingSessionIdx] = makeSession({ ...prev, name, focus, exercises });
   } else {
-    D.customPlan.sessions.push({ name, focus, exercises, id: Date.now() });
+    D.customPlan.sessions.push(makeSession({ name, focus, exercises, id: Date.now() }));
   }
   save();
   closeSheet('custom-session-ov');
@@ -628,8 +629,8 @@ function saveCustomSession(){
   renderCustomPlan();
 }
 
-function deleteCustomSession(idx){
-  if(!confirm('Apagar esta sessão?')) return;
+async function deleteCustomSession(idx){
+  if(!(await uiConfirm('Apagar esta sessão do seu plano?', {title:'Apagar sessão', ok:'Apagar', cancel:'Manter', danger:true}))) return;
   D.customPlan.sessions.splice(idx,1);
   save();
   renderCustomPlan();

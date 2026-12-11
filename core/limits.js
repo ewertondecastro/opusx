@@ -139,8 +139,8 @@ function rankAlternatives(currentName, alts, st) {
 // ── Jejum: modo estudo por padrão, prática só por decisão ──
 const FAST_UNLOCK_DEFAULT = '2027-02-01';
 const FAST_MAX_CUSTOM_H = 16;         // teto do campo "personalizado"
-const FAST_MAX_H = 18;                // maior protocolo que o app oferece
-const FAST_PRESET_HOURS = [14, 16, 18];
+const FAST_MAX_H = 16;                // maior protocolo que o app oferece (igual ao teto do personalizado)
+const FAST_PRESET_HOURS = [14, 16];
 function _limISO(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
 function fastGate(st, today) {
   st = st || {};

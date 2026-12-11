@@ -158,9 +158,7 @@ function applyTrainingMode(){
   set('nav-fast', fastTab);
   set('nav-nutrition', nutOn);
   // Seções da Home
-  set('h-today-workout', trainOn);
   set('h-muscle-targets', trainOn);
-  set('h-cardio-bar', trainOn);
   set('h-fast-bar-wrap', fastOn);
   set('st-jejum', fastOn); set('st-nutri', nutOn);
   if(typeof renderFastGate==='function') renderFastGate();
@@ -211,13 +209,13 @@ function renderTrainingToggle(){
   const chips = mods.map(m=>`<div onclick="toggleModule(${jsArg(m.k)})" style="flex:1;text-align:center;cursor:pointer;padding:14px 8px;border-radius:12px;border:1.5px solid ${esc(m.on?'var(--gold)':'var(--bdr)')};background:${esc(m.on?'var(--gold-bg)':'var(--s2)')}">
       <div style="font-size:22px;margin-bottom:4px;opacity:${esc(m.on?1:.45)}">${esc(m.icon)}</div>
       <div style="font-size:13px;font-weight:700;color:${esc(m.on?'var(--gold)':'var(--mid)')}">${esc(m.label)}</div>
-      <div style="font-size:9px;margin-top:3px;letter-spacing:1px;color:${esc(m.on?'var(--gold)':'var(--dim)')}">${esc(m.on?(m.onTxt||'LIGADO'):'DESLIGADO')}</div>
+      <div style="font-size:12px;margin-top:3px;letter-spacing:1px;color:${esc(m.on?'var(--gold)':'var(--dim)')}">${esc(m.on?(m.onTxt||'LIGADO'):'DESLIGADO')}</div>
     </div>`).join('');
   const presets = [['🏋️⏱️🥗 Tudo','all'],['Só Treino','treino'],['Só Jejum','jejum'],['Só Dieta','dieta']]
-    .map(([lbl,p])=>`<div onclick="setModulePreset(${jsArg(p)})" style="flex:1;text-align:center;cursor:pointer;padding:9px 4px;border-radius:8px;background:var(--s2);border:1px solid var(--bdr);font-size:11px;font-weight:700;color:var(--mid)">${esc(lbl)}</div>`).join('');
+    .map(([lbl,p])=>`<div onclick="setModulePreset(${jsArg(p)})" style="flex:1;text-align:center;cursor:pointer;padding:9px 4px;border-radius:8px;background:var(--s2);border:1px solid var(--bdr);font-size:12px;font-weight:700;color:var(--mid)">${esc(lbl)}</div>`).join('');
   wrap.innerHTML = `<div style="display:flex;gap:8px">${chips}</div>
     <div style="display:flex;gap:6px;margin-top:10px">${presets}</div>
-    <div style="font-size:11px;color:var(--dim);margin-top:10px;line-height:1.5">Ligue só o que você usa. As abas e a Home se ajustam ao seu foco.</div>`;
+    <div style="font-size:12px;color:var(--dim);margin-top:10px;line-height:1.5">Ligue só o que você usa. As abas e a Home se ajustam ao seu foco.</div>`;
 }
 
 function obEquipPreset(preset){
@@ -340,8 +338,8 @@ function renderWoGoalStrip(){
   const txt=(typeof goalLabelList==='function')?goalLabelList(goals):(goals&&goals.length?goals.join(', '):'—');
   el.innerHTML=`<div onclick="openGoalEdit()" style="display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--s1);border:1px solid var(--bdr);border-radius:10px;cursor:pointer">
     <span style="font-size:16px">🎯</span>
-    <div style="flex:1;min-width:0"><span style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);font-weight:700">Objetivo</span> <span style="font-size:13px;color:var(--text);font-weight:600">${esc(txt)}</span>${typeof activeRepScheme==='function'?`<div style="font-size:11px;color:var(--dim);margin-top:2px">Reps: ${esc(REP_SCHEMES[activeRepScheme()].label)}${esc(activeRepScheme()!=='plan'?' · '+REP_SCHEMES[activeRepScheme()].desc:'')}</div>`:''}</div>
-    <span style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:.5px">TROCAR ›</span>
+    <div style="flex:1;min-width:0"><span style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);font-weight:700">Objetivo</span> <span style="font-size:13px;color:var(--text);font-weight:600">${esc(txt)}</span>${typeof activeRepScheme==='function'?`<div style="font-size:12px;color:var(--dim);margin-top:2px">Reps: ${esc(REP_SCHEMES[activeRepScheme()].label)}${esc(activeRepScheme()!=='plan'?' · '+REP_SCHEMES[activeRepScheme()].desc:'')}</div>`:''}</div>
+    <span style="font-size:12px;color:var(--gold);font-weight:700;letter-spacing:.5px">TROCAR ›</span>
   </div>`;
 }
 function renderGoalPick(){
@@ -403,6 +401,8 @@ function obFinish() {
   D.name = obProfile.name || D.name;
   D.weightLbs = wLbs || D.weightLbs;
   D.weightUnit = wu || D.weightUnit;
+  // quem pesa em kg começa com as cargas em kg (dá para trocar depois, em Treino ou Perfil)
+  if(wu && !Object.keys(D.progLog||{}).length) D.loadUnit = (wu==='kg') ? 'kg' : 'lb';
   if(obProfile.targetWeight) D.targetLbs = wu==='kg'?obProfile.targetWeight/0.453592:obProfile.targetWeight;
   D.age = obProfile.dob ? Math.floor((Date.now()-new Date(obProfile.dob))/(365.25*86400000)) : D.age;
   // Height to inches

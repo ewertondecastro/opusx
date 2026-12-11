@@ -37,12 +37,12 @@ function renderEvolution(){
     return `<tr>${cell(fmtDate(r.date))}${cell(meal)}${cell(jej,true)}${cell(sono)}${cell(peso)}</tr>`;
   }).join('') : `<tr><td colspan="5" style="padding:20px;text-align:center;color:var(--dim);font-size:13px">Ainda sem registros. Complete um jejum, pese-se e registre seu sono.</td></tr>`;
   const q=todayS.q||0;
-  const qchips=[1,2,3,4].map(n=>`<button onclick="setSleepQ(${jsVal(n)})" style="flex:1;padding:8px 4px;border-radius:7px;border:1px solid ${esc(q===n?'var(--gold)':'var(--bdr)')};background:${esc(q===n?'var(--gold)':'var(--s2)')};color:${esc(q===n?'var(--gold-ink)':'var(--mid)')};font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">${esc(SLEEP_Q[n])}</button>`).join('');
+  const qchips=[1,2,3,4].map(n=>`<button onclick="setSleepQ(${jsVal(n)})" style="flex:1;padding:8px 4px;border-radius:7px;border:1px solid ${esc(q===n?'var(--gold)':'var(--bdr)')};background:${esc(q===n?'var(--gold)':'var(--s2)')};color:${esc(q===n?'var(--gold-ink)':'var(--mid)')};font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">${esc(SLEEP_Q[n])}</button>`).join('');
   el.innerHTML=`
   <div class="card">
     <div class="card-hd"><div class="card-title">📈 TABELA EVOLUTIVA</div></div>
     <div style="background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:12px;margin-bottom:12px">
-      <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:8px">🌙 Sono de hoje</div>
+      <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:8px">🌙 Sono de hoje</div>
       <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
         <input type="number" inputmode="decimal" step=".5" value="${esc(todayS.h||'')}" placeholder="horas" oninput="logSleepH(this.value)" style="width:90px;background:var(--s1);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-family:'Bebas Neue',sans-serif;font-size:22px;padding:8px 12px;outline:none;text-align:center">
         <span style="font-size:12px;color:var(--dim)">horas dormidas</span>
@@ -52,16 +52,16 @@ function renderEvolution(){
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
       <table style="width:100%;border-collapse:collapse;min-width:420px">
         <thead><tr style="text-align:left">
-          <th style="padding:8px 10px;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;border-bottom:1px solid var(--bdr2)">Data</th>
-          <th style="padding:8px 10px;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;border-bottom:1px solid var(--bdr2)">Últ. refeição</th>
-          <th style="padding:8px 10px;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;border-bottom:1px solid var(--bdr2)">Jejum</th>
-          <th style="padding:8px 10px;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;border-bottom:1px solid var(--bdr2)">Sono</th>
-          <th style="padding:8px 10px;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;border-bottom:1px solid var(--bdr2)">Peso</th>
+          <th style="padding:8px 10px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;border-bottom:1px solid var(--bdr2)">Data</th>
+          <th style="padding:8px 10px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;border-bottom:1px solid var(--bdr2)">Últ. refeição</th>
+          <th style="padding:8px 10px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;border-bottom:1px solid var(--bdr2)">Jejum</th>
+          <th style="padding:8px 10px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;border-bottom:1px solid var(--bdr2)">Sono</th>
+          <th style="padding:8px 10px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;border-bottom:1px solid var(--bdr2)">Peso</th>
         </tr></thead>
         <tbody>${body}</tbody>
       </table>
     </div>
-    <div style="font-size:10px;color:var(--dim);margin-top:10px;line-height:1.5">Consolida automaticamente seus jejuns, pesos e o sono que você registrar. A água do dia fica no card acima.</div>
+    <div style="font-size:12px;color:var(--dim);margin-top:10px;line-height:1.5">Consolida automaticamente seus jejuns, pesos e o sono que você registrar. A água do dia fica no card acima.</div>
   </div>`;
 }
 
@@ -69,7 +69,7 @@ function renderEvolution(){
 function renderFoodGuide(){
   const el=document.getElementById('food-guide'); if(!el) return;
   const open=!!D.foodGuideOpen;
-  const sec=(title,items,color)=>`<div style="margin-top:14px"><div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${esc(color)};font-weight:800;margin-bottom:8px">${esc(title)}</div>${items.map(it=>`<div style="display:flex;gap:8px;font-size:14px;color:var(--mid);line-height:1.5;margin-bottom:6px"><span style="color:${esc(color)}">•</span><span>${esc(it)}</span></div>`).join('')}</div>`;
+  const sec=(title,items,color)=>`<div style="margin-top:14px"><div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:${esc(color)};font-weight:800;margin-bottom:8px">${esc(title)}</div>${items.map(it=>`<div style="display:flex;gap:8px;font-size:14px;color:var(--mid);line-height:1.5;margin-bottom:6px"><span style="color:${esc(color)}">•</span><span>${esc(it)}</span></div>`).join('')}</div>`;
   el.innerHTML=`<div class="card">
     <div class="card-hd" style="cursor:pointer;margin-bottom:${esc(open?'8px':'0')}" onclick="D.foodGuideOpen=!D.foodGuideOpen;save();renderFoodGuide()">
       <div class="card-title">🥗 GUIA DE ALIMENTOS</div>
@@ -108,7 +108,7 @@ function openProtocol(key){
   const p = AJ_PROTOCOLS.find(x=>x.key===key); if(!p) return;
   const sec = (title, items, color) => (items&&items.length) ? `
     <div style="margin-top:16px">
-      <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${esc(color||'var(--gold)')};font-weight:800;margin-bottom:8px">${esc(title)}</div>
+      <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:${esc(color||'var(--gold)')};font-weight:800;margin-bottom:8px">${esc(title)}</div>
       ${items.map(it=>`<div style="display:flex;gap:8px;font-size:14px;color:var(--mid);line-height:1.5;margin-bottom:6px"><span style="color:${esc(color||'var(--gold)')}">•</span><span>${esc(it)}</span></div>`).join('')}
     </div>` : '';
   const body = document.getElementById('protocol-body');
@@ -128,7 +128,7 @@ function openProtocol(key){
     <div style="margin-top:16px">
       <button onclick="closeSheet('protocol-ov');fastAskAbout(${jsArg('Explique o roteiro: '+p.title)})" class="btn btn-gold btn-full" style="padding:13px">Tirar dúvida sobre este roteiro</button>
     </div>
-    <div style="font-size:11px;color:var(--dim);margin-top:12px;line-height:1.5">${esc(AJ_STUDY_NOTE)}</div>`;
+    <div style="font-size:12px;color:var(--dim);margin-top:12px;line-height:1.5">${esc(AJ_STUDY_NOTE)}</div>`;
   openSheet('protocol-ov');
 }
 
@@ -148,7 +148,7 @@ Respostas curtas e claras, sem elogios vazios e sem tom de culpa. Responda em ${
 const FAST_CHIPS = ['O que os estudos mostram sobre o 16:8?','Jejum emagrece mais que dieta comum?','Para quem jejum não é indicado?','Dá para treinar em jejum?'];
 function renderFastChips(){
   const el=document.getElementById('fast-qchips'); if(!el) return;
-  el.innerHTML = FAST_CHIPS.map(c=>`<div class="qchip" onclick="fastAskAbout(${jsArg(c)})">${esc(c)}</div>`).join('');
+  el.innerHTML = FAST_CHIPS.map(c=>`<button type="button" class="qchip" onclick="fastAskAbout(${jsArg(c)})">${esc(c)}</button>`).join('');
 }
 function fastAskAbout(q){
   const inp=document.getElementById('fast-input'); if(inp){ inp.value=q; }
@@ -233,7 +233,7 @@ function renderProteinIdeas(){
       <button onclick="logFoodDirect(${jsArg(f.name)},${jsVal(f.kcal)},${jsVal(f.prot)})" style="flex-shrink:0;background:var(--gold-bg);border:1px solid rgba(201,169,110,.35);border-radius:8px;color:var(--gold);font-size:13px;font-weight:800;padding:8px 12px;cursor:pointer">+1</button>
     </div>`;
   }).join('');
-  el.innerHTML = head + rows + `<div style="font-size:10px;color:var(--dim);margin-top:12px;line-height:1.5">Valores aproximados por porção. Cada +1 registra uma porção no seu dia.</div>`;
+  el.innerHTML = head + rows + `<div style="font-size:12px;color:var(--dim);margin-top:12px;line-height:1.5">Valores aproximados por porção. Cada +1 registra uma porção no seu dia.</div>`;
 }
 
 // ── ALVO DIÁRIO DE NUTRIÇÃO (Home) ──
@@ -251,70 +251,32 @@ function renderNutTarget(){
   el.innerHTML=`
   <div style="background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);padding:16px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-      <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">🍽️ Alvo de hoje</div>
-      <button onclick="openQuickAdd()" style="background:var(--gold-bg);border:1px solid rgba(201,169,110,.35);border-radius:6px;color:var(--gold);font-size:11px;font-weight:700;padding:6px 12px;cursor:pointer;letter-spacing:.5px">⚡ REGISTRAR</button>
+      <div class="blk-eye" style="margin:0">NUTRIÇÃO DE HOJE</div>
+      <button onclick="openQuickAdd()" style="background:var(--gold-bg);border:1px solid rgba(201,169,110,.35);border-radius:6px;color:var(--gold);font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer;letter-spacing:.5px">⚡ REGISTRAR</button>
     </div>
     <div style="display:flex;gap:14px">
       <div style="flex:1">
         <div style="display:flex;align-items:baseline;justify-content:space-between">
-          <span style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700">Proteína</span>
+          <span style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700">Proteína</span>
           <span style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--green);font-style:italic;line-height:1">${Math.round(c.prot)}<span style="font-size:12px;color:var(--dim);font-style:normal">/${esc(t.protein)}g</span></span>
         </div>
         ${bar(protPct,'var(--green)')}
         ${protLeft>0
-          ? `<div onclick="openProteinIdeas()" style="font-size:11px;color:var(--gold);font-weight:700;margin-top:5px;cursor:pointer">💡 faltam ${esc(protLeft)}g — como bater ›</div>`
-          : `<div style="font-size:11px;color:var(--green);margin-top:5px">meta batida ✓</div>`}
+          ? `<div onclick="openProteinIdeas()" style="font-size:12px;color:var(--gold);font-weight:700;margin-top:5px;cursor:pointer">💡 faltam ${esc(protLeft)}g — como bater ›</div>`
+          : `<div style="font-size:12px;color:var(--green);margin-top:5px">meta batida ✓</div>`}
       </div>
       <div style="flex:1">
         <div style="display:flex;align-items:baseline;justify-content:space-between">
-          <span style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700">Calorias</span>
+          <span style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700">Calorias</span>
           <span style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:${esc(kcalOver?'var(--red)':'var(--gold)')};font-style:italic;line-height:1">${Math.round(c.kcal)}<span style="font-size:12px;color:var(--dim);font-style:normal">/${esc(t.cal)}</span></span>
         </div>
         ${bar(kcalPct, kcalOver?'var(--red)':'var(--gold)')}
-        <div style="font-size:11px;color:${esc(kcalOver?'var(--red)':'var(--mid)')};margin-top:5px">${esc(kcalOver?'passou '+(c.kcal-t.cal)+' kcal':'restam '+kcalLeft+' kcal')}</div>
+        <div style="font-size:12px;color:${esc(kcalOver?'var(--red)':'var(--mid)')};margin-top:5px">${esc(kcalOver?'passou '+(c.kcal-t.cal)+' kcal':'restam '+kcalLeft+' kcal')}</div>
       </div>
     </div>
   </div>`;
 }
 
-// ── MEU DIA — briefing proativo com ajuste inteligente ──
-function renderMyDay(){
-  const el=document.getElementById('h-mydia'); if(!el) return;
-  const r=(typeof readinessToday==='function')?readinessToday():null;
-  const sl=(D.sleepLog||{})[TODAY]||{};
-  const badSleep=(sl.h&&sl.h<6)||(sl.q&&sl.q<=1);
-  let focus;
-  if(badSleep) focus='Você dormiu pouco. Hoje: treino mais leve, foco na técnica e capriche na hidratação.';
-  else if(r==='low') focus='Prontidão baixa hoje. Mantenha as cargas, não force recordes — consistência vale mais.';
-  else if(r==='high') focus='Você está forte hoje. Ótimo dia pra tentar progredir a carga com segurança.';
-  else if(!r) focus='Marque sua prontidão na aba Treino pra eu ajustar a intensidade do dia.';
-  else focus='Dia equilibrado. Siga o plano e quebre o jejum com proteína e verduras.';
-
-  const cust=(typeof getCustomTodaySession==='function')?getCustomTodaySession():undefined;
-  let trainState='montar', trainOk=false;
-  if(cust==='rest'){ trainState='descanso'; trainOk=true; }
-  else if(cust&&cust.exercises){ const tot=cust.exercises.length; const dn=cust.exercises.filter((_,i)=>(D.exChecked||{})['cu_'+cust.id+'_ex_'+i]).length; trainState=dn+'/'+tot; trainOk=tot>0&&dn>=tot; }
-
-  const fastOn=!!D.fastStart;
-  const fastState=fastOn?(Math.floor((Date.now()-D.fastStart)/3600000)+'h/'+(D.fastH||16)+'h'):'iniciar';
-  const oz=(typeof WATER_OZ_EACH!=='undefined')?WATER_OZ_EACH:8;
-  const drank=Math.round((D.water||0)*oz), wg=(typeof waterGoalOz==='function')?waterGoalOz():100;
-
-  const chip=(icon,label,val,ok,go)=>`<div onclick="${go}" style="flex:1;min-width:0;background:var(--s2);border:1px solid ${esc(ok?'rgba(82,168,120,.35)':'var(--bdr)')};border-radius:12px;padding:11px 6px;text-align:center;cursor:pointer">
-    <div style="font-size:17px;margin-bottom:2px">${esc(icon)}</div>
-    <div style="font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--dim);font-weight:700">${esc(label)}</div>
-    <div style="font-family:'Bebas Neue',sans-serif;font-size:17px;color:${esc(ok?'var(--green)':'var(--text)')};font-style:italic;line-height:1.1;margin-top:2px">${esc(val)}</div>
-  </div>`;
-  el.innerHTML=`<div style="background:linear-gradient(150deg,var(--gold-bg),var(--s1));border:1px solid rgba(201,169,110,.3);border-radius:18px;padding:16px 16px 14px">
-    <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:6px">☀️ Meu dia</div>
-    <div style="font-size:14px;color:var(--text);line-height:1.5;margin-bottom:14px">${esc(focus)}</div>
-    <div style="display:flex;gap:8px">
-      ${chip('🏋️','Treino',trainState,trainOk,"goPage('workout')")}
-      ${chip('⏳','Jejum',fastState,fastOn,"goPage('fast')")}
-      ${chip('💧','Água',drank+'/'+wg,drank>=wg,"goPage('fast')")}
-    </div>
-  </div>`;
-}
 function renderWeeklyNudge(){
   const el=document.getElementById('h-weekly'); if(!el) return;
   el.innerHTML='';
@@ -325,7 +287,7 @@ function renderWeeklyNudge(){
   if(!due || !hasData) return;
   el.innerHTML=`<div onclick="openWeeklySummary()" style="background:var(--s1);border:1px solid rgba(201,169,110,.35);border-radius:14px;padding:13px 15px;display:flex;align-items:center;gap:12px;cursor:pointer">
     <div style="font-size:20px">📊</div>
-    <div style="flex:1"><div style="font-size:13px;color:var(--gold);font-weight:800">Seu resumo semanal está pronto</div><div style="font-size:11px;color:var(--dim)">Toque para ver o balanço dos últimos 7 dias.</div></div>
+    <div style="flex:1"><div style="font-size:13px;color:var(--gold);font-weight:800">Seu resumo semanal está pronto</div><div style="font-size:12px;color:var(--dim)">Toque para ver o balanço dos últimos 7 dias.</div></div>
     <div style="color:var(--gold);font-size:18px;font-weight:700">›</div>
   </div>`;
 }
@@ -334,45 +296,6 @@ function openWeeklySummary(){
   renderWeeklyNudge();
   if(typeof generateReport==='function') generateReport('week');
 }
-
-function renderHomeToday(){
-  const el=document.getElementById('h-today-workout'); if(!el) return;
-  // Ocultado pelo usuário para hoje → mostra só uma barra fina para reexibir
-  if(D.homeTodayHidden===TODAY){
-    el.innerHTML=`<div onclick="showHomeToday()" style="display:flex;align-items:center;justify-content:space-between;padding:11px 16px;background:var(--s1);border:1px solid var(--bdr);border-radius:12px;cursor:pointer">
-      <span style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);font-weight:700">Treino de hoje · oculto</span>
-      <span style="font-size:12px;color:var(--gold);font-weight:700">Mostrar ›</span>
-    </div>`;
-    return;
-  }
-  const cust=(typeof getCustomTodaySession==='function')?getCustomTodaySession():undefined;
-  let inner;
-  if(cust && cust!=='rest'){
-    const total=(cust.exercises||[]).length;
-    const done=(cust.exercises||[]).filter((_,i)=>(D.exChecked||{})['cu_'+cust.id+'_ex_'+i]).length;
-    inner=`<div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:6px">Treino de hoje</div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--text);letter-spacing:.5px;line-height:1.02">${esc(cust.name)}</div>
-      <div style="font-size:13px;color:var(--mid);margin-top:6px">${esc(cust.focus||'')}</div>
-      <div style="display:flex;align-items:center;gap:14px;margin-top:16px">
-        <div style="text-align:center;flex-shrink:0"><div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--text);line-height:1;font-style:italic">${esc(done)}<span style="font-size:15px;color:var(--dim);font-style:normal">/${esc(total)}</span></div><div style="font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-top:2px">feitos</div></div>
-        <button onclick="openTodayWorkout()" class="btn btn-gold" style="flex:1;padding:15px;font-size:14px;margin:0">COMEÇAR →</button>
-      </div>`;
-  } else if(cust==='rest'){
-    inner=`<div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:6px">Hoje</div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--text)">😴 DESCANSO</div>
-      <div style="font-size:13px;color:var(--mid);margin-top:6px">Recuperação ativa: caminhada leve, hidratação e sono.</div>`;
-  } else {
-    inner=`<div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:6px">Treino de hoje</div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--text)">CRIAR TREINO</div>
-      <div style="font-size:13px;color:var(--mid);margin-top:6px">Monte um treino com a IA ou abra seu plano.</div>
-      <button onclick="goPage('workout')" class="btn btn-gold btn-full" style="padding:14px;margin-top:14px">IR PARA O TREINO →</button>`;
-  }
-  el.innerHTML=`<div style="position:relative;background:linear-gradient(150deg,var(--gold-bg),var(--s1));border:1px solid rgba(201,169,110,.32);border-radius:18px;padding:20px">
-    <button onclick="hideHomeToday(event)" aria-label="Ocultar treino de hoje" style="position:absolute;top:10px;right:10px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.05);border:1px solid var(--bdr);border-radius:8px;color:var(--dim);font-size:13px;line-height:1;cursor:pointer;z-index:2">✕</button>
-    ${inner}</div>`;
-}
-function hideHomeToday(e){ if(e&&e.stopPropagation)e.stopPropagation(); D.homeTodayHidden=TODAY; save(); renderHomeToday(); }
-function showHomeToday(){ D.homeTodayHidden=null; save(); renderHomeToday(); }
 
 function renderMuscleTargets(){
   const el=document.getElementById('h-muscle-targets'); if(!el) return;
@@ -394,19 +317,19 @@ function renderMuscleTargets(){
     <div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--bdr)">
       <svg width="22" height="24" viewBox="0 0 24 26"><path d="M12 1l9.5 5.5v13L12 25 2.5 19.5v-13z" fill="none" stroke="${esc(g.color)}" stroke-width="2.5"/></svg>
       <div style="flex:1"><div style="font-size:15px;color:var(--text);font-weight:700">${esc(g.label)}</div><div style="font-size:12px;color:var(--dim)">${esc(g.sets)} / ${esc(g.target)} séries</div></div>
-      <div style="text-align:right"><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:${esc(g.color)};line-height:1">${Math.max(0,g.target-g.sets)}</div><div style="font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px">a fazer</div></div>
+      <div style="text-align:right"><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:${esc(g.color)};line-height:1">${Math.max(0,g.target-g.sets)}</div><div style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px">a fazer</div></div>
     </div>`).join('');
   el.innerHTML=`<div style="background:var(--s1);border:1px solid var(--bdr);border-radius:18px;padding:18px 18px 4px">
-    <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:2px">Metas da semana</div>
+    <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:2px">Metas da semana</div>
     <div style="position:relative;width:200px;height:184px;margin:2px auto 2px">
       <svg viewBox="0 0 200 184" width="200" height="184">${svg}</svg>
       <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:2px">
         <div style="font-family:'Bebas Neue',sans-serif;font-size:46px;color:var(--text);line-height:1;font-style:italic">${esc(overall)}%</div>
-        <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px">da meta</div>
+        <div style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:1px">da meta</div>
       </div>
     </div>
     ${cards}
-    <div style="padding:10px 0 6px;text-align:center"><span onclick="goPage('workout')" style="font-size:11px;color:var(--gold);font-weight:700;cursor:pointer">Empurrar/Puxar/Pernas · séries por semana ›</span></div>
+    <div style="padding:10px 0 6px;text-align:center"><span onclick="goPage('workout')" style="font-size:12px;color:var(--gold);font-weight:700;cursor:pointer">Empurrar/Puxar/Pernas · séries por semana ›</span></div>
   </div>`;
 }
 
@@ -414,18 +337,18 @@ function renderStatCards(){
   const el=document.getElementById('h-stat-cards'); if(!el) return;
   const w=D.weightLbs || (D.weightLog&&D.weightLog.length?D.weightLog[D.weightLog.length-1].lbs:null);
   const woWeek=(D.workoutHistory||[]).filter(h=>h.ts>=Date.now()-7*86400000).length;
-  const streak=D.streak||0;
+  const ad=activeDays(D, TODAY, 7);
   const waist=(D.waistLog&&D.waistLog.length)?D.waistLog[D.waistLog.length-1].val:null;
   const wUnit=(D.weightUnit==='kg'?'kg':'lb');
   const card=(label,val,unit,onclick)=>`<div onclick="${onclick||''}" style="${esc(onclick?'cursor:pointer;':'')}background:var(--s1);border:1px solid var(--bdr);border-radius:16px;padding:16px">
-    <div style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:6px">${esc(label)}</div>
+    <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:6px">${esc(label)}</div>
     <div style="font-family:'Bebas Neue',sans-serif;font-size:38px;color:var(--text);line-height:.92;font-style:italic">${esc(val)}<span style="font-size:14px;color:var(--dim);font-style:normal"> ${esc(unit)}</span></div>
   </div>`;
   el.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
     ${card('Peso', (w!=null?(typeof dispW==='function'?dispW(w):w):'—'), wUnit, 'openQuickWeight()')}
     ${card('Cintura', (waist!=null?waist.toFixed(1):'—'), (D.weightUnit==='kg'?'cm':'in'), "goPage('history')")}
     ${card('Treinos (7d)', woWeek, 'sessões', "goPage('history')")}
-    ${card('Streak', streak, 'dias', 'openStreakDetail()')}
+    ${card('Dias ativos', ad.count, 'de 7', 'openStreakDetail()')}
   </div>`;
 }
 
@@ -492,30 +415,6 @@ async function syncNow(){
   if(typeof renderProfilePage==='function') renderProfilePage();
 }
 
-function renderHomeCardio(){
-  const el=document.getElementById('h-cardio-bar'); if(!el) return;
-  const goal=(typeof cardioGoal==='function')?cardioGoal():(D.cardioGoal||15);
-  const mins=(typeof cardioTodayMins==='function')?cardioTodayMins():0;
-  const streak=(typeof cardioStreak==='function')?cardioStreak():0;
-  const met=mins>=goal, pct=Math.min(100,Math.round(mins/goal*100));
-  const off=132-(132*Math.min(1,mins/Math.max(1,goal)));
-  el.innerHTML=`<div style="margin:10px 14px 0;background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);padding:14px 16px;display:flex;align-items:center;gap:14px;cursor:pointer" onclick="goPage('workout')">
-    <div class="fmr" style="width:52px;height:52px;flex-shrink:0">
-      <svg viewBox="0 0 52 52" width="52" height="52" style="transform:rotate(-90deg)">
-        <circle cx="26" cy="26" r="21" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="4"/>
-        <circle cx="26" cy="26" r="21" fill="none" stroke="${esc(met?'var(--green)':'var(--gold)')}" stroke-width="4" stroke-dasharray="132" stroke-dashoffset="${off.toFixed(1)}" stroke-linecap="round"/>
-      </svg>
-      <div class="fmr-c" style="font-size:11px">${esc(pct)}%</div>
-    </div>
-    <div style="flex:1">
-      <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:3px">CARDIO${esc(streak>0?' · 🔥 '+streak:'')}</div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);letter-spacing:.5px;line-height:1">${esc(mins)} <span style="font-size:14px;color:var(--mid)">/ ${esc(goal)} min</span></div>
-      <div style="font-size:13px;color:${esc(met?'var(--green)':'var(--mid)')};margin-top:2px">${esc(met?'Meta batida hoje ✓':'Toque para registrar')}</div>
-    </div>
-    <div style="color:var(--gold);font-size:22px;font-weight:700">›</div>
-  </div>`;
-}
-
 function initHome() {
   const fab=document.getElementById('coach-fab'); if(fab) fab.style.display='flex';
   // ao tocar num campo de número (série, peso, minutos…), seleciona tudo pra digitar direto
@@ -529,25 +428,20 @@ function initHome() {
     });
   }
   if(typeof renderCutHome==='function') renderCutHome();
-  if(typeof renderMyDay==='function') renderMyDay();
-  if(typeof renderNutTarget==='function') renderNutTarget();
+  if(typeof renderHomeBlocks==='function') renderHomeBlocks();
   if(typeof renderWeeklyNudge==='function') renderWeeklyNudge();
-  if(typeof renderHomeToday==='function') renderHomeToday();
   if(typeof renderMuscleTargets==='function') renderMuscleTargets();
   if(typeof renderStatCards==='function') renderStatCards();
-  if(typeof renderHomeCardio==='function') renderHomeCardio();
   if(typeof renderBackupStatus==='function') renderBackupStatus();
   if(!window._persistAsked){ window._persistAsked=true; if(typeof ensurePersistentStorage==='function') ensurePersistentStorage(); }
   const h = new Date().getHours();
   const g = h<12?tr('greet_morning'):h<17?tr('greet_after'):tr('greet_evening');
-  setEl('h-name', esc(g)+', <span style="color:var(--gold)">'+esc(String(D.name||'').toUpperCase())+'</span>');
+  const nm = String(D.name||'').trim().split(/\s+/)[0].toUpperCase();
+  setEl('h-name', esc(g)+(nm ? ', <span style="color:var(--gold)">'+esc(nm)+'</span>' : ''));
   setEl('h-sub', getDailyFrase ? getDailyFrase() : 'Consistência bate perfeição.');
   setEl('h-date', new Date().toLocaleDateString(lang==='pt'?'pt-BR':'en-US',{weekday:'long',month:'long',day:'numeric'}));
 
-  // Streak
-  const woStreak = (D.workoutHistory||[]).length;
-  const fastStreak = D.streak||0;
-  setEl('h-streak', fastStreak);
+  setEl('h-streak', activeDays(D, TODAY, 7).count);
   setEl('h-fasts', (D.fastHistory||[]).length);
 
   // Today workout label — usa o plano custom (com cronograma) se ativo
@@ -588,7 +482,7 @@ function updateRings() {
 
 function updateHomeStats() {
   updateRings();
-  setEl('h-streak', D.streak||0);
+  setEl('h-streak', activeDays(D, TODAY, 7).count);
   setEl('h-fasts', (D.fastHistory||[]).length);
   if(D.weightLbs) setEl('h-weight', dispW(D.weightLbs));
 }
@@ -623,9 +517,9 @@ function renderTodayWorkout() {
       const done = (D.exChecked||{})[key];
       const sub = `${ex.sets}×${ex.reps}${ex.load?' · '+ex.load:''}`;
       return `<div class="tw-exercise">
-        <div class="tw-check${esc(done?' done':'')}" onclick="toggleExCheckHome(${jsArg(key)},this)">
+        <button type="button" aria-label="Marcar exercício como feito" aria-pressed="${done?'true':'false'}" class="tw-check${esc(done?' done':'')}" onclick="toggleExCheckHome(${jsArg(key)},this)">
           <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-        </div>
+        </button>
         <div class="tw-info"><div class="tw-name">${esc(ex.name)}</div><div class="tw-sets">${esc(sub)}</div></div>
         <a class="ex-yt-btn" href="https://www.youtube.com/results?search_query=${esc(encodeURIComponent(ex.name+' exercício'))}" target="_blank">
           <svg viewBox="0 0 24 24" width="10" height="10"><path d="M23 7s-.3-2-1.2-2.8c-1.1-1.2-2.4-1.2-3-1.3C16.2 2.8 12 2.8 12 2.8s-4.2 0-6.8.2c-.6.1-1.9.1-3 1.3C1.3 5 1 7 1 7S.7 9.1.7 11.2v2c0 2 .3 4.2.3 4.2s.3 2 1.2 2.8c1.1 1.2 2.6 1.1 3.3 1.2C7.2 21.5 12 21.5 12 21.5s4.2 0 6.8-.3c.6-.1 1.9-.1 3-1.3.9-.8 1.2-2.8 1.2-2.8s.3-2.1.3-4.2v-2C23.3 9.1 23 7 23 7zM9.7 15.5V8.3l6.6 3.6-6.6 3.6z"/></svg>
@@ -647,9 +541,9 @@ function renderTodayWorkout() {
     const key = todayKey+'_ex_'+i;
     const done = (D.exChecked||{})[key];
     return `<div class="tw-exercise">
-      <div class="tw-check${esc(done?' done':'')}" onclick="toggleExCheckHome(${jsArg(key)},this)">
+      <button type="button" aria-label="Marcar exercício como feito" aria-pressed="${done?'true':'false'}" class="tw-check${esc(done?' done':'')}" onclick="toggleExCheckHome(${jsArg(key)},this)">
         <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-      </div>
+      </button>
       <div class="tw-info"><div class="tw-name">${esc(ex.name)}</div><div class="tw-sets">${esc(ex.sets)}×${esc(ex.reps)} · ${esc(ex.load)}</div></div>
       <a class="ex-yt-btn" href="https://www.youtube.com/results?search_query=${esc(ex.yt)}" target="_blank">
         <svg viewBox="0 0 24 24" width="10" height="10"><path d="M23 7s-.3-2-1.2-2.8c-1.1-1.2-2.4-1.2-3-1.3C16.2 2.8 12 2.8 12 2.8s-4.2 0-6.8.2c-.6.1-1.9.1-3 1.3C1.3 5 1 7 1 7S.7 9.1.7 11.2v2c0 2 .3 4.2.3 4.2s.3 2 1.2 2.8c1.1 1.2 2.6 1.1 3.3 1.2C7.2 21.5 12 21.5 12 21.5s4.2 0 6.8-.3c.6-.1 1.9-.1 3-1.3.9-.8 1.2-2.8 1.2-2.8s.3-2.1.3-4.2v-2C23.3 9.1 23 7 23 7zM9.7 15.5V8.3l6.6 3.6-6.6 3.6z"/></svg>
@@ -662,7 +556,7 @@ function renderTodayWorkout() {
 function toggleExCheckHome(key, el) {
   if (!D.exChecked) D.exChecked = {};
   D.exChecked[key] = !D.exChecked[key];
-  el.classList.toggle('done', D.exChecked[key]);
+  el.classList.toggle('done', D.exChecked[key]); el.setAttribute('aria-pressed', D.exChecked[key]?'true':'false');
   const svg = el.querySelector('svg');
   if (svg) svg.style.display = D.exChecked[key] ? 'block' : 'none';
   save();

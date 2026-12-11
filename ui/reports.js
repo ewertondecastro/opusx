@@ -59,27 +59,69 @@ function collectReportData(days) {
     topGains: loadGains.slice(0,3),
     woDetails: wo.slice(-5),
     fastDetails: fasts.slice(-5),
+    // sono, dor e doença do período (entram em todo relatório)
+    wellness: wellnessSummary(D, TODAY, days),
+    activeDays: activeDays(D, TODAY, Math.min(days, 60)).count,
+    partialCount: wo.filter(h=>h.partial).length,
+    minimalCount: wo.filter(h=>h.minimal).length,
+    z2Mins: (D.cardioLog||[]).filter(c=>c && c.ts>=since && c.kind!=='cond').reduce((a,c)=>a+(c.mins||0),0),
+    painExercises: Object.entries(D.effortByName||{}).filter(([,e])=>e && e.pain && (e.ts||0)>=since).map(([k])=>k).slice(0,6),
   };
+}
+
+// Linhas de sono e de dor para o relatório (as mesmas que vão para a IA e para o resumo local)
+function reportSleepLine(w){
+  if(!w || !w.nightsLogged) return 'sem registro no período';
+  return 'média de '+String(w.sleepAvg).replace('.',',')+' h em '+w.nightsLogged+' noites registradas; '+w.nightsBelow+' abaixo da meta de '+String(w.sleepGoal).replace('.',',')+' h';
+}
+function reportPainLine(data){
+  const w=data.wellness||{}, parts=[];
+  if(w.painDays) parts.push(w.painDays+(w.painDays===1?' dia com dor':' dias com dor'));
+  if(w.sickDays) parts.push(w.sickDays+(w.sickDays===1?' dia doente':' dias doente'));
+  if(w.badSleepDays) parts.push(w.badSleepDays+(w.badSleepDays===1?' dia marcado como sono ruim':' dias marcados como sono ruim'));
+  if((data.painExercises||[]).length) parts.push('dor marcada em: '+data.painExercises.join(', '));
+  return parts.length ? parts.join('; ') : 'nenhum registro';
+}
+
+// Dados do período em tela, sem depender da IA: dias ativos, treinos, Zona 2, sono e dor.
+function reportDataHTML(data){
+  if(!data || !data.wellness) return '';
+  const row=(k,v)=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--bdr);font-size:14px"><span style="color:var(--mid);flex-shrink:0">${esc(k)}</span><strong style="color:var(--text);text-align:right;font-weight:600">${esc(v)}</strong></div>`;
+  return `<div data-report-data style="background:var(--s2);border-radius:12px;padding:6px 14px;margin-bottom:14px">
+    ${row('Dias ativos', data.activeDays+' de '+Math.min(data.days,60))}
+    ${row('Treinos', data.workoutCount+' ('+data.minimalCount+' em versão mínima)')}
+    ${row('Zona 2', data.z2Mins+' min')}
+    ${row('Sono', reportSleepLine(data.wellness))}
+    ${row('Dor e doença', reportPainLine(data))}
+  </div>`;
 }
 
 function buildReportPrompt(period, data) {
   const p = REPORT_PERIODS[period];
-  return `Você é um coach de performance especializado em recomposição corporal. Tom: direto, sem elogios vazios, baseado em dados reais. 
+  return `Você é um coach de treino e hábitos. Tom: direto, respeitoso, baseado nos dados, sem elogio vazio e sem culpa.
 
 PERFIL: ${userProfileText()}
 
 DADOS DO PERÍODO (${p.label} — últimos ${data.days} dias):
-- Treinos completados: ${data.workoutCount} (${data.workoutComplete} 100% concluídos)
-- Jejuns: ${data.fastCount} feitos | ${data.fastComplete} completos | Taxa: ${data.fastRate}%
+- Dias ativos: ${data.activeDays} de ${Math.min(data.days,60)} (treino, stamina ou versão mínima contam igual)
+- Treinos registrados: ${data.workoutCount} (${data.workoutComplete} completos, ${data.minimalCount} em versão mínima, ${data.partialCount} encerrados antes do fim)
+- Zona 2: ${data.z2Mins} min no período
+- Sono: ${reportSleepLine(data.wellness)}
+- Dor e doença: ${reportPainLine(data)}${data.fastCount?`
+- Jejuns registrados: ${data.fastCount}`:''}
 - Peso: ${data.firstWeight?data.firstWeight.toFixed(1)+' lbs (início)':' não registrado'} → ${data.lastWeight?data.lastWeight.toFixed(1)+' lbs (atual)':' não registrado'} ${data.weightDiff?'('+data.weightDiff+' lbs)':''}
-- Maiores progressões de carga: ${data.topGains.length ? data.topGains.map(g=>g.key+': +'+g.gain+'lb').join(', ') : 'nenhuma registrada'}
+- Maiores progressões de carga: ${data.topGains.length ? data.topGains.map(g=>g.key+': +'+g.gain+' '+loadUnit()).join(', ') : 'nenhuma registrada'}
 
 GERE UM RELATÓRIO com estas seções obrigatórias:
 1. **RESUMO** — 2 frases diretas sobre o período
-2. **PONTOS FORTES** — o que foi bem (baseado nos dados)
-3. **PONTOS A MELHORAR** — o que faltou (sem suavizar)
-4. **PROGRESSÃO DE CARGA** — análise específica se houver dados
-5. **META PRÓXIMO PERÍODO** — 1 ação concreta e mensurável
+2. **O QUE FUNCIONOU** — baseado nos dados
+3. **ONDE TRAVOU** — fatos, sem culpa nem cobrança
+4. **SONO E DOR** — o que os registros de sono, dor e doença pedem (menos volume, mais descanso, avaliação profissional)
+5. **PROGRESSÃO DE CARGA** — análise específica se houver dados
+6. **1 AJUSTE PRÁTICO** — uma ação concreta e pequena para o próximo período
+
+${typeof coachSafetyRules==='function'?coachSafetyRules():''}
+Dia de descanso, versão mínima e sessão encerrada antes do fim não são falha. Nunca sugira compensar depois.
 
 Seja específico com os números. Máximo 250 palavras. Responda em português brasileiro.`;
 }
@@ -98,19 +140,19 @@ async function generateReport(period, sessionData) {
     </div>`;
   openSheet('report-ov');
 
+  const data = sessionData || collectReportData(p.days);
   if(!D.apiKey) {
-    document.getElementById('report-content').innerHTML = `<div style="padding:16px;font-size:14px;color:var(--red)">Configure sua API Key primeiro (ícone de engrenagem).</div>`;
+    // sem IA o relatório ainda mostra os dados do período, com sono e dor
+    document.getElementById('report-content').innerHTML = reportDataHTML(data)+`<div style="font-size:14px;color:var(--mid);line-height:1.6">A análise comentada usa a IA, que é opcional. Para ligar, cadastre sua chave em Perfil.</div>`;
     return;
   }
-
-  const data = sessionData || collectReportData(p.days);
   const prompt = buildReportPrompt(period, data);
 
   try {
     const text = (await askClaude({ messages: [{ role: 'user', content: prompt }], effort: 'medium' })).text;
 
     // Render
-    document.getElementById('report-content').innerHTML = `<div style="font-size:15px;color:var(--text);line-height:1.8;padding:4px 0">${mdToHtml(text)}</div>`;
+    document.getElementById('report-content').innerHTML = reportDataHTML(data)+`<div style="font-size:15px;color:var(--text);line-height:1.8;padding:4px 0">${mdToHtml(text)}</div>`;
 
     // Save to history
     if(!D.reports) D.reports = [];
@@ -128,7 +170,7 @@ async function generateReport(period, sessionData) {
     renderReportsHistory();
 
   } catch(e) {
-    document.getElementById('report-content').innerHTML = `<div style="padding:16px;font-size:14px;color:var(--red)">${esc(aiErrorText(e))}</div>`;
+    document.getElementById('report-content').innerHTML = reportDataHTML(data)+`<div style="padding:16px 0;font-size:14px;color:var(--red)">${esc(aiErrorText(e))}</div>`;
   }
 }
 
@@ -145,8 +187,8 @@ function renderReportsHistory() {
     const preview = String(r.text||'').replace(/[*#]/g,'').slice(0,80)+'…';
     return `<div style="padding:14px 16px;border-bottom:1px solid var(--bdr);cursor:pointer" onclick="viewSavedReport(${jsVal(i)})">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-        <div class="badge badge-gold" style="font-size:10px">${esc(r.label)}</div>
-        <div style="font-size:11px;color:var(--dim)">${esc(d)}</div>
+        <div class="badge badge-gold" style="font-size:12px">${esc(r.label)}</div>
+        <div style="font-size:12px;color:var(--dim)">${esc(d)}</div>
       </div>
       <div style="font-size:13px;color:var(--mid);line-height:1.5;margin-top:6px">${esc(preview)}</div>
     </div>`;
@@ -161,7 +203,7 @@ function viewSavedReport(idx) {
   document.getElementById('report-title').textContent = new Date(r.ts).toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric'});
   document.getElementById('report-badge').textContent = p.badge;
   document.getElementById('report-saved').style.display = 'none';
-  document.getElementById('report-content').innerHTML = `<div style="font-size:15px;color:var(--text);line-height:1.8;padding:4px 0">${mdToHtml(r.text)}</div>`;
+  document.getElementById('report-content').innerHTML = reportDataHTML(r.data)+`<div style="font-size:15px;color:var(--text);line-height:1.8;padding:4px 0">${mdToHtml(r.text)}</div>`;
   openSheet('report-ov');
 }
 
@@ -199,43 +241,11 @@ function showHistTab(id, el) {
   const sec = document.getElementById('hs-'+id);
   if(sec) sec.classList.add('on');
   if(id==='reports') renderReportsHistory();
+  if(id==='evo' && typeof renderEvoPanel==='function') renderEvoPanel();
   if(id==='weight' && typeof renderWeightPage==='function') renderWeightPage();
 }
 
-// intervalo do timer de descanso em andamento
-let restTimerInterval = null;
-function startRestTimer(ck, seconds) {
-  stopRestTimer(ck);
-  const wrap = document.getElementById('timer-'+ck);
-  const numEl = document.getElementById('timer-num-'+ck);
-  const barEl = document.getElementById('timer-bar-'+ck);
-  if(!wrap||!numEl||!barEl) return;
-  wrap.classList.add('show');
-  let remaining = seconds;
-  numEl.textContent = remaining;
-  barEl.style.width = '100%';
-  barEl.style.transition = 'none';
-  restTimerInterval = setInterval(() => {
-    remaining--;
-    numEl.textContent = remaining;
-    barEl.style.transition = 'width 1s linear';
-    barEl.style.width = Math.round((remaining/seconds)*100)+'%';
-    if(remaining <= 0) {
-      clearInterval(restTimerInterval);
-      restTimerInterval = null;
-      numEl.textContent = '✓';
-      barEl.style.width = '0%';
-      if(navigator.vibrate) navigator.vibrate([200,100,200]);
-      toast(lang==='pt'?'Descansou! Próxima série.':'Rest done! Next set.');
-    }
-  }, 1000);
-}
-
-function stopRestTimer(ck) {
-  if(restTimerInterval) { clearInterval(restTimerInterval); restTimerInterval=null; }
-  const wrap = document.getElementById('timer-'+ck);
-  if(wrap) wrap.classList.remove('show');
-}
+// (timers de descanso: core/timers.js)
 
 
 function toggleProfileDetails(){
@@ -286,13 +296,13 @@ function logWeightQuick() {
 function openStreakDetail() {
   const content = document.getElementById('streak-detail-content');
   if(!content) return;
-  const fastStreak = D.streak||0;
+  const ad = activeDays(D, TODAY, 7);
   const woCount = (D.workoutHistory||[]).length;
   const fastCount = (D.fastHistory||[]).length;
   const fastComplete = (D.fastHistory||[]).filter(h=>h.complete).length;
 
   content.innerHTML = [
-    {label:'Jejum', icon:'⏱', val:fastStreak, sub:'dias consecutivos', color:'var(--gold)'},
+    {label:'Dias ativos', icon:'📅', val:ad.count+'/7', sub:'nos últimos 7 dias (treino, stamina ou versão mínima)', color:'var(--gold)'},
     {label:'Treinos logados', icon:'💪', val:woCount, sub:'sessões totais', color:'var(--green)'},
     {label:'Jejuns completos', icon:'✅', val:fastComplete+'/'+fastCount, sub:'meta atingida', color:'var(--green)'},
   ].map(s=>`
@@ -333,5 +343,5 @@ async function shareApp(){
     try { await navigator.share({title:'Opus X', text, url}); return; } catch(e){}
   }
   try { await navigator.clipboard.writeText(url); toast('Link copiado!'); }
-  catch(e){ prompt('Copie o link:', url); }
+  catch(e){ uiPrompt({ title:'Copie o link', label:'Selecione e copie:', value:url, ok:'Fechar', cancel:'Cancelar' }); }
 }

@@ -44,6 +44,8 @@
         // No modo automático, respeita a soneca (evita o banner "toda hora"
         // enquanto o CDN do Pages ainda não propagou a versão que já tentamos).
         if(!manual && snoozedFor(remote)) return 'snoozed';
+        // Treino em andamento: nunca interrompe. O aviso aparece na próxima checagem, com o treino parado.
+        if(!manual && typeof workoutActive === 'function' && workoutActive()) return 'busy';
         _pendingHtml = txt;
         showUpdateBanner(remote);
         return 'update';

@@ -37,7 +37,7 @@ const MERGE_MAP_OF_DATED_ARRAYS = { progLog: 24, loadTrend: 12, loadHistory: 10 
 // { chave: {ts,...} } → mais novo
 const MERGE_MAP_NEWER_TS = ['loadByName', 'effortByName', 'exPref'];
 // { data: valor }
-const MERGE_DATE_MAPS = ['readiness', 'sleepLog', 'eatenLog', 'woSessionStart', 'customStart', 'cardioLoggedKeys', 'mealChecked', 'dayState'];
+const MERGE_DATE_MAPS = ['readiness', 'sleepLog', 'eatenLog', 'woSessionStart', 'customStart', 'cardioLoggedKeys', 'mealChecked', 'dayState', 'warmup', 'habitLog'];
 
 function _recId(rec, idSpec) {
   if (!rec || typeof rec !== 'object') return null;

@@ -23,7 +23,7 @@ function buildWorkoutUI() {
     const session = plan[key];
     const isToday = key === todayKey;
     const typeClass = session.type==='cardio'?' cardio':session.type==='rest'?' rest':'';
-    tabsEl.innerHTML += `<div class="day-tab${esc(typeClass)}${esc(isToday?' on':'')}" onclick="switchWorkoutDay(${jsArg(key)})">${esc(session.label)}</div>`;
+    tabsEl.innerHTML += `<button type="button" class="day-tab${esc(typeClass)}${esc(isToday?' on':'')}" onclick="switchWorkoutDay(${jsArg(key)})">${esc(session.label)}</button>`;
     sessionsEl.innerHTML += buildSessionHTML(key, session, idx);
   });
 
@@ -37,9 +37,10 @@ function buildWorkoutUI() {
   // Treino montado por grupo (se houver)
   if(typeof renderQuickWorkout==='function') renderQuickWorkout();
   if(typeof renderTodayHero==='function') renderTodayHero();
-  if(typeof renderReadiness==='function') renderReadiness();
-  if(typeof renderCardioToday==='function') renderCardioToday();
-  if(typeof renderRecovery==='function') renderRecovery();
+  if(typeof renderDayStateAll==='function') renderDayStateAll();
+  if(typeof renderLoadUnit==='function') renderLoadUnit();
+  if(typeof renderStamina==='function') renderStamina();
+  if(typeof renderClearanceBanner==='function') renderClearanceBanner();
 }
 
 function switchWorkoutDay(key) {
@@ -66,7 +67,7 @@ function buildSessionHTML(key, session, idx) {
     return `<div class="workout-session" id="ws-${esc(key)}">
       <div class="card" style="margin-top:14px;text-align:center">
         <div style="font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--green);margin-bottom:8px">${esc(session.title)}</div>
-        <div style="font-size:14px;color:var(--mid)">${esc(lang==='pt'?'Caminhada leve, alongamento ou descanso total. O crescimento acontece aqui.':'Light walk, stretching or full rest. Growth happens here.')}</div>
+        <div style="font-size:14px;color:var(--mid)">${esc(session.focus||'')}${session.focus?'. ':''}${esc(lang==='pt'?'Descanso também é treino: é quando o corpo se adapta.':'Rest is training too: this is when the body adapts.')}</div>
       </div>
     </div>`;
   }
@@ -105,6 +106,7 @@ function buildSessionHTML(key, session, idx) {
     const fb = (D.exFeedback||{})[fbKey]||'';
     const isExpanded = !!(D.woExpand||{})[exKey];
     const restSecs = parseRestSecs(ex.rest);
+    window._exMeta[exKey].restSecs = restSecs;
     const isTimed = isTimedEx(ex);
     if(rx) window._exMeta[exKey].target = rxShort(rx)+' — '+rx.why;
 
@@ -132,23 +134,23 @@ function buildSessionHTML(key, session, idx) {
 
     return `<div class="ex-row${esc(exDone?' done-ex':'')}" id="exrow-${esc(exKey)}">
       <div class="ex-top" style="cursor:pointer" onclick="toggleWoExpand(${jsArg(exKey)})">
-        <div class="ex-checkbox${esc(exDone?' done':'')}" onclick="event.stopPropagation();toggleExCheck(${jsArg(exKey)},this,${jsArg('exrow-'+exKey)})">
+        <button type="button" aria-label="Marcar exercício como feito" aria-pressed="${exDone?'true':'false'}" class="ex-checkbox${esc(exDone?' done':'')}" onclick="event.stopPropagation();toggleExCheck(${jsArg(exKey)},this,${jsArg('exrow-'+exKey)})">
           <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-        </div>
+        </button>
         ${exThumb(ex.name)}
         <div class="ex-info">
-          <div class="ex-name">${esc(ex.name)}${ex._substituted?` <span style="color:var(--gold);font-size:10px;font-weight:700;letter-spacing:.5px">↔ SUB</span>`:''}</div>
-          <div class="ex-detail">${esc(ex.sets)}×${esc(ex.reps)} · ${esc(ex.rest)}${(!isTimed&&!rx)?' · <span style="color:var(--gold)">'+esc(ex.load)+'</span>':''}</div>
-          ${rx?`<div style="margin-top:3px;font-size:11px;font-weight:800;color:${esc((RX_STYLE[rx.action]||{}).color||'var(--gold)')}">${esc(rxShort(rx))}</div>`:''}
-          ${lastBadge?`<div style="margin-top:2px;font-size:11px;color:var(--dim)">${esc(lastBadge)}</div>`:''}
+          <div class="ex-name">${esc(ex.name)}${ex._substituted?` <span style="color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.5px">↔ SUB</span>`:''}</div>
+          <div class="ex-detail">${esc(ex.sets)}×${esc(ex.reps)} · ${esc(ex.rest)}${(!isTimed&&!rx&&ex.load)?' · <span style="color:var(--gold)">'+esc(ex.load)+'</span>':''}</div>
+          ${rx?`<div style="margin-top:3px;font-size:12px;font-weight:800;color:${esc((RX_STYLE[rx.action]||{}).color||'var(--gold)')}">${esc(rxShort(rx))}</div>`:''}
+          ${lastBadge?`<div style="margin-top:2px;font-size:12px;color:var(--dim)">${esc(lastBadge)}</div>`:''}
         </div>
         <div class="ex-actions" onclick="event.stopPropagation()">
           <a class="ex-yt-btn" href="https://www.youtube.com/results?search_query=${esc(ex.yt)}" target="_blank">
             <svg viewBox="0 0 24 24"><path d="M23 7s-.3-2-1.2-2.8c-1.1-1.2-2.4-1.2-3-1.3C16.2 2.8 12 2.8 12 2.8s-4.2 0-6.8.2c-.6.1-1.9.1-3 1.3C1.3 5 1 7 1 7S.7 9.1.7 11.2v2c0 2 .3 4.2.3 4.2s.3 2 1.2 2.8c1.1 1.2 2.6 1.1 3.3 1.2C7.2 21.5 12 21.5 12 21.5s4.2 0 6.8-.3c.6-.1 1.9-.1 3-1.3.9-.8 1.2-2.8 1.2-2.8s.3-2.1.3-4.2v-2C23.3 9.1 23 7 23 7zM9.7 15.5V8.3l6.6 3.6-6.6 3.6z"/></svg>
             YT
           </a>
-          <div class="ex-yt-btn" onclick="openAlternatives(${jsArg((ex._substituted?ex._origName:ex.name))},'wo',${jsArg(exKey)})" style="background:var(--gold-bg);border-color:rgba(201,169,110,.25);color:var(--gold);cursor:pointer">ALT</div>
-          <div class="ex-yt-btn" onclick="askExercise(${jsArg(exKey)})" style="background:rgba(82,137,201,.14);border-color:rgba(82,137,201,.3);color:var(--blue);cursor:pointer" title="Perguntar à IA sobre este exercício">🤖</div>
+          <button type="button" class="ex-yt-btn" onclick="openAlternatives(${jsArg((ex._substituted?ex._origName:ex.name))},'wo',${jsArg(exKey)})" style="background:var(--gold-bg);border-color:rgba(201,169,110,.25);color:var(--gold);cursor:pointer">ALT</button>
+          <button type="button" class="ex-yt-btn" onclick="askExercise(${jsArg(exKey)})" style="background:rgba(82,137,201,.14);border-color:rgba(82,137,201,.3);color:var(--blue);cursor:pointer" title="Perguntar à IA sobre este exercício">🤖</button>
           <div class="ex-expand-btn" id="woexp-btn-${esc(exKey)}">${esc(isExpanded?'−':'+')}</div>
         </div>
       </div>
@@ -164,7 +166,7 @@ function buildSessionHTML(key, session, idx) {
           <button class="ex-feedback-save" onclick="saveExFeedback(${jsArg(fbKey)})">${esc(lang==='pt'?'SALVAR':'SAVE')}</button>
           <div style="clear:both;margin-top:8px"></div>
           ${exPrefControl(ex.name)}
-          <button onclick="openSkipModal('exercise',${jsArg(ex.name)})" style="width:100%;padding:9px;background:transparent;border:1px dashed var(--bdr2);border-radius:6px;color:var(--dim);font-size:12px;font-weight:600;cursor:pointer;margin-top:6px">😮‍💨 Não vou fazer esse exercício</button>
+          <button type="button" class="skip-btn" onclick="openSkipModal('exercise',${jsArg(ex.name)},'wo',${jsArg(exKey)})">Hoje não dá</button>
         </div>
       </div>
     </div>`;
@@ -202,12 +204,12 @@ function buildSessionHTML(key, session, idx) {
         <div class="ai-chat-mode">Online</div>
       </div>
       <div class="quick-chips">
-        ${['wo_qr1','wo_qr2','wo_qr3','wo_qr4'].map(k=>`<div class="qchip" onclick="woQuick(this,${jsArg(key)})">${esc(tr(k))}</div>`).join('')}
+        ${['wo_qr1','wo_qr2','wo_qr3','wo_qr4'].map(k=>`<button type="button" class="qchip" onclick="woQuick(this,${jsArg(key)})">${esc(tr(k))}</button>`).join('')}
       </div>
       <div class="ai-chat-feed" id="wo-feed-${esc(key)}" style="max-height:250px"></div>
       <div class="ai-chat-input-row">
         <input class="ai-input" id="wo-input-${esc(key)}" type="text" placeholder="${esc(lang==='pt'?'Pergunte ao seu personal…':'Ask your trainer…')}" onkeydown="if(event.key==='Enter')sendWoMsg(${jsArg(key)})">
-        <button class="ai-send-btn" onclick="sendWoMsg(${jsArg(key)})"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+        <button aria-label="Enviar pergunta" class="ai-send-btn" onclick="sendWoMsg(${jsArg(key)})"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
       </div>
     </div>
   </div>`;
@@ -216,7 +218,7 @@ function buildSessionHTML(key, session, idx) {
 function toggleExCheck(key, el, rowId) {
   if(!D.exChecked) D.exChecked={};
   D.exChecked[key] = !D.exChecked[key];
-  el.classList.toggle('done',D.exChecked[key]);
+  el.classList.toggle('done',D.exChecked[key]); el.setAttribute('aria-pressed', D.exChecked[key]?'true':'false');
   const row = document.getElementById(rowId);
   if(row) row.classList.toggle('done-ex',D.exChecked[key]);
   save();
@@ -281,17 +283,23 @@ function seriesRowHTML(o) {
   <div class="rest-timer-wrap" id="timer-${esc(o.ck)}">
     <div class="rest-timer-num" id="timer-num-${esc(o.ck)}">${esc(o.restSecs)}</div>
     <div class="rest-timer-bar"><div class="rest-timer-fill" id="timer-bar-${esc(o.ck)}" style="width:100%"></div></div>
-    <button class="btn-start-rest" onclick="startRestTimer(${jsArg(o.ck)},${jsVal(o.restSecs)})">RESET</button>
-    <button class="btn-start-rest" onclick="stopRestTimer(${jsArg(o.ck)})" style="background:var(--s2);color:var(--mid);border:1px solid var(--bdr)">✕</button>
+    <button type="button" class="btn-start-rest" onclick="startRestTimer(${jsArg(o.ck)},${jsVal(o.restSecs)})" aria-label="Reiniciar o descanso">Reiniciar</button>
+    <button type="button" class="btn-start-rest" onclick="stopRestTimer()" aria-label="Encerrar o descanso" style="background:var(--s2);color:var(--mid);border:1px solid var(--bdr)">✕</button>
   </div>`;
 }
 
 // Grava o que foi feito na série. Com useTarget (ao marcar ✓), campo vazio assume a meta sugerida.
-function saveWoSeriesData(sk, exKey, useTarget) {
+function saveWoSeriesData(sk, exKey, useTarget, vals) {
   const r = document.getElementById('woreps-'+sk);
   const l = document.getElementById('woload-'+sk);
   if(!D.seriesData) D.seriesData = {};
   if(D.exDay !== TODAY && !Object.keys(D.exChecked||{}).length && !Object.keys(D.seriesData).length) D.exDay = TODAY;
+  if(vals){                                   // valores vindos do Modo Academia (sem campos na tela)
+    const s = x => (x==null ? '' : String(x));
+    D.seriesData[sk] = { reps: s(vals.reps), load: s(vals.load), ts: Date.now() };
+    if(r) r.value = D.seriesData[sk].reps; if(l) l.value = D.seriesData[sk].load;
+    save(); return;
+  }
   const val = el => { if(!el) return ''; if(!el.value && useTarget && el.dataset.target) el.value = el.dataset.target; return el.value||''; };
   D.seriesData[sk] = { reps: val(r), load: val(l), ts: Date.now() };
   save();
@@ -334,7 +342,7 @@ function _paintExDone(exKey, done) {
   if(rowEl){
     rowEl.classList.toggle('done-ex', !!done);
     const cb = rowEl.querySelector('.ex-checkbox');
-    if(cb) cb.classList.toggle('done', !!done);
+    if(cb){ cb.classList.toggle('done', !!done); cb.setAttribute('aria-pressed', done?'true':'false'); }
   }
   if(exKey.indexOf('cu_')===0){
     const sid = Number(exKey.split('_')[1]);
@@ -345,12 +353,12 @@ function _paintExDone(exKey, done) {
   }
 }
 
-function woSeriesDone(sk, exKey, si, total, withTimer) {
+function woSeriesDone(sk, exKey, si, total, withTimer, vals) {
   if(!D.exChecked) D.exChecked = {};
   if(D.exDay !== TODAY && !Object.keys(D.exChecked).length) D.exDay = TODAY;
   const nowDone = !D.exChecked[sk];
   if(nowDone) D.exChecked[sk] = true; else delete D.exChecked[sk];
-  saveWoSeriesData(sk, exKey, nowDone);
+  saveWoSeriesData(sk, exKey, nowDone, vals);
 
   // linha e caixa da série
   const row = document.getElementById('srow-'+sk);
@@ -361,12 +369,8 @@ function woSeriesDone(sk, exKey, si, total, withTimer) {
   // ⏱️ Timer de descanso AUTOMÁTICO ao marcar a série (menos toques)
   if(nowDone && !withTimer && si < total-1){
     const ck = (exKey.indexOf('cu_')===0?'cu_':'wo_')+exKey+'_'+si;
-    const tn = document.getElementById('timer-num-'+ck);
-    const secs = tn ? (parseInt(tn.textContent)||90) : 90;
-    if(document.getElementById('timer-'+ck) && typeof startRestTimer==='function'){
-      startRestTimer(ck, secs);
-      try{ if(navigator.vibrate) navigator.vibrate(30); }catch(e){}
-    }
+    const secs = ((window._exMeta||{})[exKey]||{}).restSecs || 90;
+    if(typeof startRestTimer==='function') startRestTimer(ck, secs);
   }
 
   const allSeriesDone = Array.from({length:total},(_,s2)=> !!D.exChecked['wos_'+exKey+'_s'+s2]).every(Boolean);
@@ -447,13 +451,16 @@ async function logSession(dayKey) {
   }
   const plan = WORKOUT_PLAN[lang]||WORKOUT_PLAN.pt;
   const session = plan[dayKey];
-  const total = (session.exercises||[]).length;
-  const done = (session.exercises||[]).filter((_,i)=>(D.exChecked||{})[dayKey+'_ex_'+i]).length;
+  // na versão mínima do dia valem só os primeiros exercícios: fechar esses é treino completo
+  const minimal = (typeof dayMode==='function' && dayMode()==='min' && dayKey===getTodayKey());
+  const exs = minimal ? (session.exercises||[]).slice(0, MINIMAL_EXERCISES) : (session.exercises||[]);
+  const total = exs.length;
+  const done = exs.filter((_,i)=>(D.exChecked||{})[dayKey+'_ex_'+i]).length;
   let reason = null;
   if(done<total){
     reason = await askPartialReason(done, total);
     if(!reason || reason==='keep') return;
-    recordPartialExercises((session.exercises||[]).map((_,i)=>dayKey+'_ex_'+i), reason);
+    recordPartialExercises(exs.map((_,i)=>dayKey+'_ex_'+i), reason);
   }
   track('workout_logged', {day:dayKey, done, total, complete:done===total});
   const _woStartTs = (D.woSessionStart||{})[TODAY] || null;
@@ -462,11 +469,12 @@ async function logSession(dayKey) {
   D.workoutHistory.unshift({
     date:TODAY, ts:Date.now(), day:dayKey,
     title:session.title, done, total, complete:done===total,
-    partial: done<total, reason: reason||undefined,
+    partial: done<total, reason: reason||undefined, minimal: minimal||undefined,
     feedback:(D.sessionFeedback||{})[sfKey]||'',
     startTs: _woStartTs, endTs: _woEndTs
   });
   D.workoutHistory = D.workoutHistory.slice(0,60);
-  save(); if(reason) partialToast(reason); else toast(tr('t_wo_logged')); renderWorkoutHistory();
+  save(); if(reason) partialToast(reason); else toast(minimal ? 'Versão mínima registrada. Conta como dia ativo.' : tr('t_wo_logged')); renderWorkoutHistory();
+  if(typeof renderHomeBlocks==='function') renderHomeBlocks();
   if(reason && typeof refreshWorkoutViews==='function') refreshWorkoutViews();
 }

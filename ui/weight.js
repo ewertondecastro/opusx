@@ -72,16 +72,16 @@ function renderWaistCard(){
   card.innerHTML=`
   <div style="background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);padding:16px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-      <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">📏 Cintura</div>
+      <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">📏 Cintura</div>
       ${last?`<div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);line-height:1">${last.val.toFixed(1)} <span style="font-size:13px;color:var(--mid)">${esc(u)}</span></div>`:'<div style="font-size:12px;color:var(--dim)">sem registro</div>'}
     </div>
     ${trend?`<div style="font-size:12px;color:${esc(/▼/.test(trend)?'var(--green)':'var(--mid)')};margin-bottom:4px">${esc(trend)}</div>`:''}
     ${sinceStart?`<div style="font-size:12px;color:var(--green);font-weight:700;margin-bottom:8px">${esc(sinceStart)}</div>`:''}
     <div style="display:flex;gap:10px;margin-top:6px">
       <input id="waist-input" type="number" inputmode="decimal" step=".1" placeholder="cintura em ${esc(u)}" style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-family:'Bebas Neue',sans-serif;font-size:22px;padding:10px 12px;outline:none">
-      <button onclick="logWaist()" style="background:var(--gold);color:var(--gold-ink);border:none;border-radius:8px;font-size:11px;font-weight:800;letter-spacing:1px;padding:10px 16px;cursor:pointer">REGISTRAR</button>
+      <button onclick="logWaist()" style="background:var(--gold);color:var(--gold-ink);border:none;border-radius:8px;font-size:12px;font-weight:800;letter-spacing:1px;padding:10px 16px;cursor:pointer">REGISTRAR</button>
     </div>
-    <div style="font-size:10px;color:var(--dim);margin-top:8px">Meça na altura do umbigo, relaxado, pela manhã. A cintura caindo = gordura indo embora, mesmo se a balança travar.</div>
+    <div style="font-size:12px;color:var(--dim);margin-top:8px">Meça na altura do umbigo, relaxado, pela manhã. A cintura caindo = gordura indo embora, mesmo se a balança travar.</div>
   </div>`;
 }
 function logWaist(){
@@ -118,11 +118,11 @@ function renderBodyComposition(){
     body=`
     <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:14px">
       <div>
-        <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:2px">% Gordura</div>
+        <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:2px">% Gordura</div>
         <div style="font-family:'Bebas Neue',sans-serif;font-size:44px;color:var(--gold);line-height:1;font-style:italic">${bf.toFixed(1)}<span style="font-size:18px;color:var(--mid);font-style:normal">%</span></div>
         ${bfTrend?`<div style="font-size:12px;color:${esc(/▼/.test(bfTrend)?'var(--green)':'var(--mid)')};margin-top:4px">${esc(bfTrend)}</div>`:''}
       </div>
-      <button onclick="focusBfInput()" style="background:var(--gold-bg);border:1px solid rgba(201,169,110,.3);border-radius:6px;color:var(--gold);font-size:11px;font-weight:700;padding:6px 12px;cursor:pointer;letter-spacing:1px">ATUALIZAR</button>
+      <button onclick="focusBfInput()" style="background:var(--gold-bg);border:1px solid rgba(201,169,110,.3);border-radius:6px;color:var(--gold);font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer;letter-spacing:1px">ATUALIZAR</button>
     </div>
     <div style="height:12px;border-radius:6px;overflow:hidden;display:flex;margin-bottom:8px;border:1px solid var(--bdr)">
       <div style="width:${esc(leanPct)}%;background:linear-gradient(90deg,var(--gold),var(--gold2))"></div>
@@ -137,13 +137,13 @@ function renderBodyComposition(){
   }
   el.innerHTML=`
   <div style="background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);padding:16px">
-    <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:14px">🧬 Composição corporal</div>
+    <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:14px">🧬 Composição corporal</div>
     ${body}
     <div style="display:flex;gap:10px;margin-top:14px">
       <input id="bf-input" type="number" inputmode="decimal" step=".1" placeholder="% de gordura" style="flex:1;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-family:'Bebas Neue',sans-serif;font-size:22px;padding:10px 12px;outline:none">
-      <button onclick="logBodyFat()" style="background:var(--gold);color:var(--gold-ink);border:none;border-radius:8px;font-size:11px;font-weight:800;letter-spacing:1px;padding:10px 16px;cursor:pointer">REGISTRAR</button>
+      <button onclick="logBodyFat()" style="background:var(--gold);color:var(--gold-ink);border:none;border-radius:8px;font-size:12px;font-weight:800;letter-spacing:1px;padding:10px 16px;cursor:pointer">REGISTRAR</button>
     </div>
-    <div style="font-size:10px;color:var(--dim);margin-top:8px">Use uma balança de bioimpedância, adipômetro ou a estimativa de um profissional. Mesmo aproximado, a tendência é o que importa.</div>
+    <div style="font-size:12px;color:var(--dim);margin-top:8px">Use uma balança de bioimpedância, adipômetro ou a estimativa de um profissional. Mesmo aproximado, a tendência é o que importa.</div>
   </div>`;
 }
 function focusBfInput(){ const el=document.getElementById('bf-input'); if(el){ el.focus(); el.scrollIntoView({behavior:'smooth',block:'center'}); } }
@@ -220,22 +220,22 @@ async function renderPhotoCard(){
   const grid=photos.length?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px">${photos.slice(0,12).map(p=>`
     <div style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid var(--bdr)">
       <img src="${esc(p.img)}" style="width:100%;height:100%;object-fit:cover" onclick="window.open(${jsArg(p.img)},'_blank')">
-      <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.55);color:#fff;font-size:9px;padding:2px 4px;text-align:center">${esc(new Date(p.ts).toLocaleDateString(lang==='pt'?'pt-BR':'en-US',{month:'short',day:'numeric'}))}</div>
+      <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:2px 4px;text-align:center">${esc(new Date(p.ts).toLocaleDateString(lang==='pt'?'pt-BR':'en-US',{month:'short',day:'numeric'}))}</div>
       <button onclick="delProgressPhoto(${jsArg(p.id)})" style="position:absolute;top:3px;right:3px;background:rgba(0,0,0,.6);border:none;color:#fff;border-radius:50%;width:20px;height:20px;font-size:12px;cursor:pointer;line-height:1">×</button>
     </div>`).join('')}</div>`
     :'<div style="font-size:12px;color:var(--dim);text-align:center;padding:14px 0">Nenhuma foto ainda. Tire a 1ª hoje — será sua referência.</div>';
   card.innerHTML=`
   <div style="background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);padding:16px">
     <div style="display:flex;align-items:center;justify-content:space-between">
-      <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">📸 Fotos de progresso</div>
-      <button onclick="openProgressPhoto()" style="background:var(--gold);color:var(--gold-ink);border:none;border-radius:8px;font-size:11px;font-weight:800;letter-spacing:.5px;padding:9px 12px;cursor:pointer">+ Foto</button>
+      <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800">📸 Fotos de progresso</div>
+      <button onclick="openProgressPhoto()" style="background:var(--gold);color:var(--gold-ink);border:none;border-radius:8px;font-size:12px;font-weight:800;letter-spacing:.5px;padding:9px 12px;cursor:pointer">+ Foto</button>
     </div>
     ${grid}
-    <div style="font-size:10px;color:var(--dim);margin-top:10px">Fica só no seu aparelho (não sai daqui). Tire sempre na mesma luz e ângulo, 1x por semana.</div>
+    <div style="font-size:12px;color:var(--dim);margin-top:10px">Fica só no seu aparelho (não sai daqui). Tire sempre na mesma luz e ângulo, 1x por semana.</div>
   </div>`;
 }
 async function delProgressPhoto(id){
-  if(!confirm('Apagar esta foto?')) return;
+  if(!(await uiConfirm('Apagar esta foto? Não dá para desfazer.', {title:'Apagar foto', ok:'Apagar', cancel:'Manter', danger:true}))) return;
   try{ await photoDel(id); renderPhotoCard(); toast('Foto apagada'); }catch(e){ toast('Erro ao apagar'); }
 }
 
@@ -294,7 +294,6 @@ function renderGoalCard(){
   const protToday = _cons.prot;
   const calPct = Math.min(100, Math.round(kcalToday/Math.max(1,t.cal)*100));
   const protPct = Math.min(100, Math.round(protToday/Math.max(1,t.protein)*100));
-  const rt = D.reminderTime || '18:00';
 
   card.innerHTML = `
   <div style="background:linear-gradient(135deg,var(--gold-bg),var(--s1));border:1px solid rgba(201,169,110,.35);border-radius:var(--r);padding:16px">
@@ -304,9 +303,9 @@ function renderGoalCard(){
     </div>
     ${hasGoal?`
     <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:8px">
-      <div><div style="font-size:11px;color:var(--dim);letter-spacing:1px;text-transform:uppercase">Atual</div><div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--text);line-height:1">${esc(u(w))}</div></div>
+      <div><div style="font-size:12px;color:var(--dim);letter-spacing:1px;text-transform:uppercase">Atual</div><div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--text);line-height:1">${esc(u(w))}</div></div>
       <div style="text-align:center;font-size:12px;color:var(--mid)">${moved>0?`${esc(losing?'▼':'▲')} ${esc(u(moved))}`:'ponto de partida'}<br>${esc(daysLeft)} dias restantes</div>
-      <div style="text-align:right"><div style="font-size:11px;color:var(--dim);letter-spacing:1px;text-transform:uppercase">Meta</div><div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--green);line-height:1">${esc(u(g.targetLbs))}</div></div>
+      <div style="text-align:right"><div style="font-size:12px;color:var(--dim);letter-spacing:1px;text-transform:uppercase">Meta</div><div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--green);line-height:1">${esc(u(g.targetLbs))}</div></div>
     </div>
     <div style="height:8px;background:var(--s2);border-radius:6px;overflow:hidden;margin-bottom:4px" role="progressbar" aria-valuenow="${esc(pct)}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso da meta de peso"><div style="height:100%;width:${esc(pct)}%;background:var(--gold);transition:width .4s"></div></div>
     <div style="text-align:right;font-size:12px;color:var(--mid)">${esc(pct)}% · ${toGo>0?`faltam ${esc(u(toGo))}`:'meta atingida'}</div>
@@ -317,26 +316,23 @@ function renderGoalCard(){
 
     <div style="display:flex;gap:10px;margin-top:16px">
       <div style="flex:1;background:var(--s1);border:1px solid var(--bdr);border-radius:10px;padding:12px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700">Calorias/dia</span><span onclick="editCalGoal()" style="font-size:10px;color:var(--gold);cursor:pointer;font-weight:700">✎</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700">Calorias/dia</span><span onclick="editCalGoal()" style="font-size:12px;color:var(--gold);cursor:pointer;font-weight:700">✎</span></div>
         <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--text);line-height:1">${esc(kcalToday)}<span style="font-size:13px;color:var(--mid)"> / ${esc(t.cal)}</span></div>
         <div style="height:5px;background:var(--s2);border-radius:4px;overflow:hidden;margin-top:6px"><div style="height:100%;width:${esc(calPct)}%;background:${esc(kcalToday>t.cal?'var(--red)':'var(--green)')}"></div></div>
       </div>
       <div style="flex:1;background:var(--s1);border:1px solid var(--bdr);border-radius:10px;padding:12px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700">Proteína/dia</span><span onclick="editProteinGoal()" style="font-size:10px;color:var(--gold);cursor:pointer;font-weight:700">✎</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700">Proteína/dia</span><span onclick="editProteinGoal()" style="font-size:12px;color:var(--gold);cursor:pointer;font-weight:700">✎</span></div>
         <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--text);line-height:1">${Math.round(protToday)}<span style="font-size:13px;color:var(--mid)"> / ${esc(t.protein)}g</span></div>
         <div style="height:5px;background:var(--s2);border-radius:4px;overflow:hidden;margin-top:6px"><div style="height:100%;width:${esc(protPct)}%;background:var(--gold)"></div></div>
       </div>
     </div>
     <button onclick="openQuickAdd()" style="width:100%;margin-top:10px;padding:10px;background:var(--gold-bg);border:1px dashed rgba(201,169,110,.45);border-radius:8px;color:var(--gold);font-size:12px;font-weight:700;cursor:pointer">⚡ Registrar comida (texto → IA)</button>
-    <div style="font-size:10px;color:var(--dim);margin-top:8px;line-height:1.5">Conta o que você registra (⚡ rápido, 📷 foto ou +). Déficit ~500 kcal sobre a manutenção estimada (${esc(t.maint)}). Toque no ✎ pra ajustar as metas.</div>
+    <div style="font-size:12px;color:var(--dim);margin-top:8px;line-height:1.5">Conta o que você registra (⚡ rápido, 📷 foto ou +). Déficit ~500 kcal sobre a manutenção estimada (${esc(t.maint)}). Toque no ✎ pra ajustar as metas.</div>
 
-    <div style="display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--bdr)">
-      <div style="flex:1">
-        <div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:2px">⏰ Lembrete diário</div>
-        <div style="font-size:13px;color:var(--text)">Treino + jejum às <strong style="color:var(--gold)">${esc(rt)}</strong> <span onclick="setReminderTime()" style="color:var(--gold);cursor:pointer;font-weight:700;font-size:11px">✎</span></div>
-      </div>
-      <button onclick="downloadReminderICS()" style="background:var(--gold);color:var(--gold-ink);border:none;border-radius:8px;font-size:11px;font-weight:800;letter-spacing:.5px;padding:10px 12px;cursor:pointer;white-space:nowrap">📅 Adicionar</button>
-    </div>
+    <button type="button" class="as-btn as-w" onclick="openReminders()" style="margin-top:14px;padding:14px 0 4px;border-top:1px solid var(--bdr);min-height:48px;text-align:left">
+      <span style="display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700">Lembretes (opcional)</span>
+      <span style="display:block;font-size:14px;color:var(--text);margin-top:2px">${esc(remindersSummaryLine())}</span>
+    </button>
   </div>`;
 }
 
@@ -377,24 +373,15 @@ async function editProteinGoal(){
   if(v===null) return;
   if(String(v).trim()==='') delete D.proteinGoal; else D.proteinGoal = parseInt(v); save(); renderGoalCard(); if(typeof renderNutTarget==='function') renderNutTarget(); if(typeof renderNutDay==='function') renderNutDay(); toast('Meta de proteína salva');
 }
-function setReminderTime(){
-  const v = prompt('Horário do lembrete (HH:MM, 24h):', D.reminderTime||'18:00');
-  if(v==null) return;
-  if(!/^([01]?\d|2[0-3]):[0-5]\d$/.test(v.trim())){ toast('Use o formato HH:MM'); return; }
-  D.reminderTime = v.trim(); save(); renderGoalCard();
-  if(typeof initReminder==='function') initReminder();
-  toast('Horário salvo ✓');
-}
-// ── CENTRO DE LEMBRETES (.ics recorrente, funciona com app fechado) ──
-const REMINDER_DEFS = [
-  {k:'treino', icon:'🏋️', label:'Treino do dia',    sum:'🏋️ Opus X — Hora do treino',       desc:'Bora treinar. Abra o Opus X.',                    def:'05:00'},
-  {k:'jejum',  icon:'⏳', label:'Quebrar o jejum',   sum:'⏳ Opus X — Quebrar o jejum',        desc:'Quebre com proteína e verduras primeiro.',        def:'12:00'},
-  {k:'agua',   icon:'💧', label:'Beber água',        sum:'💧 Opus X — Hidratação',            desc:'Meta de água do dia. Capriche.',                  def:'15:00'},
-  {k:'sono',   icon:'🌙', label:'Hora de dormir',    sum:'🌙 Opus X — Hora de dormir',        desc:'Reduza telas. 7-8h de sono constroem resultado.', def:'22:00'},
-];
+// ── LEMBRETES OPCIONAIS (.ics) ──
+// As definições e o gerador do arquivo ficam em core/reminders.js. Nada vem ligado: quem quiser, liga.
 function _remState(){
   D.reminders = D.reminders || {};
-  REMINDER_DEFS.forEach(r=>{ if(!D.reminders[r.k]) D.reminders[r.k]={on:(r.k==='treino'||r.k==='jejum'), time:r.def}; });
+  REMINDER_DEFS.forEach(r=>{
+    const cur = D.reminders[r.k];
+    if(!cur || typeof cur!=='object') D.reminders[r.k] = {on:false, time:r.def};
+    else { if(cur.on!==true) cur.on=false; if(!reminderTimeOk(cur.time)) cur.time=r.def; }
+  });
   return D.reminders;
 }
 function openReminders(){ renderReminders(); openSheet('reminders-ov'); }
@@ -406,10 +393,11 @@ function renderReminders(){
     return `<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid ${esc(on?'var(--gold)':'var(--bdr)')};background:${esc(on?'var(--gold-bg)':'var(--s2)')}">
       <div style="font-size:20px;flex-shrink:0">${esc(r.icon)}</div>
       <div style="flex:1;min-width:0"><div style="font-size:15px;color:var(--text);font-weight:700">${esc(r.label)}</div></div>
-      <input type="time" value="${esc(s.time||r.def)}" onchange="setReminderK(${jsArg(r.k)},this.value)" style="background:var(--s1);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-size:15px;padding:6px 8px;outline:none;${esc(on?'':'opacity:.4')}">
-      <div onclick="toggleReminderK(${jsArg(r.k)})" style="width:44px;height:26px;border-radius:14px;background:${esc(on?'var(--gold)':'var(--s3)')};position:relative;cursor:pointer;flex-shrink:0;transition:background .2s">
-        <div style="position:absolute;top:3px;left:${esc(on?'21px':'3px')};width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s"></div>
-      </div>
+      <input type="time" aria-label="Horário: ${esc(r.label)}" value="${esc(s.time||r.def)}" onchange="setReminderK(${jsArg(r.k)},this.value)" style="background:var(--s1);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-size:15px;padding:6px 8px;outline:none;${esc(on?'':'opacity:.4')}">
+      <button type="button" role="switch" aria-checked="${on?'true':'false'}" aria-label="${esc(r.label)}" onclick="toggleReminderK(${jsArg(r.k)})" style="width:52px;height:44px;border:0;background:transparent;position:relative;cursor:pointer;flex-shrink:0;padding:0">
+        <span style="position:absolute;top:9px;left:4px;width:44px;height:26px;border-radius:14px;background:${esc(on?'var(--gold)':'var(--s3)')};transition:background .2s"></span>
+        <span style="position:absolute;top:12px;left:${esc(on?'25px':'7px')};width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s"></span>
+      </button>
     </div>`;
   }).join('');
 }
@@ -418,47 +406,23 @@ function setReminderK(k,v){ if(!/^([01]?\d|2[0-3]):[0-5]\d$/.test(v)) return; co
 function remindersSummaryLine(){
   const st=_remState();
   const on=REMINDER_DEFS.filter(r=>st[r.k].on);
-  if(!on.length) return 'Nenhum lembrete ativo. Toque para configurar.';
+  if(!on.length) return 'Nenhum ligado. Toque se quiser configurar.';
   return on.map(r=>r.icon+' '+(st[r.k].time||r.def)).join('   ');
+}
+function remindersTimeZone(){
+  try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; }catch(e){ return 'UTC'; }
 }
 function downloadRemindersICS(){
   const st=_remState();
   const on=REMINDER_DEFS.filter(r=>st[r.k].on);
-  if(!on.length){ toast('Ative pelo menos um lembrete'); return; }
-  const stamp='20260601T000000';
-  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//OpusX//Lembretes//PT','CALSCALE:GREGORIAN'];
-  on.forEach(r=>{
-    const [hh,mm]=(st[r.k].time||r.def).split(':');
-    const dt='20260601T'+hh.padStart(2,'0')+mm.padStart(2,'0')+'00';
-    lines.push('BEGIN:VEVENT','UID:opusx-'+r.k+'@opusx','DTSTAMP:'+stamp,'DTSTART:'+dt,'RRULE:FREQ=DAILY',
-      'SUMMARY:'+r.sum,'DESCRIPTION:'+r.desc,
-      'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Opus X','END:VALARM','END:VEVENT');
-  });
-  lines.push('END:VCALENDAR');
-  const blob=new Blob([lines.join('\r\n')],{type:'text/calendar'});
+  if(!on.length){ toast('Ligue pelo menos um lembrete'); return; }
+  const tz=remindersTimeZone();
+  const ics=buildRemindersICS(on.map(r=>({k:r.k, time:st[r.k].time||r.def, sum:r.sum, desc:r.desc})), {tz, startISO:TODAY, nowMs:Date.now()});
+  const blob=new Blob([ics],{type:'text/calendar'});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a'); a.href=url; a.download='opusx-lembretes.ics'; a.click();
   URL.revokeObjectURL(url);
-  toast(on.length+' lembrete(s) gerado(s) — abra o arquivo pra adicionar ao calendário 📅');
-}
-
-function downloadReminderICS(){
-  const t = D.reminderTime || '18:00';
-  const [hh,mm] = t.split(':');
-  const dt = '20260601T'+hh.padStart(2,'0')+mm.padStart(2,'0')+'00';
-  const ics = [
-    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//OpusX//Lembrete//PT','CALSCALE:GREGORIAN',
-    'BEGIN:VEVENT','UID:opusx-treino-'+TODAY+'@opusx','DTSTAMP:'+dt,'DTSTART:'+dt,
-    'RRULE:FREQ=DAILY','SUMMARY:🔥 Opus X — Treino + Jejum',
-    'DESCRIPTION:Hora de treinar e seguir o protocolo. Abra o Opus X.',
-    'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Opus X','END:VALARM',
-    'END:VEVENT','END:VCALENDAR'
-  ].join('\r\n');
-  const blob = new Blob([ics],{type:'text/calendar'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href=url; a.download='opusx-lembrete-diario.ics'; a.click();
-  URL.revokeObjectURL(url);
-  toast('Lembrete diário gerado — abra o arquivo pra adicionar ao calendário 📅');
+  toast(on.length+(on.length===1?' lembrete gerado':' lembretes gerados')+' no fuso '+tz+'. Abra o arquivo para pôr no calendário.');
 }
 
 function drawWeightChart(){

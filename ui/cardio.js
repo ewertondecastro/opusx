@@ -1,96 +1,8 @@
 'use strict';
 // ══════════════════════════════════
-// 🚴 CARDIO DIÁRIO
+// Contexto de treino para a IA, cartão de exercício do plano próprio e registro da sessão.
+// (Stamina e cardio ficam em ui/stamina.js.)
 // ══════════════════════════════════
-const CARDIO_TYPES=['🚶 Esteira inclinada','🚴 Bike','🚣 Remo','🌀 Elíptico','🏃 Outro'];
-let _cardioType = CARDIO_TYPES[0];
-function cardioGoal(){ return D.cardioGoal||15; }
-function cardioTodayMins(){ return (D.cardioLog||[]).filter(c=>c.date===TODAY).reduce((a,c)=>a+(c.mins||0),0); }
-function cardioStreak(){
-  const goal=cardioGoal(); const by={};
-  (D.cardioLog||[]).forEach(c=>{ by[c.date]=(by[c.date]||0)+(c.mins||0); });
-  let streak=0, d=new Date();
-  for(let i=0;i<400;i++){
-    const key=isoDate(d); const met=(by[key]||0)>=goal;
-    if(met) streak++;
-    else if(i>0) break; // dia passado sem bater → para
-    d.setDate(d.getDate()-1);
-  }
-  return streak;
-}
-function renderCardioToday(){
-  const el=document.getElementById('cardio-today'); if(!el) return;
-  const goal=cardioGoal(), mins=cardioTodayMins();
-  const pct=Math.min(100,Math.round(mins/goal*100)), streak=cardioStreak(), met=mins>=goal;
-  el.innerHTML=`<div style="margin:0 14px 12px;padding:14px;background:${esc(met?'rgba(82,168,120,.08)':'var(--s1)')};border:1px solid ${esc(met?'rgba(82,168,120,.35)':'var(--bdr)')};border-radius:var(--r)">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-      <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${esc(met?'var(--green)':'var(--gold)')};font-weight:800">🚴 Cardio de hoje${esc(met?' · feito ✓':'')}</div>
-      ${streak>0?`<div style="font-size:12px;color:var(--gold);font-weight:700">🔥 ${esc(streak)} ${esc(streak>1?'dias':'dia')}</div>`:''}
-    </div>
-    <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--text);line-height:1">${esc(mins)} <span style="font-size:15px;color:var(--mid)">/ ${esc(goal)} min</span> <span onclick="editCardioGoal()" style="font-size:12px;color:var(--gold);cursor:pointer;margin-left:4px">✎</span></div>
-    <div style="height:8px;background:var(--s2);border-radius:5px;overflow:hidden;margin:8px 0"><div style="height:100%;width:${esc(pct)}%;background:${esc(met?'var(--green)':'var(--gold)')};transition:width .3s"></div></div>
-    <div id="cardio-timer-line" style="font-size:12px;color:var(--gold);text-align:center;min-height:16px;margin-bottom:6px"></div>
-    <div style="display:flex;gap:6px">
-      <button onclick="startCardioTimer()" style="flex:1;padding:11px;background:var(--gold);color:var(--gold-ink);border:none;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer">▶ Cronômetro ${esc(goal)} min</button>
-      <button onclick="openCardioLog()" style="flex:1;padding:11px;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-size:12px;font-weight:700;cursor:pointer">✎ Registrar minutos</button>
-    </div>
-    <div style="font-size:10px;color:var(--dim);margin-top:8px">Baixo impacto pro joelho: bike, remo, elíptico ou esteira inclinada. Zona 2, depois da musculação.</div>
-  </div>`;
-}
-function logCardio(type, mins){
-  mins=parseInt(mins)||0; if(mins<=0) return;
-  if(!D.cardioLog) D.cardioLog=[];
-  D.cardioLog.push({date:TODAY, type:type||'Cardio', mins:mins, ts:Date.now()});
-  if(D.cardioLog.length>400) D.cardioLog=D.cardioLog.slice(-400);
-  save();
-  renderCardioToday();
-}
-function editCardioGoal(){
-  const v=prompt('Meta de cardio por dia (minutos):', String(cardioGoal()));
-  if(v==null) return; const n=parseInt(v); if(isNaN(n)||n<=0){ toast('Valor inválido'); return; }
-  D.cardioGoal=n; save(); renderCardioToday(); toast('Meta de cardio: '+n+' min/dia ✓');
-}
-function openCardioLog(){
-  _cardioType=CARDIO_TYPES[0];
-  const wrap=document.getElementById('cardio-type-chips');
-  if(wrap){
-    wrap.innerHTML=CARDIO_TYPES.map((t,i)=>`<div class="cardio-chip" data-i="${esc(i)}" onclick="selCardioType(${jsVal(i)},this)" style="padding:8px 12px;background:${esc(i===0?'var(--gold)':'var(--s2)')};border:1px solid ${esc(i===0?'var(--gold)':'var(--bdr)')};border-radius:20px;font-size:12px;font-weight:700;color:${esc(i===0?'var(--gold-ink)':'var(--mid)')};cursor:pointer">${esc(t)}</div>`).join('');
-  }
-  const mi=document.getElementById('cardio-mins'); if(mi) mi.value=Math.max(1,cardioGoal());
-  openSheet('cardio-ov');
-}
-function selCardioType(i,el){
-  _cardioType=CARDIO_TYPES[i];
-  document.querySelectorAll('#cardio-type-chips .cardio-chip').forEach(c=>{ const on=c===el; c.style.background=on?'var(--gold)':'var(--s2)'; c.style.color=on?'var(--gold-ink)':'var(--mid)'; c.style.borderColor=on?'var(--gold)':'var(--bdr)'; });
-}
-function saveCardioLog(){
-  const mins=parseInt((document.getElementById('cardio-mins')||{}).value)||0;
-  if(mins<=0){ toast('Informe os minutos'); return; }
-  logCardio(_cardioType, mins);
-  closeSheet('cardio-ov');
-  toast(mins+' min de cardio registrados ✓');
-}
-let _cardioTimer=null, _cardioLeft=0;
-function startCardioTimer(){
-  const line=document.getElementById('cardio-timer-line');
-  if(_cardioTimer){ clearInterval(_cardioTimer); _cardioTimer=null; if(line) line.textContent=''; toast('Cronômetro parado'); return; }
-  const goal=cardioGoal(); _cardioLeft=goal*60;
-  const tick=()=>{
-    if(_cardioLeft<=0){
-      clearInterval(_cardioTimer); _cardioTimer=null;
-      if(line) line.textContent='';
-      logCardio('Cardio', goal);
-      try{ if(navigator.vibrate) navigator.vibrate([120,60,120]); }catch(e){}
-      toast('Cardio de '+goal+' min concluído 🎉');
-      return;
-    }
-    const m=Math.floor(_cardioLeft/60), s=_cardioLeft%60;
-    if(line) line.textContent='⏱️ '+m+':'+(s<10?'0':'')+s+' — toque de novo pra parar';
-    _cardioLeft--;
-  };
-  tick(); _cardioTimer=setInterval(tick,1000);
-}
-
 // resumo do que o usuário treinou recentemente (para a IA montar com contexto)
 function recentTrainingText(){
   const parts=[];
@@ -135,7 +47,7 @@ function askExercise(exKey){
   const chips=document.getElementById('askex-chips');
   if(chips){
     const qs=['Como é a execução certa?','Tô sentindo no lugar errado','Posso trocar por outro?','Qual carga começar?'];
-    chips.innerHTML = qs.map(q=>`<div class="qchip" onclick="askExChip(this)">${esc(q)}</div>`).join('');
+    chips.innerHTML = qs.map(q=>`<button type="button" class="qchip" onclick="askExChip(this)">${esc(q)}</button>`).join('');
   }
   openSheet('askex-ov');
   setTimeout(()=>{ const i=document.getElementById('askex-input'); if(i) i.focus(); },150);
@@ -200,7 +112,7 @@ function warmupHint(loadStr){
   const s1=r(.5), s2=r(.7);
   if(s2>=w) return '';                     // carga muito leve → aquecimento não agrega
   return `<div style="margin:0;padding:10px 14px;border-top:1px solid var(--bdr);background:rgba(201,169,110,.05)">
-    <div style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:3px">🔥 Aquecimento</div>
+    <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:3px">🔥 Aquecimento</div>
     <div style="font-size:13px;color:var(--mid);line-height:1.5">Antes de valer: <strong style="color:var(--text)">${esc(s1)} × 8</strong> · <strong style="color:var(--text)">${esc(s2)} × 5</strong> · descanso curto. Prepara a articulação sem cansar.</div>
   </div>`;
 }
@@ -221,8 +133,8 @@ function exPrefControl(name){
   const enc=encodeURIComponent(name);
   const on=p=>cur&&cur.p===p;
   return `<div style="display:flex;gap:6px;margin-top:8px">
-    <button onclick="setExPref(${jsArg(enc)},'more')" style="flex:1;padding:8px;background:${esc(on('more')?'var(--gold)':'var(--s2)')};border:1px solid ${esc(on('more')?'var(--gold)':'var(--bdr)')};border-radius:6px;color:${esc(on('more')?'var(--gold-ink)':'var(--mid)')};font-size:11px;font-weight:700;cursor:pointer">⭐ Quero mais</button>
-    <button onclick="setExPref(${jsArg(enc)},'less')" style="flex:1;padding:8px;background:${esc(on('less')?'var(--red)':'var(--s2)')};border:1px solid ${esc(on('less')?'var(--red)':'var(--bdr)')};border-radius:6px;color:${esc(on('less')?'#fff':'var(--mid)')};font-size:11px;font-weight:700;cursor:pointer">⬇️ Quero menos</button>
+    <button onclick="setExPref(${jsArg(enc)},'more')" style="flex:1;padding:8px;background:${esc(on('more')?'var(--gold)':'var(--s2)')};border:1px solid ${esc(on('more')?'var(--gold)':'var(--bdr)')};border-radius:6px;color:${esc(on('more')?'var(--gold-ink)':'var(--mid)')};font-size:12px;font-weight:700;cursor:pointer">⭐ Quero mais</button>
+    <button onclick="setExPref(${jsArg(enc)},'less')" style="flex:1;padding:8px;background:${esc(on('less')?'var(--red)':'var(--s2)')};border:1px solid ${esc(on('less')?'var(--red)':'var(--bdr)')};border-radius:6px;color:${esc(on('less')?'#fff':'var(--mid)')};font-size:12px;font-weight:700;cursor:pointer">⬇️ Quero menos</button>
   </div>`;
 }
 
@@ -245,6 +157,7 @@ function buildCustomExerciseHTML(s, origEx, i){
   window._exMeta[exKey].nSets = nSeries;
   const block = (typeof limitBannerHTML==='function') ? limitBannerHTML(ex.name, 'cu', exKey) : '';
   const restSecs = parseRestSecs(ex.rest);
+  window._exMeta[exKey].restSecs = restSecs;
   const isExpanded = !!(D.woExpand||{})[exKey];
 
   const exAllDone = nSeries>0 && Array.from({length:nSeries},(_,sx)=>!!checked['wos_'+exKey+'_s'+sx]).every(Boolean);
@@ -270,7 +183,7 @@ function buildCustomExerciseHTML(s, origEx, i){
   if(isCardio){
     body = `<div style="padding:12px 14px;border-top:1px solid var(--bdr)">
       <div style="font-size:13px;color:var(--mid);line-height:1.6">⏱️ <strong style="color:var(--text)">${esc(ex.reps)}</strong>${ex.load?` · <span style="color:var(--gold)">${esc(ex.load)}</span>`:''}${ex.notes?`<br>${esc(ex.notes)}`:''}</div>
-      <div style="font-size:11px;color:var(--dim);margin-top:8px">Marque no ✓ ao lado quando terminar.</div>
+      <div style="font-size:12px;color:var(--dim);margin-top:8px">Marque no ✓ ao lado quando terminar.</div>
     </div>`;
   } else {
     const seriesRows = Array.from({length:nSeries},(_,sx)=>seriesRowHTML({
@@ -307,27 +220,27 @@ function buildCustomExerciseHTML(s, origEx, i){
     <button class="ex-feedback-save" onclick="saveExFeedback(${jsArg(fbKey)})">${esc(lang==='pt'?'SALVAR':'SAVE')}</button>
     <div style="clear:both;margin-top:8px"></div>
     ${exPrefControl(ex.name)}
-    <button onclick="openSkipModal('exercise',${jsArg(ex.name)})" style="width:100%;padding:9px;background:transparent;border:1px dashed var(--bdr2);border-radius:6px;color:var(--dim);font-size:12px;font-weight:600;cursor:pointer;margin-top:6px">😮‍💨 Não vou fazer esse exercício</button>
+    <button type="button" class="skip-btn" onclick="openSkipModal('exercise',${jsArg(ex.name)},'cu',${jsArg(exKey)})">Hoje não dá</button>
   </div>`;
 
   return `<div class="ex-row${esc(exDone?' done-ex':'')}" id="exrow-${esc(exKey)}">
     <div class="ex-top" style="cursor:pointer" onclick="toggleWoExpand(${jsArg(exKey)})">
-      <div class="ex-checkbox${esc(exDone?' done':'')}" onclick="event.stopPropagation();cuToggleEx(${jsArg(exKey)},this,${jsArg('exrow-'+exKey)},${jsVal(s.id)})">
+      <button type="button" aria-label="Marcar exercício como feito" aria-pressed="${exDone?'true':'false'}" class="ex-checkbox${esc(exDone?' done':'')}" onclick="event.stopPropagation();cuToggleEx(${jsArg(exKey)},this,${jsArg('exrow-'+exKey)},${jsVal(s.id)})">
         <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-      </div>
+      </button>
       ${exThumb(ex.name)}
       <div class="ex-info">
-        <div class="ex-name">${esc(ex.name)}${ex._substituted?` <span style="color:var(--gold);font-size:10px;font-weight:700;letter-spacing:.5px">↔ SUB</span>`:''}</div>
+        <div class="ex-name">${esc(ex.name)}${ex._substituted?` <span style="color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.5px">↔ SUB</span>`:''}</div>
         <div class="ex-detail">${esc(ex.sets)}×${esc(ex.reps)}${esc(ex.rest?' · '+ex.rest:'')}${(!isTimed&&!isCardio&&ex.load&&!rx)?' · <span style="color:var(--gold)">'+esc(ex.load)+'</span>':''}</div>
-        ${rx?`<div style="margin-top:3px;font-size:11px;font-weight:800;color:${esc((RX_STYLE[rx.action]||{}).color||'var(--gold)')}">${esc(rxShort(rx))}</div>`:''}
-        ${lastBadge?`<div style="margin-top:2px;font-size:11px;color:var(--dim)">${esc(lastBadge)}</div>`:''}
+        ${rx?`<div style="margin-top:3px;font-size:12px;font-weight:800;color:${esc((RX_STYLE[rx.action]||{}).color||'var(--gold)')}">${esc(rxShort(rx))}</div>`:''}
+        ${lastBadge?`<div style="margin-top:2px;font-size:12px;color:var(--dim)">${esc(lastBadge)}</div>`:''}
       </div>
       <div class="ex-actions" onclick="event.stopPropagation()">
         <a class="ex-yt-btn" href="https://www.youtube.com/results?search_query=${esc(ytQuery)}" target="_blank">
           <svg viewBox="0 0 24 24"><path d="M23 7s-.3-2-1.2-2.8c-1.1-1.2-2.4-1.2-3-1.3C16.2 2.8 12 2.8 12 2.8s-4.2 0-6.8.2c-.6.1-1.9.1-3 1.3C1.3 5 1 7 1 7S.7 9.1.7 11.2v2c0 2 .3 4.2.3 4.2s.3 2 1.2 2.8c1.1 1.2 2.6 1.1 3.3 1.2C7.2 21.5 12 21.5 12 21.5s4.2 0 6.8-.3c.6-.1 1.9-.1 3-1.3.9-.8 1.2-2.8 1.2-2.8s.3-2.1.3-4.2v-2C23.3 9.1 23 7 23 7zM9.7 15.5V8.3l6.6 3.6-6.6 3.6z"/></svg>YT
         </a>
-        ${hasMuscle?`<div class="ex-yt-btn" onclick="openAlternatives(${jsArg(altName)},'cu',${jsArg(exKey)})" style="background:var(--gold-bg);border-color:rgba(201,169,110,.25);color:var(--gold);cursor:pointer">ALT</div>`:''}
-        <div class="ex-yt-btn" onclick="askExercise(${jsArg(exKey)})" style="background:rgba(82,137,201,.14);border-color:rgba(82,137,201,.3);color:var(--blue);cursor:pointer" title="Perguntar à IA sobre este exercício">🤖</div>
+        ${hasMuscle?`<button type="button" class="ex-yt-btn" onclick="openAlternatives(${jsArg(altName)},'cu',${jsArg(exKey)})" style="background:var(--gold-bg);border-color:rgba(201,169,110,.25);color:var(--gold);cursor:pointer">ALT</button>`:''}
+        <button type="button" class="ex-yt-btn" onclick="askExercise(${jsArg(exKey)})" style="background:rgba(82,137,201,.14);border-color:rgba(82,137,201,.3);color:var(--blue);cursor:pointer" title="Perguntar à IA sobre este exercício">🤖</button>
         <div class="ex-expand-btn" id="woexp-btn-${esc(exKey)}">${esc(isExpanded?'−':'+')}</div>
       </div>
     </div>
@@ -353,7 +266,7 @@ function cuMarkStart(sid){
 function cuToggleEx(exKey, el, rowId, sid){
   if(!D.exChecked) D.exChecked={};
   D.exChecked[exKey] = !D.exChecked[exKey];
-  el.classList.toggle('done', D.exChecked[exKey]);
+  el.classList.toggle('done', D.exChecked[exKey]); el.setAttribute('aria-pressed', D.exChecked[exKey]?'true':'false');
   const row = document.getElementById(rowId);
   if(row) row.classList.toggle('done-ex', D.exChecked[exKey]);
   if(D.exChecked[exKey]) cuMarkStart(sid);
@@ -368,7 +281,7 @@ function cuToggleEx(exKey, el, rowId, sid){
       if(!D.cardioLoggedKeys[gk]){
         const mm = parseInt((String(cex.reps).match(/(\d+)\s*min/i)||[])[1]) || 15;
         D.cardioLoggedKeys[gk]=true;
-        if(typeof logCardio==='function') logCardio('Cardio (treino)', mm);
+        if(typeof logCardio==='function') logCardio('Zona 2 (no treino)', mm, 'z2');
       }
     }
   }
@@ -398,13 +311,17 @@ async function logCustomSession(sid){
   if(!s) return;
   const sfEl = document.getElementById('cu-sfb-'+sid);
   if(sfEl){ if(!D.sessionFeedback) D.sessionFeedback={}; D.sessionFeedback['cu_'+sid+'_fb'] = sfEl.value; }
-  const total = (s.exercises||[]).length;
-  const done = (s.exercises||[]).filter((_,i)=>(D.exChecked||{})['cu_'+sid+'_ex_'+i]).length;
+  // na versão mínima do dia valem só os primeiros exercícios: fechar esses é treino completo
+  const base = (typeof baseSessionToday==='function') ? baseSessionToday() : null;
+  const minimal = (typeof dayMode==='function' && dayMode()==='min' && !!base && String(base.id)===String(sid));
+  const exs = minimal ? (s.exercises||[]).slice(0, MINIMAL_EXERCISES) : (s.exercises||[]);
+  const total = exs.length;
+  const done = exs.filter((_,i)=>(D.exChecked||{})['cu_'+sid+'_ex_'+i]).length;
   let reason = null;
   if(done<total){
     reason = await askPartialReason(done, total);
     if(!reason || reason==='keep') return;
-    recordPartialExercises((s.exercises||[]).map((_,i)=>'cu_'+sid+'_ex_'+i), reason);
+    recordPartialExercises(exs.map((_,i)=>'cu_'+sid+'_ex_'+i), reason);
   }
   track('workout_logged', {day:'cu_'+sid, done, total, complete:done===total});
   const startTs = (D.customStart||{})[sid+'_'+TODAY] || null;
@@ -412,13 +329,13 @@ async function logCustomSession(sid){
   D.workoutHistory.unshift({
     date:TODAY, ts:Date.now(), day:'cu_'+sid,
     title:s.name, done, total, complete:done===total,
-    partial: done<total, reason: reason||undefined,
+    partial: done<total, reason: reason||undefined, minimal: minimal||undefined,
     feedback:(D.sessionFeedback||{})['cu_'+sid+'_fb']||'',
     startTs:startTs, endTs:Date.now()
   });
   D.workoutHistory = D.workoutHistory.slice(0,60);
   save();
-  if(reason) partialToast(reason); else toast(typeof tr==='function'?tr('t_wo_logged'):'Treino registrado ✓');
+  if(reason) partialToast(reason); else toast(minimal ? 'Versão mínima registrada. Conta como dia ativo.' : (typeof tr==='function'?tr('t_wo_logged'):'Treino registrado ✓'));
   if(typeof renderWorkoutHistory==='function') renderWorkoutHistory();
   if(typeof initHome==='function') initHome();
   refreshCustomProgress(sid);

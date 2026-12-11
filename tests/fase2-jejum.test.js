@@ -37,15 +37,16 @@ test('trava do jejum: gestação bloqueia sempre; condição cardíaca só liber
   assert.strictEqual(L.fastGate({ useFasting: true, fastManualAt: 1, userProfile: { limitations: [], limitationsNote: 'Estou grávida de 5 meses' } }, '2027-03-01').blocked, 'pregnancy');
 });
 
-test('horas de jejum: personalizado até 16 h, presets só 14, 16 e 18', () => {
+test('horas de jejum: personalizado até 16 h, presets só 14 e 16', () => {
   assert.strictEqual(L.clampFastHours(20, L.FAST_MAX_CUSTOM_H), 16);
   assert.strictEqual(L.clampFastHours(47, L.FAST_MAX_CUSTOM_H), 16);
   assert.strictEqual(L.clampFastHours(13, L.FAST_MAX_CUSTOM_H), 13);
   assert.strictEqual(L.clampFastHours(0, 16), null);
-  assert.deepStrictEqual(L.FAST_PRESET_HOURS, [14, 16, 18]);
+  assert.deepStrictEqual(L.FAST_PRESET_HOURS, [14, 16]);
+  assert.strictEqual(L.FAST_MAX_H, 16);
   const html = read('index.html');
   assert.ok(!/setProto\((20|24|36)/.test(html), 'presets extremos fora do HTML');
-  assert.ok(!/OMAD|36H|20:4/.test(html + read('ui/fasting.js') + read('core/i18n.js')));
+  assert.ok(!/OMAD|36H|20:4|18:6/.test(html + read('ui/fasting.js') + read('core/i18n.js')));
 });
 
 test('Academia do Jejum: atribuída a Adriana Sant\'Anna, sem protocolos clínicos, sem doses e sem pseudociência', () => {
@@ -96,7 +97,7 @@ appTest('jejum: ativação manual pede confirmação consciente; personalizado p
   assert.strictEqual(app.ev('fastingOn()'), true);
   assert.ok(app.ev('D.fastManualAt') > 0);
   assert.ok([...doc.querySelectorAll('.fast-practice-only')].every(e => e.style.display === ''));
-  assert.strictEqual(doc.querySelectorAll('#proto-grid .proto-card').length, 3);
+  assert.strictEqual(doc.querySelectorAll('#proto-grid .proto-card').length, 2, 'só 14:10 e 16:8');
   app.ev('setCustom(30)');
   assert.strictEqual(app.ev('D.fastH'), 16);
   app.ev('toggleFast()');

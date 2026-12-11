@@ -162,7 +162,8 @@ async function loadApp(opts = {}) {
 //   appTest('nome', { now, storage, ... }, async app => { ... })
 function appTest(name, opts, fn) {
   const test = require('node:test');
-  test(name, { timeout: 8000 }, async () => {
+  // 20 s: cada teste sobe um jsdom com o app inteiro; com os arquivos rodando em paralelo numa máquina ocupada, 8 s estourava sem haver defeito
+  test(name, { timeout: 20000 }, async () => {
     const app = await loadApp(opts);
     try {
       if (!opts || opts.allowBootErrors !== true) {

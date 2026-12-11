@@ -7,6 +7,7 @@ function renderProfilePage() {
   if(typeof renderPrivacyCard==='function') renderPrivacyCard();
   if(typeof renderAiCostNote==='function') renderAiCostNote();
   renderTrainingToggle();
+  if(typeof renderLoadUnit==='function') renderLoadUnit();
   // Linha do objetivo atual
   const gl=document.getElementById('profile-goal-line');
   if(gl){ const goals=(D.userProfile||{}).goals; gl.textContent=(typeof goalLabelList==='function')?goalLabelList(goals):(goals&&goals.length?goals.join(', '):'—'); }

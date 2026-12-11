@@ -88,7 +88,19 @@ function _startBackgroundChecks() {
   if (typeof startPeriodicSync === 'function') startPeriodicSync();
 }
 
+// Service worker: guarda o app para abrir sem rede. Falhar aqui nunca impede o app de abrir.
+function registerOfflineShell() {
+  try {
+    if (!('serviceWorker' in navigator)) return false;
+    const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    if (location.protocol !== 'https:' && !local) return false;
+    navigator.serviceWorker.register('sw.js').catch(e => console.warn('[offline] service worker não registrou:', e));
+    return true;
+  } catch (e) { return false; }
+}
+
 window.onload = async () => {
+  registerOfflineShell();
   // Aguarda o Firebase resolver o estado de autenticação
   const user = await _authInitPromise;
   if (!user) {

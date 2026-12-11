@@ -4,11 +4,13 @@
 // ══════════════════════════════════
 function goPage(id) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
-  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('on'));
+  document.querySelectorAll('.nav-tab').forEach(t => { t.classList.remove('on'); t.removeAttribute('aria-current'); });
   document.getElementById('pg-'+id).classList.add('on');
   const navEl = document.getElementById('nav-'+id);
-  if(navEl) navEl.classList.add('on');
-  if (id==='history') { renderWeightPage(); renderWorkoutHistory(); renderFastHistory2(); renderNutHistory(); }
+  if(navEl){ navEl.classList.add('on'); navEl.setAttribute('aria-current','page'); }
+  // cada tela abre do topo (antes ficava na rolagem da tela anterior)
+  try{ window.scrollTo(0,0); }catch(e){}
+  if (id==='history') { if(typeof renderEvoPanel==='function') renderEvoPanel(); renderWeightPage(); renderWorkoutHistory(); renderFastHistory2(); renderNutHistory(); }
   if (id==='profile') { renderProfilePage(); }
   if (id==='fast') { renderFastGate(); if(fastingOn()) renderFastCoach(); renderFastLibrary(); renderFastChips(); renderEvolution(); }
   if (id==='nutrition') { renderNutDay(); renderFoodGuide(); }

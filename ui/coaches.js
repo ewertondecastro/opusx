@@ -96,7 +96,7 @@ function openCoach(){
   const chips=document.getElementById('coach-chips');
   if(chips){
     const qs=['Como acelerar a queima de gordura?','O que comer no pós-treino?','Como bater 200g de proteína?','Melhor exercício pra postura?','Posso treinar sentindo dor?'];
-    chips.innerHTML = qs.map(q=>`<div class="qchip" onclick="coachChip(this)">${esc(q)}</div>`).join('');
+    chips.innerHTML = qs.map(q=>`<button type="button" class="qchip" onclick="coachChip(this)">${esc(q)}</button>`).join('');
   }
   openSheet('coach-ov');
   setTimeout(()=>{ const i=document.getElementById('coach-input'); if(i) i.focus(); },150);
@@ -151,7 +151,7 @@ function installCoachWorkout(p){
   if(!exs.length) return false;
   // garante o cardio final (regra de 1h) se a IA não incluiu
   if(!/min/i.test(exs[exs.length-1].reps||'') && typeof _cardioFinisher==='function') exs.push(_cardioFinisher());
-  D.quickWorkout={ id:Date.now(), name:(p.title||'🤖 Treino do Coach'), focus:(p.focus||'Personalizado'), exercises:guardExercises(exs), ts:Date.now(), quick:true, ai:true };
+  D.quickWorkout=makeSession({ id:Date.now(), name:(p.title||'🤖 Treino do Coach'), focus:(p.focus||'Personalizado'), exercises:guardExercises(exs), ts:Date.now(), quick:true, ai:true });
   save();
   if(typeof renderQuickWorkout==='function') renderQuickWorkout();
   // cartão no chat com resumo + botão pra abrir
@@ -225,7 +225,7 @@ function initNutChat() {
 
 function renderQuickChips(elId, keys, sendFn) {
   const wrap = document.getElementById(elId); if(!wrap) return;
-  wrap.innerHTML = keys.map(k=>`<div class="qchip" onclick="${sendFn}(this)">${esc(tr(k))}</div>`).join('');
+  wrap.innerHTML = keys.map(k=>`<button type="button" class="qchip" onclick="${sendFn}(this)">${esc(tr(k))}</button>`).join('');
 }
 
 // converte markdown simples da IA em HTML com o estilo do app
@@ -325,7 +325,7 @@ async function sendNutMsg() {
     if(!q) return;
     document.getElementById('nut-input').value='';
     const feed = document.getElementById('nut-chat-feed');
-    if(feed){ feed.innerHTML += `<div class="ai-msg user">${esc(q)}</div><div class="ai-msg ai">💡 ${esc(_coachFallback(q,'nut'))}<br><br><span style="font-size:11px;color:var(--dim)">Ative o Coach IA com sua API Key para respostas personalizadas →</span></div>`; feed.scrollTop=9999; }
+    if(feed){ feed.innerHTML += `<div class="ai-msg user">${esc(q)}</div><div class="ai-msg ai">💡 ${esc(_coachFallback(q,'nut'))}<br><br><span style="font-size:12px;color:var(--dim)">Ative o Coach IA com sua API Key para respostas personalizadas →</span></div>`; feed.scrollTop=9999; }
     return;
   }
   inp.value=''; document.getElementById('nut-send-btn').disabled=true;
@@ -357,7 +357,7 @@ async function sendWoMsg(dayKey) {
     const q = inp?.value?.trim()||msg;
     inp.value='';
     const feedEl = document.getElementById(feed);
-    if(feedEl){ feedEl.innerHTML += `<div class="ai-msg user">${esc(q)}</div><div class="ai-msg ai">💡 ${esc(_coachFallback(q,'trainer'))}<br><br><span style="font-size:11px;color:var(--dim)">Ative o Coach IA com sua API Key para respostas personalizadas →</span></div>`; feedEl.scrollTop=9999; }
+    if(feedEl){ feedEl.innerHTML += `<div class="ai-msg user">${esc(q)}</div><div class="ai-msg ai">💡 ${esc(_coachFallback(q,'trainer'))}<br><br><span style="font-size:12px;color:var(--dim)">Ative o Coach IA com sua API Key para respostas personalizadas →</span></div>`; feedEl.scrollTop=9999; }
     return;
   }
   inp.value='';
@@ -390,7 +390,7 @@ function woQuick(el, dayKey) {
 
 function renderNutQChips() {
   const wrap = document.getElementById('nut-qchips'); if(!wrap) return;
-  wrap.innerHTML = ['nut_qr1','nut_qr2','nut_qr3','nut_qr4'].map(k=>`<div class="qchip" onclick="nutQuick(this)">${esc(tr(k))}</div>`).join('');
+  wrap.innerHTML = ['nut_qr1','nut_qr2','nut_qr3','nut_qr4'].map(k=>`<button type="button" class="qchip" onclick="nutQuick(this)">${esc(tr(k))}</button>`).join('');
 }
 
 function nutQuick(el) {

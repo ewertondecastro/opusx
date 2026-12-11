@@ -140,10 +140,10 @@ test('estado inicial não traz dado pessoal de ninguém', () => {
   assert.ok(!JSON.stringify(d).match(/ewerton|corcunda|trap[eé]zio/i));
 });
 
-test('migração v2→v3: jejum vai para o modo estudo, protocolo extremo volta a 16 h, biohacking sai', () => {
+test('migração v2→atual: jejum vai para o modo estudo, protocolo extremo volta a 16 h, biohacking sai', () => {
   const r = S.migrateState({ schemaVersion: 2, useFasting: true, fastH: 36, fastHistory: [{ date: '2026-12-01', ts: 1, elapsed: 960, goal: 16 }], biohack: { date: '2026-12-09', manha: { 0: true } } }, { today: '2026-12-10' });
   const d = r.state;
-  assert.strictEqual(r.from, 2); assert.strictEqual(d.schemaVersion, 3);
+  assert.strictEqual(r.from, 2); assert.strictEqual(d.schemaVersion, S.SCHEMA_VERSION);
   assert.strictEqual(d.useFasting, false);
   assert.strictEqual(d.fastTab, true, 'a aba continua visível para estudo');
   assert.strictEqual(d.fastH, 16);

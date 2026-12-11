@@ -76,9 +76,9 @@ Legenda: [x] feito e testado · [~] parcial (ver nota) · [ ] pendente
 - [x] Gestação bloqueia o cronômetro; condição cardíaca só com liberação médica declarada
 - [x] Presets 20:4, OMAD e 36H removidos; personalizado até 16 h; zonas reescritas sem promessa de cetose ou autofagia
 - [x] `TRAINER_SYSTEM`, `NUT_SYSTEM`, `COACH_SYSTEM` e `FAST_COACH_SYSTEM` com regras de segurança tiradas do perfil, sem diagnóstico nem prescrição
-- [~] O preset 18:6 ficou (o pedido listou só 20:4, OMAD e 36H), embora o personalizado pare em 16 h. Decidir se sai também
+- [x] Preset 18:6 removido: o teto é 16 h em todo lugar (presets, personalizado, migração v3 para v4)
 
-### 3. Treino, limitações e progressão (em andamento)
+### 3. Treino, limitações e progressão
 - [x] `rxDecide` (função pura em `core/progression.js`): retorno pós-pausa (mais de 14 dias reduz 10%, mais de 28 reduz 20%, mais de 56 reduz 30%, nunca sobe), igual depois de doença ou dor, RIR em 1 toque (RIR 0 ou dor nunca sobe carga), sessão parcial não sobe carga, teto de 20 séries por grupo na semana, semana leve por sinais de fadiga, kg e lb
 - [x] Séries reais do exercício no lugar de `NSERIES = 3`; linha de série única (`seriesRowHTML`) com META separada do FEITO
 - [x] Sessão parcial com motivo (dor, tempo, cansaço) em `logSession` e `logCustomSession`
@@ -86,10 +86,46 @@ Legenda: [x] feito e testado · [~] parcial (ver nota) · [ ] pendente
 - [x] `ui/safety.js`: geradores passam por `guardExercises` (treino por músculo, IA, coach, plano semanal, Queima 60, cut); aviso com troca em 1 toque no que já estava salvo; aquecimento de 5 a 8 min; liberação profissional declarada
 - [x] `buildAutoSchedule`: máximo 5 dias de força; `sanitizeSchedule` no plano semanal
 - [x] `openAlternatives` ordenado por risco, com regressão, equivalente e progressão; remada alta fora do padrão; cues do pulldown e da elevação lateral corrigidas
-- [ ] Plano padrão (`WORKOUT_PLAN`) com membros inferiores de baixo impacto e sem cargas pessoais
-- [ ] Módulo Stamina & Energia (`core/stamina.js`) e cartão no lugar do cardio diário
-- [ ] "BOM DIA, EWERTON" fixo no `index.html`; `#clearance-banner` no HTML; seletor kg/lb na tela; checkbox "poupar o joelho" pelo perfil
-- [ ] Testes novos de `rxDecide`, filtros de limitação, agenda e conversão kg/lb
+- [x] Plano padrão (`data/workout-plan.js`): 3 dias de força (leg press, mesa flexora, hip thrust, panturrilha), 2 de Zona 2 e 2 de descanso. Nenhuma carga em número: a carga sai do motor. Cargas fixas em lb também saíram dos planos prontos e das alternativas
+- [x] Stamina & Energia (`core/stamina.js`, `ui/stamina.js`): Zona 2 de 20 a 40 min só em dia sem força, sempre 1 dia de descanso total, sobe 5 min ao fechar 2 sessões na semana; condicionamento de baixo impacto é opcional e fica bloqueado sem liberação profissional
+- [x] Seletor kg / lb visível (Treino e Perfil) ligado ao motor (`setLoadUnit`, `convertLoads`), com confirmação antes de converter o histórico
+- [x] "BOM DIA, EWERTON" e o Spotify pessoal saíram do HTML; "poupar o joelho" segue o perfil
+
+### 4. Aderência sem culpa (`core/adherence.js`, `ui/today.js`, `core/reminders.js`)
+- [x] Um controle de estado do dia (dor, doente, dormi mal, em viagem) que leva à versão mínima (3 primeiros exercícios, 2 séries) ou ao descanso, sem registrar falha
+- [x] "Hoje não dá?" com 3 saídas (versão mínima, trocar por exercício sem dor, descanso hoje) e os sinais de parada sempre visíveis
+- [x] `_coachFallback` prioriza dor, lesão e tontura, com palavra inteira
+- [x] Meta de sono única na tela (padrão 7 h, piso 7 h): 2 noites abaixo da meta ou prontidão "Fraco" tiram 1 série e travam aumento de carga; sono e dor entram nos relatórios
+- [x] "Dias ativos nos últimos 7 dias" no lugar de streak e chama; checklist de biohacking e score diário fora; lembretes `.ics` opcionais, desligados por padrão, com TZID e UID estável
+- [~] O score do Cut (`cutScore`) ficou como estava: é da tela do Cut, não da Home. Decidir se sai
+- [~] As frases do topo da Home (`FRASES` em `data/motivation.js`) não foram tocadas e algumas ainda cobram ("A dor de não ter treinado fica", "Nunca pule segunda"). Decidir se trocam
+
+## Fase 3 — Modo Academia, timers, Home e Evolução
+- [x] Modo Academia (`ui/gym.js`): 1 exercício por tela, última vez, meta do dia, barra da sessão, série em 1 toque que já inicia o descanso, RIR e dor em 1 toque, alvos de 44 px ou mais
+- [x] Timers por relógio (`core/timers.js`): `Date.now()` + `visibilitychange`, um descanso por vez, aviso sonoro opcional pela Web Audio API, minutos parciais no cardio (inclusive atravessando a meia-noite)
+- [x] Banner de atualização nunca aparece com treino ou cronômetro ativo (`core/updater.js`)
+- [x] Home de 4 blocos (`ui/home-blocks.js`): estado do dia, ação de hoje com versão mínima, nutrição real de hoje, no máximo 2 hábitos. O resto fica recolhido em "Mais"
+- [x] Painel de Evolução (`core/evolution.js`, `ui/evolution.js`): 1RM estimado por exercício (Epley), volume semanal por grupo com faixa de 10 a 20 e teto, Zona 2 por semana, peso com média de 7 dias e resumo da semana (o que funcionou, onde travou, 1 ajuste)
+
+## Fase 4 — offline, responsividade e acessibilidade
+- [x] `sw.js`: rede primeiro com cópia de reserva; navegação cai para o cache em 4 s; guarda shell, SDK de login e fontes; nunca intercepta POST, IA, sync, login, telemetria nem a checagem de versão (`?t=`). Registrado só em https ou localhost
+- [x] Boot sem Firebase (`core/auth.js`): abre com a última conta deste aparelho (`opx_last_user`) depois de 4 s sem resposta; sem conta conhecida fica no login com aviso de sem conexão. PostHog só carrega com consentimento
+- [x] Manifest com ícones `any` e `maskable` separados (`icons/maskable-*.png`, gerados por `scripts/make-maskable.py`)
+- [x] Viewport sem `user-scalable=no` nem `maximum-scale`; `viewport-fit=cover` e `env(safe-area-inset-*)`; `@media` de 700 px (2 colunas) e 1100 px (navegação lateral); `#coach-fab` abaixo das folhas (z-index 150); `scrollTo(0,0)` ao trocar de página
+- [x] Navegação e controles como `<button>` com foco visível e `aria-*`; `prefers-reduced-motion`; nenhuma fonte de 11 px ou menos; `prompt`, `confirm` e `alert` nativos trocados por folhas (`ui/dialogs.js`); botão EN escondido (`OPUSX_EN_TOGGLE = false`) porque a tradução era parcial
+- [~] Cerca de 40 `<div onclick>` em templates e 26 no `index.html` (contêineres com controles dentro) não viraram `<button>`: `ui/a11y.js` dá papel de botão, foco e Enter/Espaço a eles
+- [~] O botão de engrenagem (`.cfg-btn`) continua fixo no topo e passa por cima do conteúdo ao rolar, como já era na `main`
+
+## Fase 5 — schema único e conferência
+- [x] `core/session.js`: `normSession` (schema de sessão `v: 1`) para o plano padrão, o plano próprio e o treino rápido; as chaves de marcação continuam as mesmas, então nada marcado se perde
+- [x] Estado v4 (`_migrate_3_to_4`); todo ponto de gravação passa por `makeSession` ou `normSession`, e o `save()` normaliza qualquer sessão fora do formato antes de gravar
+- [x] 183 testes em 16 arquivos (`npm test`)
+- [x] Conferência no navegador (375 x 812, 768 x 1024 e 1280 x 800) em Início, Treino, Modo Academia, Nutrição (Low Carb e Carnívora), Jejum em modo estudo, Evolução e Perfil, sem erro de console. Achados corrigidos: rótulos da navegação se atropelando, chips do estado do dia cortados, seletor kg/lb sem estilo, faixa semanal da stamina estourando, gráfico de Zona 2 em ordem invertida, "Última vez" mostrando a série recém-marcada, botões de enviar sem nome acessível e 14 campos sem rótulo
+
+### Avisos
+- O modelo da IA é `claude-haiku-4-5` (`AI_MODEL` em `core/ai.js`); não foi testado com chave real nesta branch
+- O service worker precisa de 1 abertura com rede para guardar o app; só depois abre offline
+- Offline, o app abre com a última conta usada neste aparelho; trocar de conta exige internet
 
 ## Bugs reproduzidos no código original (commit 3b65b0e)
 Os testes de `tests/fase1-dados.test.js` foram escritos antes das correções e rodados contra o código original: 20 de 20 falharam. Os de `tests/fase1-seguranca.test.js` rodados contra o código antes do escape: 4 de 7 falharam (os outros 3 testam helpers novos).

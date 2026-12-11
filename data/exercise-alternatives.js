@@ -252,22 +252,22 @@ const ALTERNATIVES = {
     { name: 'Panturrilha na Leg Press', detail: '3×20 · 60lb · Se máquina disponível' },
   ],
   'Agachamento Smith': [
-    { name: 'Leg Press Horizontal', detail: '3×15–20 · 60–80 lb · Zero impacto nos joelhos · Amplitude 90°' },
-    { name: 'Cadeira Extensora', detail: '3×15–20 · 40 lb · Isolamento do quadríceps · Amplitude controlada' },
-    { name: 'Afundo Estático com Halter', detail: '3×15 cada · 10 lb cada · Pé da frente fixo · Sem avanço' },
+    { name: 'Leg Press Horizontal', detail: '3×15–20 · Zero impacto nos joelhos · Amplitude 90°' },
+    { name: 'Cadeira Extensora', detail: '3×15–20 · Isolamento do quadríceps · Amplitude controlada' },
+    { name: 'Afundo Estático com Halter', detail: '3×15 cada · Pé da frente fixo · Sem avanço' },
   ],
   'Stiff': [
-    { name: 'Mesa Flexora (Máquina)', detail: '3×15–20 · 30 lb · Isquiotibial isolado · Zero stress no joelho' },
-    { name: 'Cadeira Flexora', detail: '3×15–20 · 35 lb · Mais seguro para joelhos' },
-    { name: 'Elevação Pélvica', detail: '3×20 · Corporal ou 25 lb no quadril · Ativa glúteo e posterior' },
+    { name: 'Mesa Flexora (Máquina)', detail: '3×15–20 · Isquiotibial isolado · Zero stress no joelho' },
+    { name: 'Cadeira Flexora', detail: '3×15–20 · Mais seguro para joelhos' },
+    { name: 'Elevação Pélvica', detail: '3×20 · Peso do corpo · Ativa glúteo e posterior' },
   ],
   'Máquina Flexora': [
-    { name: 'Mesa Flexora (deitado)', detail: '3×15–20 · 30 lb · Mesmo músculo, posição diferente' },
-    { name: 'Cadeira Flexora', detail: '3×15–20 · 35 lb · Se flexora em pé estiver ocupada' },
+    { name: 'Mesa Flexora (deitado)', detail: '3×15–20 · Mesmo músculo, posição diferente' },
+    { name: 'Cadeira Flexora', detail: '3×15–20 · Se flexora em pé estiver ocupada' },
   ],
   'Máquina Extensora': [
-    { name: 'Leg Press Horizontal', detail: '3×15–20 · 60 lb · Quadríceps sem stress no joelho' },
-    { name: 'Agachamento Parcial com Halter', detail: '3×15 · 15 lb cada · Amplitude 45°' },
+    { name: 'Leg Press Horizontal', detail: '3×15–20 · Quadríceps sem stress no joelho' },
+    { name: 'Agachamento Parcial com Halter', detail: '3×15 · Amplitude 45°' },
   ],
   'Máquina Abdutora': [
     { name: 'Elevação Lateral de Perna (deitado)', detail: '3×20 cada · Corporal · Glúteo médio sem impacto' },
@@ -278,8 +278,8 @@ const ALTERNATIVES = {
     { name: 'Plie Parcial', detail: '3×15 · Corporal · Pés bem abertos · Amplitude mínima' },
   ],
   'Abdominal Supra': [
-    { name: 'Crunch no Cabo (Polia Alta)', detail: '3×15–20 · 20 lb · Mesmo padrão' },
-    { name: 'Crunch com Halter no peito', detail: '3×15 · 10 lb · Mais resistência' },
+    { name: 'Crunch no Cabo (Polia Alta)', detail: '3×15–20 · Mesmo padrão' },
+    { name: 'Crunch com Halter no peito', detail: '3×15 · Mais resistência' },
   ],
   'Abdominal Infra': [
     { name: 'Elevação de Pernas (deitado)', detail: '3×15 · Corporal · Joelhos levemente dobrados' },
@@ -287,31 +287,31 @@ const ALTERNATIVES = {
   ],
   'Abdominal Oblíquo': [
     { name: 'Toque no Calcanhar', detail: '3×20 · Corporal · Deitado, flexão lateral alternada' },
-    { name: 'Russian Twist', detail: '3×20 · 10 lb · Sentado, girar o tronco' },
+    { name: 'Russian Twist', detail: '3×20 · Sentado, girar o tronco' },
   ],
   'Panturrilha no Leg': [
     { name: 'Panturrilha em Pé na Parede', detail: '3×20 · Corporal · Apoio na parede · Amplitude total' },
-    { name: 'Panturrilha Sentado com Halter', detail: '3×20 · 25 lb no joelho · Sóleus + panturrilha' },
+    { name: 'Panturrilha Sentado com Halter', detail: '3×20 · Sóleus + panturrilha' },
   ],
   'Crucifixo Inclinado': [
-    { name: 'Peck Deck (Máquina Crucifixo)', detail: '3×15–20 · 40 lb · Mesmo padrão de movimento' },
-    { name: 'Crossover na Polia Alta', detail: '3×15 · 15 lb cada · Se disponível' },
+    { name: 'Peck Deck (Máquina Crucifixo)', detail: '3×15–20 · Mesmo padrão de movimento' },
+    { name: 'Crossover na Polia Alta', detail: '3×15 · Se disponível' },
   ],
   'Desenvolvimento Máquina': [
-    { name: 'Desenvolvimento com Halteres (sentado)', detail: '3×15 · 15 lb cada · Sem arquear lombar' },
-    { name: 'Arnold Press', detail: '3×12 · 12 lb cada · Mais ativação do deltóide' },
+    { name: 'Desenvolvimento com Halteres (sentado)', detail: '3×15 · Sem arquear lombar' },
+    { name: 'Arnold Press', detail: '3×12 · Mais ativação do deltóide' },
   ],
   'Rosca Alternada': [
-    { name: 'Rosca Concentrada', detail: '3×12 cada · 15 lb · Cotovelo no joelho · Isolamento total' },
-    { name: 'Rosca na Polia Baixa', detail: '3×12 · 20 lb · Tensão constante no bíceps' },
+    { name: 'Rosca Concentrada', detail: '3×12 cada · Cotovelo no joelho · Isolamento total' },
+    { name: 'Rosca na Polia Baixa', detail: '3×12 · Tensão constante no bíceps' },
   ],
   'Tríceps Testa': [
-    { name: 'Tríceps no Cabo com Barra Reta', detail: '3×12 · 25 lb · Cabeça longa do tríceps' },
+    { name: 'Tríceps no Cabo com Barra Reta', detail: '3×12 · Cabeça longa do tríceps' },
     { name: 'Dips entre Bancos', detail: '3×máximo · Corporal · Joelhos dobrados, sem impacto' },
   ],
   'Remada Baixa com Triângulo': [
-    { name: 'Remada com Halter 1 Braço', detail: '3×12 cada · 30 lb · Apoiado no banco' },
-    { name: 'Remada Curvada com Halteres', detail: '3×12 · 20 lb cada · Sem máquina' },
+    { name: 'Remada com Halter 1 Braço', detail: '3×12 cada · Apoiado no banco' },
+    { name: 'Remada Curvada com Halteres', detail: '3×12 · Sem máquina' },
   ],
 };
 
@@ -412,6 +412,7 @@ function substituteExercise(altIdx){
   toast('Exercício substituído por: '+a.name);
   if(_altContext.type === 'wo') buildWorkoutUI();
   else if(_altContext.type === 'cu'){ renderCustomPlan(); if(typeof renderQuickWorkout==='function') renderQuickWorkout(); }
+  if(typeof gymOpen==='function' && gymOpen()) renderGym();
 }
 
 function revertExercise(){
@@ -422,4 +423,5 @@ function revertExercise(){
   toast('Voltou ao exercício original ✓');
   if(_altContext.type === 'wo') buildWorkoutUI();
   else if(_altContext.type === 'cu'){ renderCustomPlan(); if(typeof renderQuickWorkout==='function') renderQuickWorkout(); }
+  if(typeof gymOpen==='function' && gymOpen()) renderGym();
 }

@@ -110,9 +110,10 @@ function applyFastEdit() {
   toast(lang==='pt'?'Início do jejum ajustado!':'Fast start time updated!');
 }
 
-function deleteFastEntry(){
+async function deleteFastEntry(){
   if(_fastEditIdx < 0) return;
-  if(!confirm(lang==='pt'?'Excluir este jejum do histórico?':'Delete this fast from history?')) return;
+  if(!(await uiConfirm('Excluir este jejum do histórico? Não dá para desfazer.', {title:'Excluir jejum', ok:'Excluir', cancel:'Manter', danger:true}))) return;
+  if(_fastEditIdx < 0) return;
   const gone=D.fastHistory.splice(_fastEditIdx,1)[0];
   if(gone && gone.ts) tombstone('fastHistory', gone.ts);
   save();

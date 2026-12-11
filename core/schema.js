@@ -12,7 +12,13 @@ var _isISODate = _U ? _U.isISODate : isISODate;
 
 // v1 = formato original (datas em toDateString, marcações sem data)
 // v2 = datas ISO, marcações de treino/refeição presas ao dia, campo log removido, meta de data genérica
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
+// No Node (testes) as sessões vêm por require; no navegador core/session.js já está carregado.
+const _SES_MOD = (typeof module === 'object' && module.exports && typeof require === 'function') ? require('./session.js') : null;
+function _normSessions(d) {
+  const f = (typeof normalizeStateSessions === 'function') ? normalizeStateSessions : (_SES_MOD && _SES_MOD.normalizeStateSessions);
+  try { return f ? f(d) : 0; } catch (e) { return 0; }
+}
 const DEFAULT_GOAL_DATE = '2027-07-31';
 
 function defaultState() {
@@ -25,7 +31,7 @@ function defaultState() {
     gender: '', bodyFat: 0, leanMass: 0,
     goalKcal: 2200, goalProt: 180, goalCarb: 220, goalFat: 65,
     fastH: 16, fastStart: null,
-    water: 0, streak: 0,
+    water: 0,
     day: null,               // dia (ISO) a que pertencem os contadores diários (água etc.)
     exDay: null,             // dia (ISO) a que pertencem as marcações de treino em andamento
     weightLog: [], fastHistory: [],
@@ -40,9 +46,12 @@ function defaultState() {
     useFasting: false,       // jejum nasce em modo estudo; a prática só liga por decisão (ver core/limits.js fastGate)
     fastTab: true,           // aba Jejum (biblioteca de estudo) visível
     weightUnit: 'lbs',
+    loadUnit: 'lb',          // unidade das cargas de treino: 'lb' ou 'kg' (Perfil troca e converte os registros)
+    sleepGoal: 7,            // meta de sono em horas (nunca abaixo de 7)
+    habits: ['water', 'sleep'],   // no máximo 2 hábitos em destaque na Home
     nutDay: 0,
     coachChats: { trainer: [], nutritionist: [] },
-    cardioGoal: 15, cardioLog: [],
+    cardioLog: [],           // stamina: { date, type, mins, ts, kind: 'z2'|'cond' }
     trainingFocus: '',
   };
 }
@@ -65,6 +74,11 @@ function fillDefaults(d) {
   for (const k of ['exFeedback', 'sessionFeedback', 'shopChecked', 'mealChecked', 'exChecked', 'seriesData', 'extraFoods', 'woExLoad', 'woExpand']) {
     if (!_isPlainObject(d[k])) d[k] = {};
   }
+  if (d.loadUnit !== 'kg' && d.loadUnit !== 'lb') d.loadUnit = 'lb';
+  if (!(Number(d.sleepGoal) >= 7 && Number(d.sleepGoal) <= 10)) d.sleepGoal = 7;
+  if (!Array.isArray(d.habits)) d.habits = ['water', 'sleep'];
+  d.habits = d.habits.filter(h => typeof h === 'string').slice(0, 2);
+  _normSessions(d);
   return d;
 }
 
@@ -157,13 +171,29 @@ function _migrate_2_to_3(d, ctx) {
   // A aba continua onde estava; a prática desliga até a pessoa ativar de novo, por decisão.
   if (d.fastTab === undefined) d.fastTab = d.useFasting !== false;
   if (d.useFasting !== false && !d.fastManualAt) { d.useFasting = false; notes.push('jejum passou para o modo estudo (o histórico continua)'); }
-  if (Number(d.fastH) > 18) { d.fastH = 16; notes.push('protocolo de jejum acima de 18 h voltou para 16 h'); }
+  if (Number(d.fastH) > 16) { d.fastH = 16; notes.push('protocolo de jejum acima de 16 h voltou para 16 h'); }
   if (d.biohack !== undefined) { delete d.biohack; notes.push('checklist diário de biohacking removido'); }
   d.schemaVersion = 3;
   return notes;
 }
 
-const MIGRATIONS = { 1: _migrate_1_to_2, 2: _migrate_2_to_3 };
+// v4 (Fases 2 a 5): sessão de treino em schema único, unidade de carga, dias ativos no lugar de sequência,
+// stamina no lugar da meta diária de cardio, teto de jejum em 16 h.
+function _migrate_3_to_4(d, ctx) {
+  const notes = [];
+  if (d.loadUnit !== 'kg' && d.loadUnit !== 'lb') d.loadUnit = 'lb';     // os registros antigos estão em lb
+  const n = _normSessions(d);
+  if (n) notes.push(n + ' sessão(ões) de treino convertida(s) para o formato único');
+  if (d.streak !== undefined) { delete d.streak; notes.push('sequência de dias saiu; a Home mostra dias ativos nos últimos 7'); }
+  if (d.cardioGoal !== undefined) delete d.cardioGoal;
+  if (Array.isArray(d.cardioLog)) d.cardioLog.forEach(c => { if (c && typeof c === 'object' && !c.kind) c.kind = 'z2'; });
+  if (Number(d.fastH) > 16) { d.fastH = 16; notes.push('protocolo de jejum acima de 16 h voltou para 16 h'); }
+  if (!(Number(d.sleepGoal) >= 7 && Number(d.sleepGoal) <= 10)) d.sleepGoal = 7;
+  if (_isPlainObject(d.reminders)) { for (const k of Object.keys(d.reminders)) { const r = d.reminders[k]; if (r && typeof r === 'object' && r.on === undefined) r.on = false; } }
+  d.schemaVersion = 4;
+  return notes;
+}
+const MIGRATIONS = { 1: _migrate_1_to_2, 2: _migrate_2_to_3, 3: _migrate_3_to_4 };
 
 // Leva um estado de qualquer versão até SCHEMA_VERSION. Não lança: devolve o relatório.
 //   { state, from, to, notes, newer }
@@ -188,7 +218,7 @@ function migrateState(d, ctx) {
 }
 
 // ── Virada de dia ────────────────────────────────────────────────
-const KEEP_DAYS = { mealChecked: 14, readiness: 90, sleepLog: 180, extraFoods: 120, eatenLog: 120, woSessionStart: 14, dayState: 180 };
+const KEEP_DAYS = { mealChecked: 14, readiness: 90, sleepLog: 180, extraFoods: 120, eatenLog: 120, woSessionStart: 14, dayState: 180, warmup: 7, habitLog: 60 };
 const EX_GRACE_MS = 3 * 3600 * 1000;   // treino que atravessa a meia-noite não perde as marcações
 
 function _pruneDateKeys(map, today, keep) {
@@ -219,8 +249,6 @@ function rollDay(d, today, nowMs) {
     out.dayChanged = true;
     const prevDay = d.day;
     d.water = 0;
-    // sequência antiga (ainda exibida até a Fase 2 trocar por dias ativos)
-    d.streak = (prevDay && _addDaysISO(prevDay, 1) === today) ? (d.streak || 0) + 1 : 1;
     d.day = today;
     for (const k of Object.keys(KEEP_DAYS)) out.pruned += _pruneDateKeys(d[k], today, KEEP_DAYS[k]);
     out.pruned += _pruneDateKeys(d.customStart, today, 14);

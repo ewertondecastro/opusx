@@ -50,7 +50,7 @@ function load() {
   if (!parsed) {
     const old = safeParse(_lsGet('apex_v1'), null);
     if (isPlainObject(old)) {
-      for (const k of ['fastHistory', 'workoutHistory', 'weightLog', 'coachChats', 'streak']) if (old[k]) state[k] = old[k];
+      for (const k of ['fastHistory', 'workoutHistory', 'weightLog', 'coachChats']) if (old[k]) state[k] = old[k];
     }
   }
   const hadData = !!parsed;
@@ -85,7 +85,15 @@ function _persist() {
     return false;
   }
 }
+// Rede de segurança do schema único: nada vai para o disco com sessão fora do formato versionado.
+function _sessionsNeedNorm(d) {
+  if (typeof SESSION_SCHEMA === 'undefined' || !d) return false;
+  if (d.quickWorkout && d.quickWorkout.v !== SESSION_SCHEMA) return true;
+  const ss = d.customPlan && d.customPlan.sessions;
+  return Array.isArray(ss) && ss.some(s => !s || s.v !== SESSION_SCHEMA);
+}
 function save() {
+  if (_sessionsNeedNorm(D)) { try { normalizeStateSessions(D); } catch (e) {} }
   D.lastSavedAt = Date.now();
   const ok = _persist();
   try { scheduleGistSync(); } catch (e) {}

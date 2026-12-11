@@ -22,22 +22,22 @@ function renderNutDay() {
     const done = !!mealsCheckedOn(TODAY)[mKey];
     return `<div class="meal-block">
       <div class="meal-block-hd">
-        <div class="meal-check${esc(done?' done':'')}" onclick="toggleMealCheck(${jsArg(mKey)},this)">
+        <button type="button" aria-label="Marcar refeição como feita" aria-pressed="${done?'true':'false'}" class="meal-check${esc(done?' done':'')}" onclick="toggleMealCheck(${jsArg(mKey)},this)">
           <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-        </div>
+        </button>
         <div class="meal-block-name">${esc(meal.name)}</div>
         <div class="meal-block-kcal">${esc(meal.kcal)} kcal</div>
       </div>
       ${(meal.foods||[]).map(f=>`
         <div class="food-item">
-          <div style="flex:1"><div class="food-name">${esc(f.name)}${f.subs&&f.subs.length?`<button onclick="openFoodSub(${jsArg(f.name)},${jsJson(f.subs||[])})" style="background:transparent;border:none;color:var(--gold);font-size:11px;cursor:pointer;padding:0 4px;font-weight:700;vertical-align:middle">↔</button>`:''}</div><div class="food-qty">${esc(f.qty)}</div></div>
+          <div style="flex:1"><div class="food-name">${esc(f.name)}${f.subs&&f.subs.length?`<button onclick="openFoodSub(${jsArg(f.name)},${jsJson(f.subs||[])})" style="background:transparent;border:none;color:var(--gold);font-size:12px;cursor:pointer;padding:0 4px;font-weight:700;vertical-align:middle">↔</button>`:''}</div><div class="food-qty">${esc(f.qty)}</div></div>
           <div class="food-kcal">${esc(f.kcal)}</div>
         </div>`).join('')}
       ${meal.recipe?`
-        <div class="recipe-toggle" onclick="toggleRecipe(${jsArg('rec-'+mKey)},this)">
+        <button type="button" class="recipe-toggle" onclick="toggleRecipe(${jsArg('rec-'+mKey)},this)">
           <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
           Ver receita · ${esc(meal.recipe.time||'—')}
-        </div>
+        </button>
         <div class="recipe-panel" id="rec-${esc(mKey)}">
           <div class="recipe-title">${esc(meal.recipe.title)}</div>
           ${(meal.recipe.steps||[]).map((s,i)=>`<div class="recipe-step"><div class="recipe-step-num">${esc(i+1)}</div><div>${esc(s)}</div></div>`).join('')}
@@ -394,10 +394,10 @@ function renderDietStartCard() {
   if(!D.dietStartDate) {
     card.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--s1);border:1px dashed var(--bdr2);border-radius:var(--r)">
       <div>
-        <div style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);font-weight:700">Início da Dieta</div>
+        <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);font-weight:700">Início da Dieta</div>
         <div style="font-size:13px;color:var(--mid);margin-top:2px">Nenhum início definido</div>
       </div>
-      <button onclick="openSetDietStart()" style="background:var(--gold-bg);border:1px solid rgba(201,169,110,.3);border-radius:6px;color:var(--gold);font-size:11px;font-weight:700;padding:7px 13px;cursor:pointer;letter-spacing:1px">📅 INICIAR</button>
+      <button onclick="openSetDietStart()" style="background:var(--gold-bg);border:1px solid rgba(201,169,110,.3);border-radius:6px;color:var(--gold);font-size:12px;font-weight:700;padding:7px 13px;cursor:pointer;letter-spacing:1px">📅 INICIAR</button>
     </div>`;
     return;
   }
@@ -408,19 +408,19 @@ function renderDietStartCard() {
   const isOnToday = info && D.nutDay === info.planIndex;
 
   const hojeBtn = (!isOnToday && info)
-    ? `<button onclick="snapNutDayToToday();renderNutDay()" style="background:var(--green-bg);border:1px solid rgba(82,168,120,.3);border-radius:6px;color:var(--green);font-size:10px;font-weight:700;padding:5px 11px;cursor:pointer;white-space:nowrap">↩ HOJE</button>`
+    ? `<button onclick="snapNutDayToToday();renderNutDay()" style="background:var(--green-bg);border:1px solid rgba(82,168,120,.3);border-radius:6px;color:var(--green);font-size:12px;font-weight:700;padding:5px 11px;cursor:pointer;white-space:nowrap">↩ HOJE</button>`
     : '';
 
   card.innerHTML = `<div style="padding:12px 14px;background:rgba(82,168,120,.07);border:1px solid rgba(82,168,120,.22);border-radius:var(--r)">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
       <div>
-        <div style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--green);font-weight:700;margin-bottom:2px">📅 Dieta em Progresso</div>
+        <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--green);font-weight:700;margin-bottom:2px">📅 Dieta em Progresso</div>
         <div style="font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--text);line-height:1.1">DIA ${esc(absoluteDay)}</div>
-        <div style="font-size:11px;color:var(--dim);margin-top:1px">Iniciada em ${esc(startStr)} · Plano dia ${esc((info?info.planIndex:D.nutDay)+1)}/7</div>
+        <div style="font-size:12px;color:var(--dim);margin-top:1px">Iniciada em ${esc(startStr)} · Plano dia ${esc((info?info.planIndex:D.nutDay)+1)}/7</div>
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0">
         ${hojeBtn}
-        <button onclick="openSetDietStart()" style="background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:10px;font-weight:700;padding:5px 11px;cursor:pointer">✎ Alterar</button>
+        <button onclick="openSetDietStart()" style="background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--mid);font-size:12px;font-weight:700;padding:5px 11px;cursor:pointer">✎ Alterar</button>
       </div>
     </div>
   </div>`;
@@ -490,9 +490,9 @@ function renderShoppingList() {
       const key = cat.cat+'_'+i;
       const done = (D.shopChecked||{})[key];
       return `<div class="shop-item">
-        <div class="shop-check${esc(done?' done':'')}" onclick="toggleShop(${jsArg(key)},this)">
+        <button type="button" aria-label="Marcar item como comprado" aria-pressed="${done?'true':'false'}" class="shop-check${esc(done?' done':'')}" onclick="toggleShop(${jsArg(key)},this)">
           <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-        </div>
+        </button>
         <div class="shop-name" style="${esc(done?'text-decoration:line-through;opacity:.5':'')}">${esc(item.name)}</div>
         <div class="shop-qty">${esc(item.qty)}</div>
       </div>`;
@@ -504,7 +504,7 @@ function renderShoppingList() {
 function toggleShop(key, el) {
   if(!D.shopChecked) D.shopChecked={};
   D.shopChecked[key] = !D.shopChecked[key];
-  el.classList.toggle('done',D.shopChecked[key]);
+  el.classList.toggle('done',D.shopChecked[key]); el.setAttribute('aria-pressed', D.shopChecked[key]?'true':'false');
   const name = el.nextElementSibling;
   if(name) name.style.cssText = D.shopChecked[key]?'text-decoration:line-through;opacity:.5':'';
   save();

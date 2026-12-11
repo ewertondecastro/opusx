@@ -42,7 +42,7 @@ test('IA: extrai só os blocos de texto e o JSON pedido, com ou sem cerca de có
 test('IA: o texto de custo sai do modelo e do preço configurados', () => {
   const note = AI.aiCostNote();
   assert.ok(note.includes(AI.AI_MODEL_LABEL));
-  assert.match(note, /centavos de dólar/);
+  assert.match(note, /centavos? de dólar/);
   assert.strictEqual(AI.aiCostUSD({ input_tokens: 1e6, output_tokens: 1e6 }), AI.AI_PRICE_USD_PER_MTOK.input + AI.AI_PRICE_USD_PER_MTOK.output);
   const root = path.join(__dirname, '..');
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -77,8 +77,10 @@ appTest('IA: com consentimento envia o modelo atual, sem nome nem e-mail, e devo
   const body = JSON.parse(calls[0].init.body);
   assert.strictEqual(body.model, AI.AI_MODEL);
   assert.ok(!('thinking' in body) && !('temperature' in body), 'sem parâmetros que o modelo recusa');
-  assert.strictEqual(body.output_config.effort, 'low');
-  assert.ok(body.max_tokens >= 4000, 'espaço para o raciocínio do modelo');
+  if (AI.AI_MODEL_CAPS.effort) assert.strictEqual(body.output_config.effort, 'low');
+  else assert.ok(!('output_config' in body), 'o modelo atual recusa output_config.effort');
+  if (!AI.AI_MODEL_CAPS.fallbacks) assert.ok(!('fallbacks' in body) && !calls[0].init.headers['anthropic-beta'], 'sem modelo de reserva');
+  assert.ok(body.max_tokens >= 2000 && body.max_tokens <= 64000, 'teto de resposta dentro do limite do modelo');
   const sent = calls[0].init.body;
   assert.ok(!/Marcela|Souza|teste@|@exemplo/.test(sent), 'nome e e-mail não entram no prompt');
   assert.match(sent, /joelho/, 'limitação física (necessária para orientar) entra');
@@ -104,13 +106,14 @@ appTest('IA: 401, 429 e 529 viram mensagens claras; recusa e resposta cortada ta
   }
 });
 
-appTest('IA: se a API não aceitar o modelo de reserva, repete o pedido sem ele', { now: '2026-12-10T09:00:00', storage: { [KEY]: base({ consent: { ai: 1 } }), [API]: 'sk-ant-teste' },
+appTest('IA: modelo de reserva só entra quando o modelo configurado aceita; se a API recusar, repete sem ele', { now: '2026-12-10T09:00:00', storage: { [KEY]: base({ consent: { ai: 1 } }), [API]: 'sk-ant-teste' },
   fetch: anth((url, init) => JSON.parse(init.body).fallbacks ? json(400, { type: 'error', error: { type: 'invalid_request_error', message: 'fallbacks: unknown beta' } }) : okMsg('sem reserva')) }, async app => {
   ask(app); await app.tick(50);
   assert.strictEqual(app.ev('window.__r && window.__r.text'), 'sem reserva');
-  assert.strictEqual(aiCalls(app).length, 2);
+  const first = AI.AI_MODEL_CAPS.fallbacks ? 2 : 1;
+  assert.strictEqual(aiCalls(app).length, first);
   ask(app); await app.tick(50);
-  assert.strictEqual(aiCalls(app).length, 3, 'depois disso nem tenta mais a reserva');
+  assert.strictEqual(aiCalls(app).length, first + 1, 'depois disso nem tenta mais a reserva');
 });
 
 appTest('IA no coach: erro aparece no chat como mensagem e a resposta em markdown é renderizada com escape', { now: '2026-12-10T09:00:00', storage: { [KEY]: base({ consent: { ai: 1 } }), [API]: 'sk-ant-teste' },
@@ -151,7 +154,7 @@ appTest('privacidade: o Perfil mostra os três destinos desligados e permite lig
   await app.tick(30);
   assert.strictEqual(sw()[0].getAttribute('aria-checked'), 'false');
   assert.ok(!app.ev('hasConsent("ai")'));
-  assert.match(app.document.querySelector('[data-ai-cost]').textContent, /Claude Opus 5\.5/);
+  assert.match(app.document.querySelector('[data-ai-cost]').textContent, new RegExp(AI.AI_MODEL_LABEL.replace('.', '\\.')));
 });
 
 appTest('cadastro: o campo de senha pede senha nova ao criar conta e senha atual ao entrar', { now: '2026-12-10T09:00:00', storage: { [KEY]: base() } }, async app => {
