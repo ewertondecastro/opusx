@@ -214,3 +214,35 @@ appTest('relatórios: sono e dor aparecem nos dados em tela e no pedido para a I
   assert.match(prompt, /SONO E DOR/); assert.match(prompt, /abaixo da meta/); assert.match(prompt, /1 dia com dor/);
   assert.match(prompt, /1 AJUSTE PRÁTICO/); assert.match(prompt, /Nunca sugira compensar depois/);
 });
+
+// ───────── frases do dia e engrenagem ─────────
+const GUILT = /nunca pule|não pule|a dor de|arrepend|desculpa|preguiç|vergonha|fracass|covard|desist|observando|seja o exemplo|mesmo quando não quer|sem vontade|não negocie|prov[ae] (isso|pra)|é morta|desconforto|todo dia|todos os dias|deu o seu máximo/i;
+
+appTest('frase do topo da Home: retomada e ação pequena, sem culpa, cobrança nem dor como mérito', { now: NOW, storage: { [KEY]: st() } }, async app => {
+  const frases = app.ev('FRASES');
+  assert.ok(frases.length >= 10, 'a lista continua girando por dia');
+  frases.forEach(f => { assert.doesNotMatch(f, GUILT, f); assert.ok(!/—|–/.test(f), 'sem travessão: ' + f); assert.ok(f.length <= 70, 'curta: ' + f); });
+  ['Hoje conta. Comece pelo primeiro bloco.', 'Voltou? Ótimo. Um passo agora.'].forEach(f => assert.ok(frases.includes(f), f));
+  assert.ok(frases.includes(app.ev('getDailyFrase()')));
+  assert.ok(frases.includes(app.document.getElementById('h-sub').textContent), 'a Home mostra uma frase da lista');
+  // a lista antiga de cobrança, que nenhuma tela usava, saiu do código
+  assert.strictEqual(app.ev('typeof MOTIVATION'), 'undefined'); assert.strictEqual(app.ev('typeof getDailyMotivation'), 'undefined');
+});
+
+test('frases de cobrança: nenhuma sobra nos textos do app (pt-BR)', () => {
+  const dirs = ['data', 'ui', 'core'];
+  const files = dirs.flatMap(d => fs.readdirSync(path.join(ROOT, d)).filter(f => f.endsWith('.js')).map(f => d + '/' + f)).concat('index.html');
+  const BAD = /nunca pule|a dor de não ter treinado|sem desculpas?\b|desculpa não constrói|não negocie com a preguiça|seus filhos estão te observando|ninguém (nunca )?se arrependeu|mais forte do que a sua desculpa|sem dor,? sem ganho|no pain,? no gain/i;
+  files.forEach(f => assert.doesNotMatch(read(f), BAD, f));
+});
+
+test('engrenagem: fica no topo da página e rola junto, sem passar por cima do conteúdo', () => {
+  const css = read('css/app.css');
+  const rules = [...css.matchAll(/\.cfg-btn\{([^}]*)\}/g)].map(m => m[1]);
+  assert.ok(rules.length >= 2);
+  assert.ok(rules.some(r => /position:absolute/.test(r)), 'posição absoluta');
+  rules.forEach(r => assert.doesNotMatch(r, /position:\s*(fixed|sticky)/, 'nunca presa na tela'));
+  assert.ok(rules.some(r => /safe-area-inset-top/.test(r)), 'continua respeitando a área segura');
+  // toda página reserva o espaço do topo, então nada fica embaixo dela com a página no início
+  assert.match(read('index.html'), /class="cfg-btn as-btn"[^>]*aria-label="/);
+});

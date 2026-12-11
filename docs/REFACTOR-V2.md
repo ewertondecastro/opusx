@@ -98,7 +98,7 @@ Legenda: [x] feito e testado · [~] parcial (ver nota) · [ ] pendente
 - [x] Meta de sono única na tela (padrão 7 h, piso 7 h): 2 noites abaixo da meta ou prontidão "Fraco" tiram 1 série e travam aumento de carga; sono e dor entram nos relatórios
 - [x] "Dias ativos nos últimos 7 dias" no lugar de streak e chama; checklist de biohacking e score diário fora; lembretes `.ics` opcionais, desligados por padrão, com TZID e UID estável
 - [~] O score do Cut (`cutScore`) ficou como estava: é da tela do Cut, não da Home. Decidir se sai
-- [~] As frases do topo da Home (`FRASES` em `data/motivation.js`) não foram tocadas e algumas ainda cobram ("A dor de não ter treinado fica", "Nunca pule segunda"). Decidir se trocam
+- [x] Frases do topo da Home (`FRASES` em `data/motivation.js`): as 8 que cobravam ("A dor de não ter treinado fica", "Nunca pule segunda", "Seus filhos estão te observando") viraram frases curtas de retomada e ação pequena ("Hoje conta. Comece pelo primeiro bloco."). A lista `MOTIVATION`, de 12 frases de cobrança que nenhuma tela usava, saiu do código. Teste trava a volta desse tipo de frase
 
 ## Fase 3 — Modo Academia, timers, Home e Evolução
 - [x] Modo Academia (`ui/gym.js`): 1 exercício por tela, última vez, meta do dia, barra da sessão, série em 1 toque que já inicia o descanso, RIR e dor em 1 toque, alvos de 44 px ou mais
@@ -114,18 +114,27 @@ Legenda: [x] feito e testado · [~] parcial (ver nota) · [ ] pendente
 - [x] Viewport sem `user-scalable=no` nem `maximum-scale`; `viewport-fit=cover` e `env(safe-area-inset-*)`; `@media` de 700 px (2 colunas) e 1100 px (navegação lateral); `#coach-fab` abaixo das folhas (z-index 150); `scrollTo(0,0)` ao trocar de página
 - [x] Navegação e controles como `<button>` com foco visível e `aria-*`; `prefers-reduced-motion`; nenhuma fonte de 11 px ou menos; `prompt`, `confirm` e `alert` nativos trocados por folhas (`ui/dialogs.js`); botão EN escondido (`OPUSX_EN_TOGGLE = false`) porque a tradução era parcial
 - [~] Cerca de 40 `<div onclick>` em templates e 26 no `index.html` (contêineres com controles dentro) não viraram `<button>`: `ui/a11y.js` dá papel de botão, foco e Enter/Espaço a eles
-- [~] O botão de engrenagem (`.cfg-btn`) continua fixo no topo e passa por cima do conteúdo ao rolar, como já era na `main`
+- [x] Engrenagem (`.cfg-btn`): deixou de ficar presa na tela. Agora fica no topo da página e rola junto, então não passa mais por cima do conteúdo. A navegação não mudou
 
 ## Fase 5 — schema único e conferência
 - [x] `core/session.js`: `normSession` (schema de sessão `v: 1`) para o plano padrão, o plano próprio e o treino rápido; as chaves de marcação continuam as mesmas, então nada marcado se perde
 - [x] Estado v4 (`_migrate_3_to_4`); todo ponto de gravação passa por `makeSession` ou `normSession`, e o `save()` normaliza qualquer sessão fora do formato antes de gravar
-- [x] 183 testes em 16 arquivos (`npm test`)
+- [x] 186 testes em 16 arquivos (`npm test`)
 - [x] Conferência no navegador (375 x 812, 768 x 1024 e 1280 x 800) em Início, Treino, Modo Academia, Nutrição (Low Carb e Carnívora), Jejum em modo estudo, Evolução e Perfil, sem erro de console. Achados corrigidos: rótulos da navegação se atropelando, chips do estado do dia cortados, seletor kg/lb sem estilo, faixa semanal da stamina estourando, gráfico de Zona 2 em ordem invertida, "Última vez" mostrando a série recém-marcada, botões de enviar sem nome acessível e 14 campos sem rótulo
 
 ### Avisos
 - O modelo da IA é `claude-haiku-4-5` (`AI_MODEL` em `core/ai.js`); não foi testado com chave real nesta branch
 - O service worker precisa de 1 abertura com rede para guardar o app; só depois abre offline
 - Offline, o app abre com a última conta usada neste aparelho; trocar de conta exige internet
+
+## Pendências registradas em 11/12/2026 (decisão do Ewerton: não mexer agora)
+
+- [ ] **Score do Cut** (`cutScore` em `ui/cut.js`): continua como estava. Junto com ele ficam as notas do dia seguinte que dependem do score ("Ontem rendeu pouco…") e o texto "Compensar é o que quebra o plano". Decidir se o score sai, muda de nome ou fica
+- [ ] **`<div onclick>` restantes**: cerca de 40 em templates e 26 no `index.html` ainda não são `<button>`. Hoje `ui/a11y.js` dá papel de botão, foco e Enter/Espaço a eles. Falta trocar a marcação
+- [ ] **Comportamento offline**: o service worker só funciona depois de 1 abertura com rede, e o cache é rede primeiro com cópia de reserva. Nada foi alterado
+- [ ] **Troca de conta**: offline o app abre só com a última conta usada no aparelho; trocar de conta exige internet. Nada foi alterado
+- [ ] Fora do pedido e também parado: 7 frases neutras antigas seguem na lista do topo da Home, o lema "Performance. Disciplina. Legado." segue na tela de entrada, e a engrenagem tem 38 px (abaixo dos 44 px dos outros alvos de toque)
+
 
 ## Bugs reproduzidos no código original (commit 3b65b0e)
 Os testes de `tests/fase1-dados.test.js` foram escritos antes das correções e rodados contra o código original: 20 de 20 falharam. Os de `tests/fase1-seguranca.test.js` rodados contra o código antes do escape: 4 de 7 falharam (os outros 3 testam helpers novos).

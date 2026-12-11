@@ -1,27 +1,9 @@
 'use strict';
 // ══════════════════════════════════
-// MOTIVAÇÃO — malhar a mente também
+// FRASES DO DIA + JEJUM (cronômetro e histórico)
 // ══════════════════════════════════
-const MOTIVATION = [
-  'Disciplina é fazer mesmo sem vontade. Hoje é dia de provar pra você mesmo.',
-  'Ninguém nunca se arrependeu de ter treinado. Vai lá.',
-  'O treino que você não quer fazer é exatamente o que mais te transforma.',
-  'Você não precisa estar com vontade. Precisa só começar.',
-  'Cada série feita é um voto na pessoa que você quer se tornar.',
-  'O corpo segue. É a mente que decide. Decida agora.',
-  'A versão de você daqui a 1 ano está sendo construída hoje.',
-  'Não conte os dias. Faça os dias contarem. Começa pelo treino.',
-  'Desculpa não constrói músculo. Repetição constrói.',
-  'O esforço de hoje é o orgulho de amanhã. Não negocie com a preguiça.',
-  'Foco no processo. O resultado é do tamanho do seu esforço.',
-  'Você é mais forte do que a sua desculpa. Prova isso agora.',
-];
-function getDailyMotivation(){
-  const d = new Date();
-  const dayOfYear = Math.floor((d - new Date(d.getFullYear(),0,0)) / 86400000);
-  return MOTIVATION[dayOfYear % MOTIVATION.length];
-}
-
+// A frase do topo da Home fica em FRASES, no fim do arquivo. Regra: retomada e ação pequena,
+// nunca culpa, cobrança, arrependimento ou dor como mérito.
 // ("Hoje não dá": ui/today.js, sem argumentos de culpa.)
 
 function toggleFast() { D.fastStart ? endFast() : beginFast(); }
@@ -222,23 +204,23 @@ function renderFastHistory() {
   }).join('');
 }
 
-// Motivational phrases (daily, rotates)
+// Frase do dia no topo da Home (gira por dia). Sem culpa: retomada e ação pequena.
 const FRASES = [
-  'Disciplina é fazer o que precisa ser feito mesmo quando não quer.',
+  'Hoje conta. Comece pelo primeiro bloco.',
   'O peso que você levanta hoje é o corpo que você terá amanhã.',
   'Consistência bate talento quando o talento não é consistente.',
   'Cada série completa é uma vitória. Some as vitórias.',
-  'Ninguém que deu o seu máximo se arrependeu.',
-  'O desconforto de hoje é a transformação de amanhã.',
-  'Você não vai conseguir fazer um treino ruim se aparecer todo dia.',
+  'Voltou? Ótimo. Um passo agora.',
+  'Dez minutos valem. Faça os dez.',
+  'Um exercício já é treino. Comece por ele.',
   'Não compare seu progresso. Compare com quem você era ontem.',
-  'A dor de treinar passa. A dor de não ter treinado fica.',
-  'Fé sem obra é morta. Convicção sem execução também.',
+  'Não precisa ser o treino inteiro. Faça a primeira série.',
+  'Recomeçar faz parte do plano. Siga daqui.',
   'Feito é melhor que perfeito. Apareça. Treine.',
-  'Seus filhos estão te observando. Seja o exemplo.',
+  'Dia corrido? A versão mínima resolve.',
   'Legado se constrói uma repetição de cada vez.',
   'O corpo alcança o que a mente acredita.',
-  'Nunca pule segunda. O resto fica mais fácil depois disso.',
+  'Sem pressa. Só o próximo passo.',
 ];
 
 function getDailyFrase() {
