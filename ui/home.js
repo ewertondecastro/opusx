@@ -1,0 +1,563 @@
+'use strict';
+// ══════════════════════════════════
+// HOME
+// ══════════════════════════════════
+// ── HOME PREMIUM (Fase 1 do revamp) ──────────────────────────────
+// ── TABELA EVOLUTIVA (jejuns, sono e peso) ──
+const SLEEP_Q = ['','😴 Ruim','😐 Ok','🙂 Bom','😃 Ótimo'];
+function logSleepH(v){
+  const h=parseFloat(String(v).replace(',','.'));
+  D.sleepLog=D.sleepLog||{};
+  D.sleepLog[TODAY]=D.sleepLog[TODAY]||{};
+  D.sleepLog[TODAY].h=(isNaN(h)||h<=0)?undefined:h;
+  save();
+}
+function setSleepQ(q){
+  D.sleepLog=D.sleepLog||{};
+  D.sleepLog[TODAY]=D.sleepLog[TODAY]||{};
+  D.sleepLog[TODAY].q=q; save(); renderEvolution();
+}
+function renderEvolution(){
+  const el=document.getElementById('evolution-card'); if(!el) return;
+  const sleep=D.sleepLog||{};
+  const todayS=sleep[TODAY]||{};
+  // consolida por data
+  const map={};
+  (D.fastHistory||[]).forEach(f=>{ const d=f.date; if(!d)return; if(!map[d])map[d]={date:d,ts:f.ts||parseISO(d).getTime()}; if(!(map[d].fast>=0)||(f.elapsed||0)>map[d].fast){ map[d].fast=f.elapsed||0; map[d].lastMeal=f.ts; } });
+  (D.weightLog||[]).forEach(w=>{ if(!map[w.date])map[w.date]={date:w.date,ts:w.ts||parseISO(w.date).getTime()}; map[w.date].weight=w.lbs; });
+  Object.keys(sleep).forEach(d=>{ if(!map[d])map[d]={date:d,ts:parseISO(d).getTime()}; map[d].sleepH=sleep[d].h; map[d].sleepQ=sleep[d].q; });
+  const rows=Object.values(map).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,14);
+  const fmtDate=d=>{ const dt=new Date(d); return isNaN(dt)?'—':dt.toLocaleDateString(lang==='pt'?'pt-BR':'en-US',{day:'2-digit',month:'2-digit'}); };
+  const cell=(v,gold)=>`<td style="padding:9px 10px;font-size:13px;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--bdr)">${gold?'<span style="color:var(--gold);font-weight:700;font-style:italic;font-family:\'Bebas Neue\',sans-serif;font-size:16px">'+esc(v)+'</span>':esc(v)}</td>`;
+  const body = rows.length ? rows.map(r=>{
+    const meal=r.lastMeal?fmt12(new Date(r.lastMeal)):'—';
+    const jej=(r.fast>=0)?Math.round(r.fast/60)+'h':'—';
+    const sono=r.sleepH?(r.sleepH+'h'+(r.sleepQ?' '+SLEEP_Q[r.sleepQ].split(' ')[0]:'')):'—';
+    const peso=r.weight?dispW(r.weight)+(D.weightUnit==='kg'?'':''):'—';
+    return `<tr>${cell(fmtDate(r.date))}${cell(meal)}${cell(jej,true)}${cell(sono)}${cell(peso)}</tr>`;
+  }).join('') : `<tr><td colspan="5" style="padding:20px;text-align:center;color:var(--dim);font-size:13px">Ainda sem registros. Complete um jejum, pese-se e registre seu sono.</td></tr>`;
+  const q=todayS.q||0;
+  const qchips=[1,2,3,4].map(n=>`<button onclick="setSleepQ(${jsVal(n)})" style="flex:1;padding:8px 4px;border-radius:7px;border:1px solid ${esc(q===n?'var(--gold)':'var(--bdr)')};background:${esc(q===n?'var(--gold)':'var(--s2)')};color:${esc(q===n?'var(--gold-ink)':'var(--mid)')};font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">${esc(SLEEP_Q[n])}</button>`).join('');
+  el.innerHTML=`
+  <div class="card">
+    <div class="card-hd"><div class="card-title">📈 TABELA EVOLUTIVA</div></div>
+    <div style="background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:12px;margin-bottom:12px">
+      <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:8px">🌙 Sono de hoje</div>
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
+        <input type="number" inputmode="decimal" step=".5" value="${esc(todayS.h||'')}" placeholder="horas" oninput="logSleepH(this.value)" style="width:90px;background:var(--s1);border:1px solid var(--bdr);border-radius:8px;color:var(--text);font-family:'Bebas Neue',sans-serif;font-size:22px;padding:8px 12px;outline:none;text-align:center">
+        <span style="font-size:12px;color:var(--dim)">horas dormidas</span>
+      </div>
+      <div style="display:flex;gap:6px">${qchips}</div>
+    </div>
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
+      <table style="width:100%;border-collapse:collapse;min-width:420px">
+        <thead><tr style="text-align:left">
+          <th style="padding:8px 10px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;border-bottom:1px solid var(--bdr2)">Data</th>
+          <th style="padding:8px 10px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;border-bottom:1px solid var(--bdr2)">Últ. refeição</th>
+          <th style="padding:8px 10px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;border-bottom:1px solid var(--bdr2)">Jejum</th>
+          <th style="padding:8px 10px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;border-bottom:1px solid var(--bdr2)">Sono</th>
+          <th style="padding:8px 10px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700;border-bottom:1px solid var(--bdr2)">Peso</th>
+        </tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+    </div>
+    <div style="font-size:12px;color:var(--dim);margin-top:10px;line-height:1.5">Consolida automaticamente seus jejuns, pesos e o sono que você registrar. A água do dia fica no card acima.</div>
+  </div>`;
+}
+
+// ── GUIA DE ALIMENTOS (Academia do Jejum) ──
+function renderFoodGuide(){
+  const el=document.getElementById('food-guide'); if(!el) return;
+  const open=!!D.foodGuideOpen;
+  const sec=(title,items,color)=>`<div style="margin-top:14px"><div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:${esc(color)};font-weight:800;margin-bottom:8px">${esc(title)}</div>${items.map(it=>`<div style="display:flex;gap:8px;font-size:14px;color:var(--mid);line-height:1.5;margin-bottom:6px"><span style="color:${esc(color)}">•</span><span>${esc(it)}</span></div>`).join('')}</div>`;
+  el.innerHTML=`<div class="card">
+    <div class="card-hd" style="cursor:pointer;margin-bottom:${esc(open?'8px':'0')}" onclick="D.foodGuideOpen=!D.foodGuideOpen;save();renderFoodGuide()">
+      <div class="card-title">🥗 GUIA DE ALIMENTOS</div>
+      <div style="color:var(--dim);font-size:13px">${esc(open?'▾':'▸')}</div>
+    </div>
+    ${open?`<div style="font-size:12px;color:var(--mid)">Lista de alimentos ensinada na ${esc(AJ_SOURCE)}. Material de estudo, não é prescrição.</div>
+      ${sec('✅ Priorize',AJ_FOODS.favor,'var(--green)')}
+      ${sec('🚫 Evite',AJ_FOODS.evitar,'var(--red)')}
+      ${sec('🍽️ Como dividir o prato',AJ_FOODS.prato,'var(--gold)')}`:''}
+  </div>`;
+}
+
+// ── BIBLIOTECA DE ESTUDO (Academia do Jejum, de Adriana Sant'Anna) ──
+function renderFastLibrary(){
+  const el = document.getElementById('fast-library'); if(!el) return;
+  const list = AJ_PROTOCOLS.map(p=>`
+    <button type="button" onclick="openProtocol(${jsArg(p.key)})" style="display:flex;align-items:center;gap:12px;padding:12px 0;border:0;border-top:1px solid var(--bdr);cursor:pointer;background:none;width:100%;text-align:left;font:inherit;color:inherit;min-height:56px">
+      <div style="width:40px;height:40px;border-radius:10px;background:var(--gold-bg);border:1px solid rgba(201,169,110,.25);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">${esc(p.icon)}</div>
+      <div style="flex:1;min-width:0"><div style="font-size:15px;color:var(--text);font-weight:700">${esc(p.title)}</div><div style="font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.summary)}</div></div>
+      <div style="color:var(--gold);font-size:20px;font-weight:700;flex-shrink:0">›</div>
+    </button>`).join('');
+  const li = items => items.map(it=>`<div style="display:flex;gap:8px;font-size:14px;color:var(--mid);line-height:1.5;margin-bottom:6px"><span style="color:var(--gold)">•</span><span>${esc(it)}</span></div>`).join('');
+  el.innerHTML = `
+  <div class="card">
+    <div class="card-hd"><div class="card-title">📚 ACADEMIA DO JEJUM</div><div style="font-size:12px;color:var(--gold);font-weight:700">${esc(AJ_AUTHOR)}</div></div>
+    <div style="font-size:13px;color:var(--mid);line-height:1.55;margin:-6px 0 12px">${esc(AJ_STUDY_NOTE)}</div>
+    ${list}
+    <details style="border-top:1px solid var(--bdr);padding-top:12px;margin-top:2px">
+      <summary style="cursor:pointer;font-size:14px;font-weight:700;color:var(--text);min-height:44px;display:flex;align-items:center">Hábitos de rotina citados no método</summary>
+      <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin:8px 0">Manhã</div>${li(AJ_ROUTINE.manha)}
+      <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin:12px 0 8px">Noite</div>${li(AJ_ROUTINE.noite)}
+    </details>
+  </div>`;
+}
+function openProtocol(key){
+  const p = AJ_PROTOCOLS.find(x=>x.key===key); if(!p) return;
+  const sec = (title, items, color) => (items&&items.length) ? `
+    <div style="margin-top:16px">
+      <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:${esc(color||'var(--gold)')};font-weight:800;margin-bottom:8px">${esc(title)}</div>
+      ${items.map(it=>`<div style="display:flex;gap:8px;font-size:14px;color:var(--mid);line-height:1.5;margin-bottom:6px"><span style="color:${esc(color||'var(--gold)')}">•</span><span>${esc(it)}</span></div>`).join('')}
+    </div>` : '';
+  const body = document.getElementById('protocol-body');
+  body.innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
+      <div style="width:48px;height:48px;border-radius:12px;background:var(--gold-bg);border:1px solid rgba(201,169,110,.25);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0">${esc(p.icon)}</div>
+      <div class="sheet-title" style="margin:0">${esc(p.title)}</div>
+    </div>
+    <div style="font-size:14px;color:var(--mid);line-height:1.6;margin-bottom:14px">${esc(p.summary)}</div>
+    <div style="background:var(--gold-bg);border:1px solid rgba(201,169,110,.25);border-radius:var(--rs);padding:14px">
+      <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:5px">⏱️ Esquema descrito no método</div>
+      <div style="font-size:14px;color:var(--text);line-height:1.6">${esc(p.schedule)}</div>
+    </div>
+    ${sec('Pontos do método', p.tips, 'var(--gold)')}
+    ${sec('Priorize', p.favor, 'var(--green)')}
+    ${sec('Evite', p.avoid, 'var(--red)')}
+    <div style="margin-top:16px">
+      <button onclick="closeSheet('protocol-ov');fastAskAbout(${jsArg('Explique o roteiro: '+p.title)})" class="btn btn-gold btn-full" style="padding:13px">Tirar dúvida sobre este roteiro</button>
+    </div>
+    <div style="font-size:12px;color:var(--dim);margin-top:12px;line-height:1.5">${esc(AJ_STUDY_NOTE)}</div>`;
+  openSheet('protocol-ov');
+}
+
+// ── COACH DE JEJUM IA ──
+function ajProtocolIndex(){ return AJ_PROTOCOLS.map(p=>p.title+' ('+p.schedule+')').join(' | '); }
+const FAST_COACH_SYSTEM = (ispt) => `Você ajuda o usuário do Opus X a ESTUDAR jejum intermitente. Seu papel é educativo: explicar conceitos, o que os estudos mostram e o que ainda é incerto.
+PERFIL DO USUÁRIO: ${userProfileText()}
+ESTADO NO APP: ${fastingOn() ? 'prática ativada por decisão do usuário (o app marca até 18 h)' : 'modo estudo, cronômetro desligado'}.
+MATERIAL DE ESTUDO (roteiros por objetivo da ${AJ_SOURCE}; cite como método dela, não como recomendação sua): ${ajProtocolIndex()}
+LIMITES:
+- Não diagnostique, não prescreva jejum, dieta, suplemento nem dose, e não diga que jejum trata, cura ou coloca doença em remissão.
+- Não prometa cetose, autofagia ou perda de gordura com hora marcada. Diga o que é tendência e o que varia de pessoa para pessoa.
+- Não incentive jejum acima de 16 h, jejum de dia inteiro, nem "compensar" comida com mais jejum ou mais exercício.
+- Gestação, amamentação, menor de idade, diabetes com remédio, condição cardíaca, transtorno alimentar ou medicação contínua: diga que jejum não é indicado sem acompanhamento e oriente a conversar com médico ou nutricionista.
+- Tontura, desmaio, dor no peito, palpitação ou confusão: oriente a comer, parar e procurar atendimento.
+Respostas curtas e claras, sem elogios vazios e sem tom de culpa. Responda em ${ispt?'português brasileiro':'English'}.`;
+const FAST_CHIPS = ['O que os estudos mostram sobre o 16:8?','Jejum emagrece mais que dieta comum?','Para quem jejum não é indicado?','Dá para treinar em jejum?'];
+function renderFastChips(){
+  const el=document.getElementById('fast-qchips'); if(!el) return;
+  el.innerHTML = FAST_CHIPS.map(c=>`<button type="button" class="qchip" onclick="fastAskAbout(${jsArg(c)})">${esc(c)}</button>`).join('');
+}
+function fastAskAbout(q){
+  const inp=document.getElementById('fast-input'); if(inp){ inp.value=q; }
+  sendFastMsg();
+}
+async function sendFastMsg(){
+  const inp=document.getElementById('fast-input'); if(!inp) return;
+  const msg=inp.value.trim(); if(!msg) return;
+  const feed='fast-chat-feed';
+  if(!D.apiKey){
+    inp.value='';
+    const f=document.getElementById(feed);
+    if(f){ f.innerHTML += `<div class="ai-msg user">${esc(msg)}</div><div class="ai-msg ai">Para tirar dúvidas com a IA, ative sua chave em Perfil. Enquanto isso, a biblioteca abaixo está toda disponível.</div>`; f.scrollTop=9999; }
+    return;
+  }
+  inp.value=''; const btn=document.getElementById('fast-send-btn'); if(btn) btn.disabled=true;
+  appendAiMsg(feed,'user',msg);
+  showTypingInFeed(feed,'fast-typing');
+  if(!D.coachChats) D.coachChats={};
+  if(!D.coachChats.faster) D.coachChats.faster=[];
+  D.coachChats.faster.push({role:'user',content:msg});
+  const ispt=lang==='pt';
+  const msgs=aiChatMessages(D.coachChats.faster,10);
+  try{
+    const reply=(await askClaude({system:FAST_COACH_SYSTEM(ispt),messages:msgs})).text;
+    const d=document.getElementById('fast-typing');if(d)d.remove();
+    appendAiMsg(feed,'bot',reply);
+    D.coachChats.faster.push({role:'bot',content:reply});
+    if(D.coachChats.faster.length>40)D.coachChats.faster=D.coachChats.faster.slice(-40);
+    save();
+  }catch(e){
+    const d=document.getElementById('fast-typing');if(d)d.remove();
+    appendAiMsg(feed,'bot',aiErrorText(e));
+  }finally{ if(btn) btn.disabled=false; }
+}
+
+const MG_GROUPS = {
+  push: { label:'Empurrar', color:'#C9A96E', muscles:['peito','ombro','triceps'], target:20 },
+  pull: { label:'Puxar',    color:'#B5786A', muscles:['costas','biceps'],          target:16 },
+  legs: { label:'Pernas',   color:'#6E9E9E', muscles:['quadriceps','posterior','gluteo','panturrilha'], target:18 },
+};
+
+// ── BATER A PROTEÍNA — ideias rápidas + registro em 1 toque ──
+const PROTEIN_FOODS = [
+  {name:'Whey (1 scoop)', prot:24, kcal:120, icon:'🥤'},
+  {name:'2 ovos', prot:12, kcal:140, icon:'🥚'},
+  {name:'Peito de frango (150g)', prot:45, kcal:240, icon:'🍗'},
+  {name:'Atum em água (1 lata)', prot:26, kcal:120, icon:'🐟'},
+  {name:'Iogurte grego (200g)', prot:20, kcal:130, icon:'🥛'},
+  {name:'Queijo cottage (150g)', prot:17, kcal:145, icon:'🧀'},
+  {name:'Carne magra (150g)', prot:39, kcal:250, icon:'🥩'},
+  {name:'Peixe branco (150g)', prot:32, kcal:160, icon:'🐟'},
+  {name:'3 claras de ovo', prot:11, kcal:51, icon:'🥚'},
+];
+function logFoodDirect(name, kcal, prot){
+  if(!D.extraFoods) D.extraFoods={};
+  if(!D.extraFoods[TODAY]) D.extraFoods[TODAY]=[];
+  const now=new Date();
+  D.extraFoods[TODAY].push({name, kcal:kcal||0, prot:prot||0, ts:Date.now(), time:now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});
+  save();
+  if(typeof renderExtraFoods==='function') renderExtraFoods();
+  if(typeof renderNutTarget==='function') renderNutTarget();
+  if(typeof renderProteinIdeas==='function') renderProteinIdeas();
+  toast(name+' registrado ✓');
+}
+function openProteinIdeas(){ renderProteinIdeas(); openSheet('protein-ideas-ov'); }
+function renderProteinIdeas(){
+  const el=document.getElementById('protein-ideas-body'); if(!el) return;
+  const t=(typeof estTargets==='function')?estTargets():{cal:2000,protein:180};
+  const c=(typeof consumedToday==='function')?consumedToday():{kcal:0,prot:0};
+  const protLeft=Math.max(0, t.protein-c.prot);
+  const kcalLeft=Math.max(0, t.cal-c.kcal);
+  const head = protLeft>0
+    ? `<div style="font-size:14px;color:var(--mid);line-height:1.6;margin-bottom:14px">Faltam <strong style="color:var(--green)">${esc(protLeft)}g de proteína</strong> hoje${kcalLeft>0?` · ~${esc(kcalLeft)} kcal livres`:''}. Toque pra registrar:</div>`
+    : `<div style="font-size:14px;color:var(--green);font-weight:700;line-height:1.6;margin-bottom:14px">✓ Meta de proteína batida! Se quiser, ainda dá pra registrar algo:</div>`;
+  const rows = PROTEIN_FOODS.map(f=>{
+    const n = protLeft>0 ? Math.max(1, Math.round(protLeft/f.prot)) : 1;
+    const hint = protLeft>0 ? `${n}× fecha a meta (${n*f.prot}g · ${n*f.kcal} kcal)` : `${f.prot}g · ${f.kcal} kcal`;
+    return `<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bdr)">
+      <div style="font-size:22px;flex-shrink:0">${esc(f.icon)}</div>
+      <div style="flex:1;min-width:0"><div style="font-size:15px;color:var(--text);font-weight:700">${esc(f.name)}</div><div style="font-size:12px;color:var(--dim)">${esc(hint)}</div></div>
+      <button onclick="logFoodDirect(${jsArg(f.name)},${jsVal(f.kcal)},${jsVal(f.prot)})" style="flex-shrink:0;background:var(--gold-bg);border:1px solid rgba(201,169,110,.35);border-radius:8px;color:var(--gold);font-size:13px;font-weight:800;padding:8px 12px;cursor:pointer">+1</button>
+    </div>`;
+  }).join('');
+  el.innerHTML = head + rows + `<div style="font-size:12px;color:var(--dim);margin-top:12px;line-height:1.5">Valores aproximados por porção. Cada +1 registra uma porção no seu dia.</div>`;
+}
+
+// ── ALVO DIÁRIO DE NUTRIÇÃO (Home) ──
+function renderNutTarget(){
+  const el=document.getElementById('h-nutrition'); if(!el) return;
+  if(D.useNutrition===false){ el.innerHTML=''; return; }
+  const t=(typeof estTargets==='function')?estTargets():{cal:2000,protein:180};
+  const c=(typeof consumedToday==='function')?consumedToday():{kcal:0,prot:0};
+  const kcalLeft=Math.max(0, t.cal-c.kcal);
+  const protLeft=Math.max(0, t.protein-c.prot);
+  const kcalPct=Math.min(100, Math.round(c.kcal/Math.max(1,t.cal)*100));
+  const protPct=Math.min(100, Math.round(c.prot/Math.max(1,t.protein)*100));
+  const kcalOver=c.kcal>t.cal;
+  const bar=(pct,color)=>`<div style="height:8px;background:var(--s3);border-radius:5px;overflow:hidden;margin-top:6px"><div style="height:100%;width:${esc(pct)}%;background:${esc(color)};border-radius:5px;transition:width .4s"></div></div>`;
+  el.innerHTML=`
+  <div style="background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);padding:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div class="blk-eye" style="margin:0">NUTRIÇÃO DE HOJE</div>
+      <button onclick="openQuickAdd()" style="background:var(--gold-bg);border:1px solid rgba(201,169,110,.35);border-radius:6px;color:var(--gold);font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer;letter-spacing:.5px">⚡ REGISTRAR</button>
+    </div>
+    <div style="display:flex;gap:14px">
+      <div style="flex:1">
+        <div style="display:flex;align-items:baseline;justify-content:space-between">
+          <span style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700">Proteína</span>
+          <span style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--green);font-style:italic;line-height:1">${Math.round(c.prot)}<span style="font-size:12px;color:var(--dim);font-style:normal">/${esc(t.protein)}g</span></span>
+        </div>
+        ${bar(protPct,'var(--green)')}
+        ${protLeft>0
+          ? `<div onclick="openProteinIdeas()" style="font-size:12px;color:var(--gold);font-weight:700;margin-top:5px;cursor:pointer">💡 faltam ${esc(protLeft)}g — como bater ›</div>`
+          : `<div style="font-size:12px;color:var(--green);margin-top:5px">meta batida ✓</div>`}
+      </div>
+      <div style="flex:1">
+        <div style="display:flex;align-items:baseline;justify-content:space-between">
+          <span style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700">Calorias</span>
+          <span style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:${esc(kcalOver?'var(--red)':'var(--gold)')};font-style:italic;line-height:1">${Math.round(c.kcal)}<span style="font-size:12px;color:var(--dim);font-style:normal">/${esc(t.cal)}</span></span>
+        </div>
+        ${bar(kcalPct, kcalOver?'var(--red)':'var(--gold)')}
+        <div style="font-size:12px;color:${esc(kcalOver?'var(--red)':'var(--mid)')};margin-top:5px">${esc(kcalOver?'passou '+(c.kcal-t.cal)+' kcal':'restam '+kcalLeft+' kcal')}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderWeeklyNudge(){
+  const el=document.getElementById('h-weekly'); if(!el) return;
+  el.innerHTML='';
+  if(!D.apiKey) return; // resumo usa IA
+  const last=D.lastWeeklyReportAt||0;
+  const due = (Date.now()-last) > 7*86400000;
+  const hasData = (D.fastHistory||[]).length>0 || (D.workoutHistory||[]).length>0 || (D.weightLog||[]).length>0;
+  if(!due || !hasData) return;
+  el.innerHTML=`<div onclick="openWeeklySummary()" style="background:var(--s1);border:1px solid rgba(201,169,110,.35);border-radius:14px;padding:13px 15px;display:flex;align-items:center;gap:12px;cursor:pointer">
+    <div style="font-size:20px">📊</div>
+    <div style="flex:1"><div style="font-size:13px;color:var(--gold);font-weight:800">Seu resumo semanal está pronto</div><div style="font-size:12px;color:var(--dim)">Toque para ver o balanço dos últimos 7 dias.</div></div>
+    <div style="color:var(--gold);font-size:18px;font-weight:700">›</div>
+  </div>`;
+}
+function openWeeklySummary(){
+  D.lastWeeklyReportAt=Date.now(); save();
+  renderWeeklyNudge();
+  if(typeof generateReport==='function') generateReport('week');
+}
+
+function renderMuscleTargets(){
+  const el=document.getElementById('h-muscle-targets'); if(!el) return;
+  const since=Date.now()-7*86400000, byM={};
+  (D.volumeLog||[]).filter(v=>v.ts>=since).forEach(v=>{ byM[v.muscle]=(byM[v.muscle]||0)+(v.sets||0); });
+  const setsOf=k=>MG_GROUPS[k].muscles.reduce((a,m)=>a+(byM[m]||0),0);
+  const groups=['push','pull','legs'].map(k=>({k,sets:setsOf(k),target:MG_GROUPS[k].target,color:MG_GROUPS[k].color,label:MG_GROUPS[k].label}));
+  const totDone=groups.reduce((a,g)=>a+Math.min(g.sets,g.target),0);
+  const totTgt=groups.reduce((a,g)=>a+g.target,0);
+  const overall=totTgt?Math.round(totDone/totTgt*100):0;
+  const cx=100,cy=92,R=74,angs=[-90,-30,30,90,150,210];
+  const pts=angs.map(a=>{const r=a*Math.PI/180;return [cx+R*Math.cos(r),cy+R*Math.sin(r)];});
+  const pairs={push:[0,1],legs:[2,3],pull:[4,5]};
+  const prog={}; groups.forEach(g=>prog[g.k]=Math.min(1,g.target?g.sets/g.target:0));
+  let svg='';
+  for(let i=0;i<6;i++){const a=pts[i],b=pts[(i+1)%6];svg+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="rgba(255,255,255,.06)" stroke-width="3" stroke-linecap="round"/>`;}
+  Object.keys(pairs).forEach(k=>{const col=MG_GROUPS[k].color,op=(0.22+0.78*prog[k]).toFixed(2);pairs[k].forEach(i=>{const a=pts[i],b=pts[(i+1)%6];svg+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${esc(col)}" stroke-width="4.5" stroke-linecap="round" opacity="${esc(op)}"/>`;});});
+  const cards=groups.map(g=>`
+    <div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--bdr)">
+      <svg width="22" height="24" viewBox="0 0 24 26"><path d="M12 1l9.5 5.5v13L12 25 2.5 19.5v-13z" fill="none" stroke="${esc(g.color)}" stroke-width="2.5"/></svg>
+      <div style="flex:1"><div style="font-size:15px;color:var(--text);font-weight:700">${esc(g.label)}</div><div style="font-size:12px;color:var(--dim)">${esc(g.sets)} / ${esc(g.target)} séries</div></div>
+      <div style="text-align:right"><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:${esc(g.color)};line-height:1">${Math.max(0,g.target-g.sets)}</div><div style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px">a fazer</div></div>
+    </div>`).join('');
+  el.innerHTML=`<div style="background:var(--s1);border:1px solid var(--bdr);border-radius:18px;padding:18px 18px 4px">
+    <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:2px">Metas da semana</div>
+    <div style="position:relative;width:200px;height:184px;margin:2px auto 2px">
+      <svg viewBox="0 0 200 184" width="200" height="184">${svg}</svg>
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:2px">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:46px;color:var(--text);line-height:1;font-style:italic">${esc(overall)}%</div>
+        <div style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:1px">da meta</div>
+      </div>
+    </div>
+    ${cards}
+    <div style="padding:10px 0 6px;text-align:center"><span onclick="goPage('workout')" style="font-size:12px;color:var(--gold);font-weight:700;cursor:pointer">Empurrar/Puxar/Pernas · séries por semana ›</span></div>
+  </div>`;
+}
+
+function renderStatCards(){
+  const el=document.getElementById('h-stat-cards'); if(!el) return;
+  const w=D.weightLbs || (D.weightLog&&D.weightLog.length?D.weightLog[D.weightLog.length-1].lbs:null);
+  const woWeek=(D.workoutHistory||[]).filter(h=>h.ts>=Date.now()-7*86400000).length;
+  const ad=activeDays(D, TODAY, 7);
+  const waist=(D.waistLog&&D.waistLog.length)?D.waistLog[D.waistLog.length-1].val:null;
+  const wUnit=(D.weightUnit==='kg'?'kg':'lb');
+  const card=(label,val,unit,onclick)=>`<div onclick="${onclick||''}" style="${esc(onclick?'cursor:pointer;':'')}background:var(--s1);border:1px solid var(--bdr);border-radius:16px;padding:16px">
+    <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:6px">${esc(label)}</div>
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:38px;color:var(--text);line-height:.92;font-style:italic">${esc(val)}<span style="font-size:14px;color:var(--dim);font-style:normal"> ${esc(unit)}</span></div>
+  </div>`;
+  el.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    ${card('Peso', (w!=null?(typeof dispW==='function'?dispW(w):w):'—'), wUnit, 'openQuickWeight()')}
+    ${card('Cintura', (waist!=null?waist.toFixed(1):'—'), (D.weightUnit==='kg'?'cm':'in'), "goPage('history')")}
+    ${card('Treinos (7d)', woWeek, 'sessões', "goPage('history')")}
+    ${card('Dias ativos', ad.count, 'de 7', 'openStreakDetail()')}
+  </div>`;
+}
+
+// pede ao navegador pra NÃO apagar os dados (evição do iOS/Safari)
+async function ensurePersistentStorage(){
+  try{
+    if(navigator.storage && navigator.storage.persist){
+      let ok=false;
+      if(navigator.storage.persisted) ok = await navigator.storage.persisted();
+      if(!ok) await navigator.storage.persist();
+    }
+  }catch(e){}
+}
+
+// tempo relativo curto em pt
+function timeAgoPt(ts){
+  if(!ts) return '';
+  const s=Math.floor((Date.now()-ts)/1000);
+  if(s<60) return 'agora mesmo';
+  const m=Math.floor(s/60); if(m<60) return 'há '+m+' min';
+  const h=Math.floor(m/60); if(h<24) return 'há '+h+'h';
+  const d=Math.floor(h/24); return 'há '+d+(d===1?' dia':' dias');
+}
+function lastSyncTs(){ const v=_lsGet(_gistKey('apex_last_sync')); return v?parseInt(v)||0:0; }
+
+// status de backup na Home: quando foi o último, qual aparelho gravou, e aviso se está desligado
+function renderBackupStatus(){
+  const el=document.getElementById('h-backup-bar'); if(!el) return;
+  const hasToken = !!getGistToken();
+  const bar = (tone, icon, title, sub, action, arrow) => {
+    const c = { red:['rgba(224,82,82,.09)','rgba(224,82,82,.4)','var(--red,#E05252)'], gold:['rgba(201,169,110,.10)','rgba(201,169,110,.45)','var(--gold)'], green:['var(--s1)','rgba(82,168,120,.3)','var(--green)'] }[tone];
+    return `<button type="button" onclick="${action}" style="width:calc(100% - 28px);margin:10px 14px 0;background:${esc(c[0])};border:1px solid ${esc(c[1])};border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left;font-family:inherit;min-height:48px">
+      <span style="font-size:18px" aria-hidden="true">${esc(icon)}</span>
+      <span style="flex:1"><span style="display:block;font-size:13px;color:${esc(c[2])};font-weight:800">${escapeHtml(title)}</span><span style="display:block;font-size:12px;color:var(--mid)">${escapeHtml(sub)}</span></span>
+      ${arrow?`<span style="color:var(--gold);font-weight:700;font-size:18px" aria-hidden="true">${esc(arrow)}</span>`:''}
+    </button>`;
+  };
+  if(!hasToken){ el.innerHTML = bar('red','⚠️','Backup desligado','Seus dados estão só neste aparelho. Toque para proteger.','openBackupHelp()','›'); return; }
+  if(!hasConsent('gist')){ el.innerHTML = bar('red','⚠️','Backup em pausa','Confirme o envio dos seus dados para o GitHub para o backup voltar.','confirmSyncConsent()','›'); return; }
+  if(saveFailed()){ el.innerHTML = bar('red','⚠️','Sem espaço para salvar','O aparelho recusou a gravação. Exporte um backup em Perfil.','openBackupHelp()','›'); return; }
+  const ts=lastSyncTs();
+  const info=lastSyncInfo();
+  const who = info && info.device && info.device.name ? (info.mine ? 'este aparelho' : info.device.name) : '';
+  const stale = !ts || (Date.now()-ts > 24*3600000);
+  if(stale) el.innerHTML = bar('gold','⚠️','Backup pode estar desatualizado',(ts?'Último: '+timeAgoPt(ts)+(who?' · '+who:'')+'. ':'')+'Toque para sincronizar agora.','syncNow()','↻');
+  else el.innerHTML = bar('green','🔒','Backup na nuvem · '+timeAgoPt(ts),(who?'Última gravação: '+who+'. ':'')+'Sincroniza sozinho. Toque para forçar.','syncNow()','');
+}
+async function confirmSyncConsent(){
+  if(await ensureConsent('gist')){ await syncNow(); }
+  renderBackupStatus();
+}
+function openBackupHelp(){
+  openSheet('api-ov');
+  setTimeout(()=>{ const g=document.getElementById('gist-field'); if(g) g.scrollIntoView({behavior:'smooth',block:'center'}); }, 220);
+}
+async function syncNow(){
+  if(!getGistToken()){ openBackupHelp(); return; }
+  if(!(await ensureConsent('gist'))) return;
+  toast('Sincronizando…');
+  let ok=false;
+  try{ ok = await pushToGist(); }catch(e){}
+  toast(ok ? 'Sincronizado ✓' : 'Não consegui sincronizar agora');
+  if(typeof renderBackupStatus==='function') renderBackupStatus();
+  if(typeof renderProfilePage==='function') renderProfilePage();
+}
+
+function initHome() {
+  const fab=document.getElementById('coach-fab'); if(fab) fab.style.display='flex';
+  // ao tocar num campo de número (série, peso, minutos…), seleciona tudo pra digitar direto
+  if(!window._selectAllHook){
+    window._selectAllHook = true;
+    document.addEventListener('focusin', function(e){
+      const el = e.target;
+      if(el && el.tagName==='INPUT' && (el.type==='number' || /decimal|numeric/.test(el.getAttribute('inputmode')||''))){
+        setTimeout(function(){ try{ el.select(); }catch(_){} }, 0);
+      }
+    });
+  }
+  if(typeof renderCutHome==='function') renderCutHome();
+  if(typeof renderHomeBlocks==='function') renderHomeBlocks();
+  if(typeof renderWeeklyNudge==='function') renderWeeklyNudge();
+  if(typeof renderMuscleTargets==='function') renderMuscleTargets();
+  if(typeof renderStatCards==='function') renderStatCards();
+  if(typeof renderBackupStatus==='function') renderBackupStatus();
+  if(!window._persistAsked){ window._persistAsked=true; if(typeof ensurePersistentStorage==='function') ensurePersistentStorage(); }
+  const h = new Date().getHours();
+  const g = h<12?tr('greet_morning'):h<17?tr('greet_after'):tr('greet_evening');
+  const nm = String(D.name||'').trim().split(/\s+/)[0].toUpperCase();
+  setEl('h-name', esc(g)+(nm ? ', <span style="color:var(--gold)">'+esc(nm)+'</span>' : ''));
+  setEl('h-sub', getDailyFrase ? getDailyFrase() : 'Consistência bate perfeição.');
+  setEl('h-date', new Date().toLocaleDateString(lang==='pt'?'pt-BR':'en-US',{weekday:'long',month:'long',day:'numeric'}));
+
+  setEl('h-streak', activeDays(D, TODAY, 7).count);
+  setEl('h-fasts', (D.fastHistory||[]).length);
+
+  // Today workout label — usa o plano custom (com cronograma) se ativo
+  const cust = (typeof getCustomTodaySession==='function') ? getCustomTodaySession() : undefined;
+  if(cust !== undefined){
+    if(cust === 'rest' || cust == null){
+      setEl('h-workout-label', lang==='pt'?'Descanso hoje':'Rest day');
+    } else {
+      const tot = (cust.exercises||[]).length;
+      const dn = (cust.exercises||[]).filter((_,i)=>(D.exChecked||{})['cu_'+cust.id+'_ex_'+i]).length;
+      setEl('h-workout-label', esc(cust.name + (tot?` · ${dn}/${tot}`:'')));
+    }
+  } else {
+    const plan = WORKOUT_PLAN[lang]||WORKOUT_PLAN.pt;
+    const todayKey = getTodayKey();
+    const session = plan[todayKey];
+    if(session && session.type !== 'rest') {
+      setEl('h-workout-label', esc(session.title));
+    } else {
+      setEl('h-workout-label', lang==='pt'?'Descanso hoje':'Rest day');
+    }
+  }
+
+  // Weight — show last logged or prompt
+  const lastW = D.weightLog&&D.weightLog.length?D.weightLog[D.weightLog.length-1]:null;
+  setEl('h-weight', lastW ? dispW(lastW.lbs) : '—');
+
+  updateHomeStats();
+}
+
+function updateRings() {
+  const totalOz = (D.water||0) * WATER_OZ_EACH;
+  setEl('h-water-stat', totalOz);
+  setEl('h-water-c', totalOz+'/'+waterGoalOz()+'oz');
+  // Update weight display
+  if(D.weightLbs) setEl('h-weight', dispW(D.weightLbs));
+}
+
+function updateHomeStats() {
+  updateRings();
+  setEl('h-streak', activeDays(D, TODAY, 7).count);
+  setEl('h-fasts', (D.fastHistory||[]).length);
+  if(D.weightLbs) setEl('h-weight', dispW(D.weightLbs));
+}
+function arcSetR(id,c,p){const e=document.getElementById(id);if(e)e.style.strokeDashoffset=c-(c*p);}
+
+// Abre o treino: se o plano custom tem sessão hoje, vai direto nela
+function openTodayWorkout(){
+  const cust = (typeof getCustomTodaySession==='function') ? getCustomTodaySession() : undefined;
+  goPage('workout');
+  if(cust && cust!=='rest' && D.customPlan && D.customPlan.active){
+    if(typeof switchPlanMode==='function') switchPlanMode('custom');
+    setTimeout(()=>{
+      const c = document.getElementById('cs-card-'+cust.id);
+      if(c) c.scrollIntoView({behavior:'smooth',block:'start'});
+    }, 80);
+  }
+}
+
+function renderTodayWorkout() {
+  const el = document.getElementById('h-today-exercises');
+  if(!el) return;
+
+  // Plano custom com cronograma tem prioridade
+  const cust = (typeof getCustomTodaySession==='function') ? getCustomTodaySession() : undefined;
+  if(cust !== undefined){
+    if(cust === 'rest' || cust == null){
+      el.innerHTML = '<div class="empty" style="padding:14px 0">'+( lang==='pt'?'Dia de descanso. Recuperação ativa.':'Rest day. Active recovery.' )+'</div>';
+      return;
+    }
+    el.innerHTML = (cust.exercises||[]).slice(0,5).map((ex,i) => {
+      const key = 'cust_'+cust.id+'_ex_'+i;
+      const done = (D.exChecked||{})[key];
+      const sub = `${ex.sets}×${ex.reps}${ex.load?' · '+ex.load:''}`;
+      return `<div class="tw-exercise">
+        <button type="button" aria-label="Marcar exercício como feito" aria-pressed="${done?'true':'false'}" class="tw-check${esc(done?' done':'')}" onclick="toggleExCheckHome(${jsArg(key)},this)">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+        <div class="tw-info"><div class="tw-name">${esc(ex.name)}</div><div class="tw-sets">${esc(sub)}</div></div>
+        <a class="ex-yt-btn" href="https://www.youtube.com/results?search_query=${esc(encodeURIComponent(ex.name+' exercício'))}" target="_blank">
+          <svg viewBox="0 0 24 24" width="10" height="10"><path d="M23 7s-.3-2-1.2-2.8c-1.1-1.2-2.4-1.2-3-1.3C16.2 2.8 12 2.8 12 2.8s-4.2 0-6.8.2c-.6.1-1.9.1-3 1.3C1.3 5 1 7 1 7S.7 9.1.7 11.2v2c0 2 .3 4.2.3 4.2s.3 2 1.2 2.8c1.1 1.2 2.6 1.1 3.3 1.2C7.2 21.5 12 21.5 12 21.5s4.2 0 6.8-.3c.6-.1 1.9-.1 3-1.3.9-.8 1.2-2.8 1.2-2.8s.3-2.1.3-4.2v-2C23.3 9.1 23 7 23 7zM9.7 15.5V8.3l6.6 3.6-6.6 3.6z"/></svg>
+          YT
+        </a>
+      </div>`;
+    }).join('');
+    return;
+  }
+
+  const todayKey = getTodayKey();
+  const plan = WORKOUT_PLAN[lang]||WORKOUT_PLAN.pt;
+  const session = plan[todayKey];
+  if (!session || session.type === 'rest') {
+    el.innerHTML = '<div class="empty" style="padding:14px 0">'+( lang==='pt'?'Dia de descanso. Recuperação ativa.':'Rest day. Active recovery.' )+'</div>';
+    return;
+  }
+  el.innerHTML = (session.exercises||[]).slice(0,4).map((ex,i) => {
+    const key = todayKey+'_ex_'+i;
+    const done = (D.exChecked||{})[key];
+    return `<div class="tw-exercise">
+      <button type="button" aria-label="Marcar exercício como feito" aria-pressed="${done?'true':'false'}" class="tw-check${esc(done?' done':'')}" onclick="toggleExCheckHome(${jsArg(key)},this)">
+        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+      </button>
+      <div class="tw-info"><div class="tw-name">${esc(ex.name)}</div><div class="tw-sets">${esc(ex.sets)}×${esc(ex.reps)} · ${esc(ex.load)}</div></div>
+      <a class="ex-yt-btn" href="https://www.youtube.com/results?search_query=${esc(ex.yt)}" target="_blank">
+        <svg viewBox="0 0 24 24" width="10" height="10"><path d="M23 7s-.3-2-1.2-2.8c-1.1-1.2-2.4-1.2-3-1.3C16.2 2.8 12 2.8 12 2.8s-4.2 0-6.8.2c-.6.1-1.9.1-3 1.3C1.3 5 1 7 1 7S.7 9.1.7 11.2v2c0 2 .3 4.2.3 4.2s.3 2 1.2 2.8c1.1 1.2 2.6 1.1 3.3 1.2C7.2 21.5 12 21.5 12 21.5s4.2 0 6.8-.3c.6-.1 1.9-.1 3-1.3.9-.8 1.2-2.8 1.2-2.8s.3-2.1.3-4.2v-2C23.3 9.1 23 7 23 7zM9.7 15.5V8.3l6.6 3.6-6.6 3.6z"/></svg>
+        YT
+      </a>
+    </div>`;
+  }).join('');
+}
+
+function toggleExCheckHome(key, el) {
+  if (!D.exChecked) D.exChecked = {};
+  D.exChecked[key] = !D.exChecked[key];
+  el.classList.toggle('done', D.exChecked[key]); el.setAttribute('aria-pressed', D.exChecked[key]?'true':'false');
+  const svg = el.querySelector('svg');
+  if (svg) svg.style.display = D.exChecked[key] ? 'block' : 'none';
+  save();
+}

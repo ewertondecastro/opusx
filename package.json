@@ -1,0 +1,13 @@
+{
+  "name": "opusx",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Opus X — app de treino, stamina e nutrição (PWA estático, GitHub Pages)",
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.js\""
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.9",
+    "jsdom": "^25.0.1"
+  }
+}

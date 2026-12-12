@@ -7,3 +7,8 @@ logs/
 # cache local do wrangler (contém id de conta)
 .wrangler/
 cloudflare/.wrangler/
+
+node_modules/
+
+# páginas de apoio para conferência visual (cópias temporárias do index, nunca entram no repo)
+_*.html

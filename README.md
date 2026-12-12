@@ -1,17 +1,55 @@
 # Opus X
 
-App de fitness — single-file HTML hospedado em GitHub Pages.
+App de treino, stamina e nutrição. PWA estático (HTML, CSS e JavaScript sem build), hospedado no GitHub Pages.
 
 Endereço oficial: <https://ewertondecastro.com/opusx/>
 Origem (onde os arquivos ficam): <https://ewertondecastro.github.io/opusx/>
 
 O endereço oficial é um Worker da Cloudflare (`cloudflare/worker.js`) montado na rota
-`ewertondecastro.com/opusx*`, que busca os arquivos do GitHub Pages. Publicar o app
-continua sendo só `git push`; o Worker só muda quando o `worker.js` muda:
+`ewertondecastro.com/opusx*`, que busca os arquivos do GitHub Pages. O Worker só muda quando o
+`worker.js` muda:
 
 ```bash
 cd cloudflare && npx -y wrangler@4 deploy
 ```
+
+## Estrutura
+
+| Pasta | O que tem |
+|---|---|
+| `index.html` | marcação das telas e a ordem de carga dos scripts |
+| `css/` | estilos |
+| `data/` | conteúdo: planos de treino e nutrição, alternativas de exercício, biblioteca de estudo |
+| `core/` | estado, datas, migração de schema, sync, backup, privacidade, IA, progressão |
+| `ui/` | uma tela ou componente por arquivo |
+| `tests/` | suíte automatizada (`node:test` + jsdom, sem rede) |
+| `docs/REFACTOR-V2.md` | diário da refatoração v2, com o que foi feito e o que foi testado |
+
+Os scripts são clássicos (sem módulos, sem bundler), então o app abre direto de um servidor de arquivos.
+
+## Testes
+
+```bash
+npm install
+```
+
+```bash
+npm test
+```
+
+O GitHub Actions (`.github/workflows/test.yml`) roda a mesma suíte em todo pull request.
+
+## Publicar
+
+A `main` é o que está no ar. Ela só muda por merge de pull request com os testes verdes.
+Não existe mais auto-push.
+
+```bash
+./scripts/release.sh "o que mudou"
+```
+
+O script recusa rodar na `main`, roda os testes, atualiza a versão e faz o commit na branch atual.
+Ele não dá push. O push da branch e o pull request são passos manuais.
 
 ## Como funciona o auto-update
 
@@ -20,20 +58,4 @@ cd cloudflare && npx -y wrangler@4 deploy
 3. Se a versão remota mudou, um banner aparece pedindo pra atualizar.
 4. Ao clicar **Atualizar**, o cache é limpo e a página recarrega na versão nova.
 
-A meta é atualizada automaticamente pelo `auto-push.sh` toda vez que ele detecta uma mudança e dá push.
-
-## Auto-push local → GitHub
-
-### Modo manual (rodar em terminal)
-```bash
-./scripts/auto-push.sh
-```
-Deixe rodando em uma aba. Ele vigia o `index.html`, espera 20s sem mudança e dá `commit` + `push` sozinho. `Ctrl+C` pra parar.
-
-### Modo "sempre ligado" (instalar como serviço do macOS)
-```bash
-./scripts/install-auto-push.sh
-```
-Vai rodar no boot e ficar vigiando em background. Logs em `logs/`.
-
-Parar: `launchctl unload ~/Library/LaunchAgents/com.decastro.opusx.autopush.plist`
+A meta é atualizada pelo `scripts/release.sh` a cada versão.

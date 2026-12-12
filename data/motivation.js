@@ -1,0 +1,230 @@
+'use strict';
+// ══════════════════════════════════
+// FRASES DO DIA + JEJUM (cronômetro e histórico)
+// ══════════════════════════════════
+// A frase do topo da Home fica em FRASES, no fim do arquivo. Regra: retomada e ação pequena,
+// nunca culpa, cobrança, arrependimento ou dor como mérito.
+// ("Hoje não dá": ui/today.js, sem argumentos de culpa.)
+
+function toggleFast() { D.fastStart ? endFast() : beginFast(); }
+
+function openManualFast(){
+  const today = TODAY;
+  const d = document.getElementById('mf-date'); if(d) d.value = today;
+  const s = document.getElementById('mf-start'); if(s) s.value = '20:00';
+  const ed = document.getElementById('mf-end-date'); if(ed) ed.value = today;
+  const e = document.getElementById('mf-end'); if(e) e.value = '12:00';
+  openSheet('manual-fast-ov');
+}
+
+function saveManualFast(){
+  const dateVal = document.getElementById('mf-date').value;
+  const startVal = document.getElementById('mf-start').value;
+  const endDateVal = document.getElementById('mf-end-date').value || dateVal;
+  const endVal = document.getElementById('mf-end').value;
+  if(!dateVal || !startVal || !endVal){ toast('Preencha data, início e fim'); return; }
+  const start = new Date(dateVal+'T'+startVal);
+  let end = new Date(endDateVal+'T'+endVal);
+  // fallback: se a data fim não foi preenchida e end ficou antes do início, assume dia seguinte
+  if(end <= start && endDateVal === dateVal) end = new Date(end.getTime() + 86400000);
+  const elapsedMin = Math.floor((end - start)/60000);
+  if(elapsedMin <= 0 || elapsedMin > 365*24*60){ toast('Duração inválida'); return; }
+  const goal = D.fastH || 16;
+  D.fastHistory = D.fastHistory || [];
+  D.fastHistory.push({
+    date: isoDate(start),
+    ts: start.getTime(),
+    endTs: end.getTime(),
+    goal,
+    elapsed: elapsedMin,
+    complete: elapsedMin/60 >= goal,
+    manual: true,
+  });
+  // mantém ordenado por data (mais recente primeiro) e limita
+  D.fastHistory.sort((a,b)=>b.ts-a.ts);
+  D.fastHistory = D.fastHistory.slice(0,60);
+  save();
+  closeSheet('manual-fast-ov');
+  const h = Math.floor(elapsedMin/60), m = elapsedMin%60;
+  toast(`Jejum de ${h}h${m?' '+m+'min':''} adicionado ✓`);
+  renderFastHistory(); renderFastHistory2(); setEl('h-fasts',(D.fastHistory||[]).length);
+}
+
+const FAST_START_MSGS = [
+  'Jejum iniciado. Beba água ao longo das horas.',
+  'Relógio rodando. Se bater tontura ou fraqueza, coma e encerre.',
+  'Iniciado. A fome costuma vir em ondas e passar.',
+];
+const FAST_END_MSGS = [
+  'Jejum encerrado e registrado.',
+  'Encerrado. Coma com calma, comida de verdade.',
+  'Registrado. Comece pela proteína e pelos vegetais.',
+];
+
+function beginFast() {
+  if(!fastingOn()){ toast('O jejum está em modo estudo. Ative a prática na aba Jejum.'); return; }
+  D.fastStart = Date.now(); save();
+  document.getElementById('fast-btn').textContent = tr('fast_end_btn');
+  document.getElementById('fast-btn').classList.remove('btn-gold');
+  document.getElementById('fast-btn').classList.add('btn-red');
+  document.getElementById('fast-badge').className = 'badge badge-green';
+  setEl('fast-badge-txt', tr('fast_active'));
+  document.getElementById('fast-pulse').style.display = '';
+  setEl('t-state', tr('fast_going'));
+  clearInterval(fastTick); fastTick = setInterval(tickFast,1000); tickFast();
+  toast(FAST_START_MSGS[Math.floor(Math.random()*FAST_START_MSGS.length)]);
+}
+
+function endFast(endTsOverride) {
+  const endTs = endTsOverride || Date.now();
+  const elapsed = Math.floor((endTs-D.fastStart)/1000);
+  const goal = D.fastH*3600; const pct = elapsed/goal;
+  track('fast_ended', {goal_h:D.fastH, elapsed_h:Math.round(elapsed/3600), complete:pct>=1});
+  D.fastHistory = D.fastHistory||[];
+  D.fastHistory.unshift({date:isoDate(new Date(D.fastStart)), ts:D.fastStart, endTs:endTs, goal:D.fastH, elapsed:Math.floor(elapsed/60), complete:pct>=1});
+  D.fastHistory = D.fastHistory.slice(0,30);
+  D.fastStart = null; save();
+  clearInterval(fastTick);
+  document.getElementById('fast-btn').textContent = tr('fast_start_btn');
+  document.getElementById('fast-btn').classList.add('btn-gold');
+  document.getElementById('fast-btn').classList.remove('btn-red');
+  document.getElementById('fast-badge').className = 'badge badge-gold';
+  setEl('fast-badge-txt', tr('fast_done'));
+  document.getElementById('fast-pulse').style.display = 'none';
+  setEl('t-state', tr('fast_done')); setEl('fm-rem','—');
+  arcFast(805,1); dotFast(1);
+  document.getElementById('t-arc').style.stroke = 'var(--green)';
+  const now=new Date(endTs), eatH=24-D.fastH, end=new Date(now.getTime()+eatH*3600000);
+  document.getElementById('win-card').classList.add('show');
+  setEl('win-eye',tr('win_eye'));
+  const endMsg = FAST_END_MSGS[Math.floor(Math.random()*FAST_END_MSGS.length)];
+  setEl('win-info', `${esc(tr('win_ended'))} <strong>${esc(fmt12(now))}</strong><br>${esc(lang==='pt'?'Janela:':'Window:')} <strong>${esc(eatH)}h</strong><br>${esc(tr('win_eat_by'))} <strong style="color:var(--gold)">${esc(fmt12(end))}</strong><br><br><span style="color:var(--gold);font-weight:600">${esc(endMsg)}</span><br><br>${esc(tr('win_tip'))}`);
+  updateHomeFast(); renderFastHistory(); setEl('h-fasts',(D.fastHistory||[]).length);
+  toast(endMsg);
+}
+
+function resetFast() {
+  D.fastStart = null; save(); clearInterval(fastTick);
+  document.getElementById('fast-btn').textContent = tr('fast_start_btn');
+  document.getElementById('fast-btn').classList.add('btn-gold');
+  document.getElementById('fast-btn').classList.remove('btn-red');
+  document.getElementById('fast-badge').className = 'badge badge-gold';
+  setEl('fast-badge-txt', tr('fast_ready'));
+  document.getElementById('fast-pulse').style.display = 'none';
+  setEl('t-state',tr('fast_standby')); setEl('t-num','00:00');
+  setEl('fm-rem','—'); setEl('fm-pct','0%');
+  const zp = document.getElementById('t-zone'); if(zp){zp.textContent='';zp.style='background:transparent';}
+  document.getElementById('t-arc').style.stroke = 'var(--gold)';
+  arcFast(805,0); dotFast(0); zoneHL(-1);
+  document.getElementById('win-card').classList.remove('show');
+  updateHomeFast();
+}
+
+function arcFast(c,p){const e=document.getElementById('t-arc');if(e)e.style.strokeDashoffset=c-(c*Math.min(p,1));}
+function dotFast(pct){
+  if(pct<=0||pct>1){document.getElementById('t-dot').setAttribute('r','0');return;}
+  const a=(pct*360-90)*Math.PI/180,r=118;
+  const x=(130+r*Math.cos(a)).toFixed(2), y=(130+r*Math.sin(a)).toFixed(2);
+  const d=document.getElementById('t-dot');
+  d.setAttribute('cx',x);d.setAttribute('cy',y);d.setAttribute('r',pct>=1?'0':'7');d.setAttribute('opacity','1');
+}
+function zoneHL(eh) {
+  let active=-1; ZONES.forEach(z=>{if(z.h<=eh)active=z.h;});
+  document.querySelectorAll('.zone-row').forEach(r=>{r.classList.toggle('active',parseInt(r.dataset.from)===active);});
+}
+function getZone(eh){let z=null; ZONES.forEach(x=>{if(x.h<=eh)z=x;}); return z;}
+
+function tickFast() {
+  if(!D.fastStart) return;
+  const elapsed = Math.floor((Date.now()-D.fastStart)/1000);
+  const goal = D.fastH*3600; const pct = Math.min(elapsed/goal,1); const rem = Math.max(goal-elapsed,0);
+  const hh=Math.floor(elapsed/3600), mm=Math.floor(elapsed%3600/60);
+  setEl('t-num', pad(hh)+':'+pad(mm));
+  setEl('fm-pct', Math.round(pct*100)+'%');
+  const rh=Math.floor(rem/3600), rm=Math.floor(rem%3600/60);
+  setEl('fm-rem', rem>0?rh+'h '+pad(rm)+'m':tr('fast_done'));
+  arcFast(805,pct); dotFast(pct);
+  const edh=hh+mm/60, zone=getZone(edh);
+  const zc={0:'#52A878',4:'#C9A96E',8:'#E05252',12:'#9060B0',18:'#5289C9',24:'#2A5080'};
+  document.getElementById('t-arc').style.stroke = zone?zc[zone.h]:'var(--gold)';
+  if(pct>=1) setEl('t-state',tr('fast_goal_reached'));
+  const zp = document.getElementById('t-zone');
+  if(zone){zp.style.background=zone.color+'18';zp.style.color=zone.color;zp.textContent=tr(zone.ck+'_name');}
+  zoneHL(edh); updateHomeFast(pad(hh)+':'+pad(mm),pct);
+}
+
+function updateHomeFast(ts,pct) {
+  if(D.fastStart){
+    setEl('h-fast-t', ts||'00:00'); setEl('h-fast-s', tr('fast_going'));
+    setEl('h-fast-pct', Math.round((pct||0)*100)+'%');
+    arcSetR('h-fast-arc',163,pct||0);
+  } else {
+    setEl('h-fast-t','—'); setEl('h-fast-s',lang==='pt'?'Não ativo':'Not active');
+    setEl('h-fast-pct','0%'); arcSetR('h-fast-arc',163,0);
+  }
+}
+
+function initFastTimer() {
+  buildTimerTicks(); buildZones();
+  if(D.fastStart){
+    document.getElementById('fast-btn').textContent = tr('fast_end_btn');
+    document.getElementById('fast-btn').classList.remove('btn-gold');
+    document.getElementById('fast-btn').classList.add('btn-red');
+    document.getElementById('fast-badge').className = 'badge badge-green';
+    setEl('fast-badge-txt', tr('fast_active'));
+    document.getElementById('fast-pulse').style.display = '';
+    clearInterval(fastTick); fastTick = setInterval(tickFast,1000); tickFast();
+  }
+}
+
+function renderWeek() {
+  const wrap = document.getElementById('week-strip'); if(!wrap) return;
+  const days = tr('days'), today = new Date().getDay();
+  wrap.innerHTML = days.map((d,i) => `
+    <div class="wd-cell"><div class="wd-day">${esc(d)}</div>
+    <div class="wd-pip${i===today?' today':i<today?' done':''}">${esc(i===today?'●':'·')}</div></div>`).join('');
+  setEl('streak-n', activeDays(D, TODAY, 7).count+'/7');
+}
+
+function renderFastHistory() {
+  const list = document.getElementById('fh-list'); if(!list) return;
+  const hist = D.fastHistory||[];
+  const statsEl = document.getElementById('fh-stats');
+  if(hist.length&&statsEl){const c=hist.filter(h=>h.complete).length;statsEl.textContent=`${c}/${hist.length}`;}
+  if(!hist.length){list.innerHTML=`<div class="empty" style="padding:14px 0">${esc(tr('fh_empty'))}</div>`;return;}
+  list.innerHTML = hist.slice(0,8).map((h,i) => {
+    const hours=(h.elapsed/60).toFixed(1);const pct=Math.min(h.elapsed/60/h.goal,1);
+    const d=new Date(h.ts).toLocaleDateString(lang==='pt'?'pt-BR':'en-US',{month:'short',day:'numeric'});
+    return `<div class="fh-row" onclick="openFastEditEntry(${jsVal(i)})" style="cursor:pointer">
+      <div class="fh-bar-wrap"><div class="fh-bar" style="width:${Math.round(pct*100)}%"></div></div>
+      <div class="fh-info"><div class="fh-date">${esc(d)}</div><div class="fh-dur">${esc(hours)}h / ${esc(h.goal)}h</div></div>
+      <div class="fh-badge-sm ${esc(h.complete?'ok':'partial')}">${esc(h.complete?tr('fh_complete'):tr('fh_partial'))}</div>
+      <div style="margin-left:8px;color:var(--dim);font-size:13px">✎</div>
+    </div>`;
+  }).join('');
+}
+
+// Frase do dia no topo da Home (gira por dia). Sem culpa: retomada e ação pequena.
+const FRASES = [
+  'Hoje conta. Comece pelo primeiro bloco.',
+  'O peso que você levanta hoje é o corpo que você terá amanhã.',
+  'Consistência bate talento quando o talento não é consistente.',
+  'Cada série completa é uma vitória. Some as vitórias.',
+  'Voltou? Ótimo. Um passo agora.',
+  'Dez minutos valem. Faça os dez.',
+  'Um exercício já é treino. Comece por ele.',
+  'Não compare seu progresso. Compare com quem você era ontem.',
+  'Não precisa ser o treino inteiro. Faça a primeira série.',
+  'Recomeçar faz parte do plano. Siga daqui.',
+  'Feito é melhor que perfeito. Apareça. Treine.',
+  'Dia corrido? A versão mínima resolve.',
+  'Legado se constrói uma repetição de cada vez.',
+  'O corpo alcança o que a mente acredita.',
+  'Sem pressa. Só o próximo passo.',
+];
+
+function getDailyFrase() {
+  const day = Math.floor(Date.now() / 86400000);
+  return FRASES[day % FRASES.length];
+}
+
