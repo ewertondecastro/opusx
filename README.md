@@ -5,6 +5,10 @@ App de treino, stamina e nutrição. PWA estático (HTML, CSS e JavaScript sem b
 Endereço oficial: <https://ewertondecastro.com/opusx/>
 Origem (onde os arquivos ficam): <https://ewertondecastro.github.io/opusx/>
 
+Quem abre a origem no navegador é levado para o endereço oficial (`core/moved.js`). Se o aparelho
+tem dados guardados na origem, o app mostra um aviso para exportar antes, em vez de redirecionar.
+Para ficar na origem sem aviso: `?ficar=1`.
+
 O endereço oficial é um Worker da Cloudflare (`cloudflare/worker.js`) montado na rota
 `ewertondecastro.com/opusx*`, que busca os arquivos do GitHub Pages. O Worker só muda quando o
 `worker.js` muda:
