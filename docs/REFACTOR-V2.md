@@ -110,7 +110,7 @@ Legenda: [x] feito e testado · [~] parcial (ver nota) · [ ] pendente
 ## Fase 4 — offline, responsividade e acessibilidade
 - [x] `sw.js`: rede primeiro com cópia de reserva; navegação cai para o cache em 4 s; guarda shell, SDK de login e fontes; nunca intercepta POST, IA, sync, login, telemetria nem a checagem de versão (`?t=`). Registrado só em https ou localhost
 - [x] Boot sem Firebase (`core/auth.js`): abre com a última conta deste aparelho (`opx_last_user`) depois de 4 s sem resposta; sem conta conhecida fica no login com aviso de sem conexão. PostHog só carrega com consentimento
-- [x] Manifest com ícones `any` e `maskable` separados (`icons/maskable-*.png`, gerados por `scripts/make-maskable.py`)
+- [x] Manifest com ícones `any` e `maskable` separados (`icons/maskable-*.png`, gerados por `scripts/make-icons-kettlebell.py`)
 - [x] Viewport sem `user-scalable=no` nem `maximum-scale`; `viewport-fit=cover` e `env(safe-area-inset-*)`; `@media` de 700 px (2 colunas) e 1100 px (navegação lateral); `#coach-fab` abaixo das folhas (z-index 150); `scrollTo(0,0)` ao trocar de página
 - [x] Navegação e controles como `<button>` com foco visível e `aria-*`; `prefers-reduced-motion`; nenhuma fonte de 11 px ou menos; `prompt`, `confirm` e `alert` nativos trocados por folhas (`ui/dialogs.js`); botão EN escondido (`OPUSX_EN_TOGGLE = false`) porque a tradução era parcial
 - [~] Cerca de 40 `<div onclick>` em templates e 26 no `index.html` (contêineres com controles dentro) não viraram `<button>`: `ui/a11y.js` dá papel de botão, foco e Enter/Espaço a eles
