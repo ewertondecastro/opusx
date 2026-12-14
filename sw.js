@@ -126,6 +126,7 @@ self.addEventListener('fetch', e => {
 
   if (sameApp(url)) {
     if (url.searchParams.has('t')) return;                 // checagem de versão: sempre direto na rede
+    if (url.href.indexOf(SCOPE + 'api/') === 0) return;    // backup na nuvem: dado de saúde nunca vai para o cache
     const key = shellKey(req.url);
     if (req.mode === 'navigate') {
       if (key !== SCOPE) return;                           // outro documento dentro do escopo: não é o app, o navegador cuida

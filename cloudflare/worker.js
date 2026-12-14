@@ -1,11 +1,14 @@
 // Serve o Opus X em ewertondecastro.com/opusx, buscando os arquivos
 // do GitHub Pages (ewertondecastro.github.io/opusx), que segue sendo a origem.
-// Publicar o app continua sendo git push; este Worker é só o endereço bonito.
+// Publicar o app continua sendo git push. A única parte com lógica própria é o backup na nuvem,
+// em /opusx/api/backup (backup.mjs), que guarda os dados no D1.
+import { handleBackup } from './backup.mjs';
+
 const MOUNT  = '/opusx';
 const ORIGIN = 'https://ewertondecastro.github.io/opusx';
 
 export default {
-  async fetch(req) {
+  async fetch(req, env) {
     const url = new URL(req.url);
 
     // fora do caminho montado (workers.dev, teste local): manda para o lugar certo
@@ -18,6 +21,7 @@ export default {
     }
 
     const rest = url.pathname.slice(MOUNT.length);
+    if (rest === '/api/backup') return handleBackup(req, env);
     const upstream = await fetch(ORIGIN + rest + url.search, {
       method: req.method,
       headers: req.headers,

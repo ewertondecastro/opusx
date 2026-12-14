@@ -4,6 +4,10 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "observability": { "enabled": true },
+  // backup na nuvem. O database_id entra quando o banco for criado: npx wrangler@4 d1 create opusx-backup
+  "d1_databases": [
+    { "binding": "DB", "database_name": "opusx-backup", "database_id": "A-CRIAR", "migrations_dir": "migrations" }
+  ],
   "routes": [
     { "pattern": "ewertondecastro.com/opusx", "zone_name": "ewertondecastro.com" },
     { "pattern": "ewertondecastro.com/opusx/*", "zone_name": "ewertondecastro.com" },

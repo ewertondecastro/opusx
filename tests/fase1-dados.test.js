@@ -87,45 +87,44 @@ appTest('nutrição: histórico mostra os dias com consumo real registrado', {
 });
 
 // ── 3. Sync ─────────────────────────────────────────────────────
-function gistFetch(remote, calls) {
+// servidor de mentira com uma cópia pronta; a API de verdade é exercitada em tests/backup-nuvem.test.js
+function cloudFetchFake(remote, calls) {
   return async (url, init) => {
     const method = (init && init.method) || 'GET';
     if (calls) calls.push({ url, method, body: init && init.body });
-    if (/api\.github\.com\/gists\/g1$/.test(url) && method === 'GET') {
-      return { ok: true, status: 200, json: async () => ({ id: 'g1', files: { 'opusx-data.json': { content: JSON.stringify(remote) } } }) };
-    }
-    if (/api\.github\.com\/gists/.test(url)) return { ok: true, status: 200, json: async () => ({ id: 'g1' }) };
-    throw new TypeError('offline');
+    if (!/^api\/backup\?/.test(url)) throw new TypeError('offline');
+    const body = method === 'GET' ? { rev: 1, savedAt: remote.savedAt, backup: remote } : { rev: 2 };
+    return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(body)) };
   };
 }
-const SYNC_KEYS = { apex_gist_token_u1: 'tok-de-teste', apex_gist_id_u1: 'g1' };
-const synced = extra => base(Object.assign({ consent: { gist: 1 } }, extra));
+const CLOUD_USER = { uid: 'u1', email: 'teste@example.com', displayName: 'Teste', getIdToken: async () => 'tok' };
+const synced = extra => base(Object.assign({ consent: { cloud: 1 } }, extra));
 
 const R1 = { data: base({ name: 'Ana Nuvem', weightLog: [{ date: '2026-12-09', lbs: 179, ts: ms('2026-12-09T07:00:00') }], lastSavedAt: ms('2026-12-09T21:00:00') }), savedAt: ms('2026-12-09T21:00:00'), version: 1 };
 appTest('sync: o que vem da nuvem é gravado na chave do usuário, não na chave compartilhada',
-  { now: '2026-12-10T09:00:00', storage: Object.assign({ [KEY]: synced({ lastSavedAt: ms('2026-12-08T10:00:00') }) }, SYNC_KEYS), fetch: gistFetch(R1) }, async app => {
+  { now: '2026-12-10T09:00:00', user: CLOUD_USER, storage: { [KEY]: synced({ lastSavedAt: ms('2026-12-08T10:00:00') }) }, fetch: cloudFetchFake(R1) }, async app => {
   assert.strictEqual(app.stored('apex_v2'), null, 'nada na chave compartilhada');
   assert.strictEqual(app.stored(KEY).weightLog.length, 1, 'dado da nuvem persistido na chave do usuário');
 });
 
 const R2 = { data: base({ day: '2026-12-09', exDay: '2026-12-09', water: 96, exChecked: { seg_ex_0: true }, lastSavedAt: ms('2026-12-09T22:00:00') }), savedAt: ms('2026-12-09T22:00:00'), version: 1 };
 appTest('sync: dados de ontem na nuvem não desfazem o reset do dia',
-  { now: '2026-12-10T09:00:00', storage: Object.assign({ [KEY]: synced({ lastSavedAt: ms('2026-12-08T10:00:00'), water: 40 }) }, SYNC_KEYS), fetch: gistFetch(R2) }, async app => {
+  { now: '2026-12-10T09:00:00', user: CLOUD_USER, storage: { [KEY]: synced({ lastSavedAt: ms('2026-12-08T10:00:00'), water: 40 }) }, fetch: cloudFetchFake(R2) }, async app => {
   assert.strictEqual(app.ev('D.water'), 0, 'água de ontem não volta');
   assert.deepStrictEqual(JSON.parse(app.ev('JSON.stringify(D.exChecked||{})')), {}, 'treino de ontem não volta marcado');
 });
 
 const R3 = { data: base({ weightLog: [{ date: '2026-12-08', lbs: 181, ts: ms('2026-12-08T07:00:00') }], lastSavedAt: ms('2026-12-10T08:30:00') }), savedAt: ms('2026-12-10T08:30:00'), version: 1 };
 appTest('sync: registros dos dois aparelhos se juntam em vez de um apagar o outro',
-  { now: '2026-12-10T09:00:00', storage: Object.assign({ [KEY]: synced({ lastSavedAt: ms('2026-12-09T22:00:00'), weightLog: [{ date: '2026-12-09', lbs: 180, ts: ms('2026-12-09T07:00:00') }] }) }, SYNC_KEYS), fetch: gistFetch(R3) }, async app => {
+  { now: '2026-12-10T09:00:00', user: CLOUD_USER, storage: { [KEY]: synced({ lastSavedAt: ms('2026-12-09T22:00:00'), weightLog: [{ date: '2026-12-09', lbs: 180, ts: ms('2026-12-09T07:00:00') }] }) }, fetch: cloudFetchFake(R3) }, async app => {
   assert.deepStrictEqual(Array.from(app.ev('D.weightLog.map(w=>w.date)')), ['2026-12-08', '2026-12-09']);
 });
 
 const calls4 = [];
 const R4 = { data: base({ lastSavedAt: ms('2026-12-10T08:30:00') }), savedAt: ms('2026-12-10T08:30:00'), version: 2, device: { id: 'd-mac', name: 'Mac' } };
 appTest('sync: volta ao app (visibilitychange) puxa de novo e mostra qual aparelho sincronizou por último',
-  { now: '2026-12-10T09:00:00', storage: Object.assign({ [KEY]: synced({ lastSavedAt: ms('2026-12-09T22:00:00') }) }, SYNC_KEYS), fetch: gistFetch(R4, calls4) }, async app => {
-  const gets = () => calls4.filter(c => c.method === 'GET' && /gists\/g1$/.test(c.url)).length;
+  { now: '2026-12-10T09:00:00', user: CLOUD_USER, storage: { [KEY]: synced({ lastSavedAt: ms('2026-12-09T22:00:00') }) }, fetch: cloudFetchFake(R4, calls4) }, async app => {
+  const gets = () => calls4.filter(c => c.method === 'GET' && /api\/backup/.test(c.url)).length;
   const n = gets();
   assert.ok(n >= 1, 'puxou no boot');
   app.advance(10 * 60 * 1000);

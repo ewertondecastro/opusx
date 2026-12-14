@@ -96,7 +96,7 @@ function save() {
   if (_sessionsNeedNorm(D)) { try { normalizeStateSessions(D); } catch (e) {} }
   D.lastSavedAt = Date.now();
   const ok = _persist();
-  try { scheduleGistSync(); } catch (e) {}
+  try { scheduleCloudSync(); } catch (e) {}
   return ok;
 }
 function saveFailed() { return _saveFailed; }
