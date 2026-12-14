@@ -211,7 +211,10 @@ cloudTest('nuvem/app: voltar a uma versão antiga com "Substituir" não é desfe
 
 cloudTest('nuvem/app: traz o histórico do Gist uma vez, só lendo, e o token fica', { storage: { [KEY]: base({ consent: { gist: 1 }, weightLog: [w('2026-12-13', 180)] }), apex_gist_token_u1: 'tok-de-teste', apex_gist_id_u1: 'g1' } }, async (app, c) => {
   const gist = [];
-  c.other = async (url, init) => { gist.push([(init && init.method) || 'GET', url]); return { ok: true, status: 200, json: async () => ({ files: { 'opusx-data.json': { content: JSON.stringify({ savedAt: 5, data: base({ weightLog: [w('2026-10-03', 210)] }) }) } } }) }; };
+  c.other = async (url, init) => {
+    if (!/^https:\/\/api\.github\.com\//.test(url)) throw new TypeError('offline');      // ex.: a checagem de versão do app
+    gist.push([(init && init.method) || 'GET', url]); return { ok: true, status: 200, json: async () => ({ files: { 'opusx-data.json': { content: JSON.stringify({ savedAt: 5, data: base({ weightLog: [w('2026-10-03', 210)] }) }) } } }) };
+  };
   const p = app.ev('enableCloudBackup()'); await tap(app, 'Ligar backup'); assert.strictEqual(await p, true);
   assert.deepStrictEqual(c.latest().data.weightLog.map(x => x.lbs), [210, 180]);
   await app.ev('pullFromCloud()');
