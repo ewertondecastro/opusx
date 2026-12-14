@@ -6,7 +6,7 @@ Endereço oficial: <https://ewertondecastro.com/opusx/>
 Origem (onde os arquivos ficam): <https://ewertondecastro.github.io/opusx/>
 
 Quem abre a origem no navegador é levado para o endereço oficial (`core/moved.js`). Se o aparelho
-tem dados guardados na origem, o app mostra um aviso para exportar antes, em vez de redirecionar.
+tem dados guardados na origem, o app mostra um aviso para fazer o backup antes, em vez de redirecionar.
 Para ficar na origem sem aviso: `?ficar=1`.
 
 O endereço oficial é um Worker da Cloudflare (`cloudflare/worker.js`) montado na rota
@@ -16,6 +16,22 @@ O endereço oficial é um Worker da Cloudflare (`cloudflare/worker.js`) montado 
 ```bash
 cd cloudflare && npx -y wrangler@4 deploy
 ```
+
+## Backup na nuvem
+
+`/opusx/api/backup` é atendido pelo mesmo Worker (`cloudflare/backup.mjs`) e guarda os dados no D1
+(`opusx-backup`). A conta vem do token de login do Firebase, conferido no servidor. Cada gravação é
+uma versão: ficam as 10 últimas e a última de cada dia, por 30 dias com uso. Limites: 1,9 MB por
+backup e 30 contas. As fotos não entram.
+
+Mudou o banco? Crie um arquivo em `cloudflare/migrations/` e rode, antes do `deploy`:
+
+```bash
+cd cloudflare && npx -y wrangler@4 d1 migrations apply opusx-backup --remote
+```
+
+O backup antigo, em Gist do GitHub, só é lido uma vez por aparelho que tenha o token. Nada é gravado
+nem apagado lá.
 
 ## Estrutura
 

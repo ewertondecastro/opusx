@@ -5,9 +5,9 @@
 // que o Worker da Cloudflare busca os arquivos. Quem abrir o endereço antigo vai para o novo.
 //
 // Dados locais não atravessam endereços. Por isso, se este aparelho tem dados guardados no endereço
-// antigo, o app NÃO redireciona sozinho: mostra um aviso para exportar antes de ir.
+// antigo, o app NÃO redireciona sozinho: mostra um aviso para fazer o backup antes de ir.
 //   · sem dados neste aparelho  → vai direto para o endereço novo
-//   · com dados neste aparelho  → aviso com "continuar aqui para exportar" e "ir para o endereço novo"
+//   · com dados neste aparelho  → aviso com "continuar aqui" e "ir para o endereço novo"
 //   · ?ficar=1 na URL           → fica no endereço antigo, sem aviso (saída de emergência)
 //
 // Este arquivo carrega antes de todos os outros, no <head>. Tudo fica dentro de OpusMoved para não
@@ -55,11 +55,11 @@ var OpusMoved = (function () {
       + '<p style="font-size:16px;line-height:1.5;margin:0 0 8px">Os dados deste aparelho ficam guardados no endereço antigo e não vão sozinhos. Para levar:</p>'
       + '<ol style="font-size:16px;line-height:1.5;margin:0 0 20px;padding-left:22px">'
       + '<li>Toque em <strong>Continuar aqui</strong>.</li>'
-      + '<li>No Perfil, toque em <strong>EXPORTAR</strong>.</li>'
-      + '<li>Abra o endereço novo e use <strong>IMPORTAR</strong>.</li>'
+      + '<li>No Perfil, toque em <strong>FAZER BACKUP AGORA</strong>.</li>'
+      + '<li>Abra o endereço novo e entre com a mesma conta.</li>'
       + '</ol>'
-      + '<button type="button" id="moved-stay" style="width:100%;padding:16px;border:none;border-radius:8px;background:#C9A96E;color:#0A0A0A;font-size:14px;font-weight:700;letter-spacing:1px;cursor:pointer;font-family:inherit">CONTINUAR AQUI PARA EXPORTAR</button>'
-      + '<a id="moved-go" style="display:block;margin-top:12px;padding:15px;border:1px solid rgba(201,169,110,.5);border-radius:8px;color:#E8CC99;font-size:14px;font-weight:700;letter-spacing:1px;text-align:center;text-decoration:none">JÁ EXPORTEI, IR PARA O ENDEREÇO NOVO</a>'
+      + '<button type="button" id="moved-stay" style="width:100%;padding:16px;border:none;border-radius:8px;background:#C9A96E;color:#0A0A0A;font-size:14px;font-weight:700;letter-spacing:1px;cursor:pointer;font-family:inherit">CONTINUAR AQUI</button>'
+      + '<a id="moved-go" style="display:block;margin-top:12px;padding:15px;border:1px solid rgba(201,169,110,.5);border-radius:8px;color:#E8CC99;font-size:14px;font-weight:700;letter-spacing:1px;text-align:center;text-decoration:none">JÁ FIZ, IR PARA O ENDEREÇO NOVO</a>'
       + '</div>';
     ov.querySelector('#moved-url').textContent = shown;
     ov.querySelector('#moved-go').setAttribute('href', url);

@@ -84,6 +84,9 @@ async function applyBackup(insp, mode) {
     next = mergeStates(D, insp.state, { localSavedAt: D.lastSavedAt || 0, remoteSavedAt: insp.preview.exportedAt || 0, now: Date.now() });
   }
   next.apiKey = apiKey;
+  const cloudOk = D.consent && D.consent.cloud;                 // restaurar não liga nem desliga o backup deste aparelho
+  next.consent = Object.assign({}, next.consent);
+  if (cloudOk) next.consent.cloud = cloudOk; else delete next.consent.cloud;
   _replaceState(fillDefaults(next));
   rollDay(D, todayISO(), Date.now());
   if (mode === 'replace') {
@@ -94,6 +97,7 @@ async function applyBackup(insp, mode) {
       if (insp.prefs.mode) _lsSet('apex_mode', String(insp.prefs.mode));
     }
   }
+  if (mode === 'replace' && cloudOk) setCloudReplace(true);      // senão o próximo sync traria de volta o que foi substituído
   for (const p of insp.photos || []) { try { await photoPut(p); } catch (e) {} }
   save();
   return true;
@@ -148,30 +152,44 @@ async function importBackup(event) {
   else refreshUI();
 }
 
+// Uma opção por dia (a última gravação do dia), para a lista caber na tela.
+function _versionsByDay(list, max) {
+  const seen = new Set(), out = [];
+  for (const v of list) { const d = isoDate(new Date(v.createdAt)); if (!seen.has(d)) { seen.add(d); out.push(v); } if (out.length >= max) break; }
+  return out;
+}
 async function restoreFromCloud() {
-  if (!getGistToken()) { toast('Ligue o backup primeiro'); openBackupHelp(); return; }
-  if (!(await ensureConsent('gist'))) return;
+  if (!syncEnabled()) { await enableCloudBackup(); return; }
   toast('Buscando o backup…');
   try {
-    const token = getGistToken(); let gistId = getGistId();
-    if (!gistId) { const r = await findExistingOpusGist(token); if (r.ok && r.gistId) { setGistId(r.gistId); gistId = r.gistId; } }
-    if (!gistId) { toast('Nenhum backup encontrado'); return; }
-    const remote = await fetchRemoteBackup(token, gistId);
-    if (remote.status !== 'ok') { toast(remote.status === 'empty' ? 'Backup vazio' : 'Backup não encontrado'); return; }
+    const all = await listCloudVersions();
+    if (!all.length) { toast('Nenhum backup encontrado'); return; }
+    const days = _versionsByDay(all, 7);
+    let rev = days[0].rev;
+    if (days.length > 1) {
+      rev = await uiChoose({
+        title: 'Restaurar da nuvem', text: 'Qual versão você quer?', dismiss: null,
+        options: days.map((v, i) => ({ label: _fmtWhen(v.createdAt) + (i === 0 ? ' (mais recente)' : ''), value: v.rev, kind: i === 0 ? 'primary' : 'ghost' }))
+          .concat([{ label: 'Cancelar', value: null, kind: 'ghost' }]),
+      });
+      if (!rev) return;
+    }
+    const remote = await fetchCloudBackup(rev);
+    if (remote.status !== 'ok') { toast('Este backup não pode ser lido'); return; }
     if (remote.newer) { await uiAlert('O backup da nuvem foi feito por uma versão mais nova do app. Atualize o app neste aparelho.', { title: 'Não restaurado' }); return; }
-    const insp = inspectBackup(JSON.stringify({ data: remote.state, savedAt: remote.savedAt, version: 2, device: remote.device }));
+    const insp = inspectBackup(JSON.stringify({ data: remote.state, savedAt: remote.savedAt, version: 3, device: remote.device }));
     if (!insp.ok) { await uiAlert(insp.error, { title: 'Não restaurado' }); return; }
     const mode = await askRestoreMode(insp, 'Restaurar da nuvem');
     if (!mode) return;
     await applyBackup(insp, mode);
     toast('Dados restaurados ✓');
     refreshUI();
-  } catch (e) { console.warn('[restore]', e && e.message); toast('Falha ao restaurar'); }
+  } catch (e) { console.warn('[restore]', e && e.message); toast('Não consegui restaurar: ' + cloudErrText(e)); }
 }
 
 // Apaga TUDO deste aparelho: estado, chaves auxiliares, fotos (IndexedDB), caches, e encerra a sessão.
 async function wipeAllData() {
-  clearTimeout(_gistTimer);
+  clearTimeout(_cloudTimer);
   try {
     const keys = [];
     for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(apex_|opx_|opusx_)/.test(k)) keys.push(k); }

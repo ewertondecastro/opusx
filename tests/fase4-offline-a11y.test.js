@@ -108,6 +108,8 @@ test('service worker: nunca intercepta nem guarda IA, sincronização, login, te
   untouched('https://api.anthropic.com/v1/messages', 'cors', 'POST');
   untouched('https://api.anthropic.com/v1/messages');
   untouched('https://api.github.com/gists/abc');
+  untouched(SCOPE + 'api/backup');                              // backup: nem sem o ?t=
+  untouched(SCOPE + 'api/backup?t=1', 'cors', 'PUT');
   untouched('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword', 'cors', 'POST');
   untouched('https://us.i.posthog.com/e/');
   untouched('https://www.gstatic.com/outra-coisa/x.js');

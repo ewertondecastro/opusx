@@ -2,7 +2,7 @@
 // ══════════════════════════════════
 // BOOT — ordem de inicialização do app.
 //   1. load()            lê e migra o estado local (nunca lança)
-//   2. pullFromGist()    junta com a nuvem ANTES de qualquer reset diário
+//   2. pullFromCloud()   junta com a nuvem ANTES de qualquer reset diário
 //   3. checkDayRollover  só então zera o que é do dia
 //   4. renders           cada um isolado: um erro numa tela não derruba as outras
 // ══════════════════════════════════
@@ -47,7 +47,7 @@ async function _runAppInit() {
     load();
     // Nuvem primeiro, reset do dia depois: dado antigo da nuvem não desfaz o reset.
     if (typeof syncEnabled === 'function' && syncEnabled()) {
-      try { await pullFromGist(); } catch (e) {}
+      try { await pullFromCloud(); } catch (e) {}
     }
     checkDayRollover({ silent: true });
     _safe(() => typeof initAnalytics === 'function' && initAnalytics(), 'analytics');
@@ -66,6 +66,7 @@ async function _runAppInit() {
     }
     if (!D.onboarded) {
       const ob = document.getElementById('ob-overlay'); if (ob) ob.classList.add('show');
+      _safe(() => { offerCloudRestore().catch(() => {}); }, 'offerCloudRestore');   // não segura o boot
     }
     _startBackgroundChecks();
   } finally {

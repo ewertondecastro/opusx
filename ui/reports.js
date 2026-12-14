@@ -322,8 +322,7 @@ function openStreakDetail() {
 // ══════════════════════════════════
 function openSheet(id){
   const apiF = document.getElementById('api-field'); if(apiF) apiF.value = D.apiKey || '';
-  const gistF = document.getElementById('gist-field'); if(gistF) gistF.value = getGistToken();
-  if(id==='api-ov'){ setSyncStatus(getGistToken() && getGistId() ? 'synced' : 'idle'); renderThemePicker(); }
+  if(id==='api-ov'){ setSyncStatus(syncEnabled() && lastSyncTs() ? 'synced' : 'idle'); renderThemePicker(); }
   document.getElementById(id).classList.add('show');
 }
 function closeSheet(id){document.getElementById(id).classList.remove('show');}

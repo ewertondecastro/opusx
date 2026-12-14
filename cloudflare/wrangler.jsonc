@@ -4,6 +4,10 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "observability": { "enabled": true },
+  // backup na nuvem (backup.mjs)
+  "d1_databases": [
+    { "binding": "DB", "database_name": "opusx-backup", "database_id": "091c8124-7667-4ef8-82eb-a711bed79ef1", "migrations_dir": "migrations" }
+  ],
   "routes": [
     { "pattern": "ewertondecastro.com/opusx", "zone_name": "ewertondecastro.com" },
     { "pattern": "ewertondecastro.com/opusx/*", "zone_name": "ewertondecastro.com" },

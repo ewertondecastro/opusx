@@ -372,12 +372,11 @@ function timeAgoPt(ts){
   const h=Math.floor(m/60); if(h<24) return 'há '+h+'h';
   const d=Math.floor(h/24); return 'há '+d+(d===1?' dia':' dias');
 }
-function lastSyncTs(){ const v=_lsGet(_gistKey('apex_last_sync')); return v?parseInt(v)||0:0; }
+function lastSyncTs(){ const v=_lsGet(_cloudKey('opx_cloud_last')); return v?parseInt(v)||0:0; }
 
 // status de backup na Home: quando foi o último, qual aparelho gravou, e aviso se está desligado
 function renderBackupStatus(){
   const el=document.getElementById('h-backup-bar'); if(!el) return;
-  const hasToken = !!getGistToken();
   const bar = (tone, icon, title, sub, action, arrow) => {
     const c = { red:['rgba(224,82,82,.09)','rgba(224,82,82,.4)','var(--red,#E05252)'], gold:['rgba(201,169,110,.10)','rgba(201,169,110,.45)','var(--gold)'], green:['var(--s1)','rgba(82,168,120,.3)','var(--green)'] }[tone];
     return `<button type="button" onclick="${action}" style="width:calc(100% - 28px);margin:10px 14px 0;background:${esc(c[0])};border:1px solid ${esc(c[1])};border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left;font-family:inherit;min-height:48px">
@@ -386,8 +385,7 @@ function renderBackupStatus(){
       ${arrow?`<span style="color:var(--gold);font-weight:700;font-size:18px" aria-hidden="true">${esc(arrow)}</span>`:''}
     </button>`;
   };
-  if(!hasToken){ el.innerHTML = bar('red','⚠️','Backup desligado','Seus dados estão só neste aparelho. Toque para proteger.','openBackupHelp()','›'); return; }
-  if(!hasConsent('gist')){ el.innerHTML = bar('red','⚠️','Backup em pausa','Confirme o envio dos seus dados para o GitHub para o backup voltar.','confirmSyncConsent()','›'); return; }
+  if(!syncEnabled()){ el.innerHTML = bar('red','⚠️','Backup desligado','Seus dados estão só neste aparelho. Toque para proteger.','enableCloudBackup()','›'); return; }
   if(saveFailed()){ el.innerHTML = bar('red','⚠️','Sem espaço para salvar','O aparelho recusou a gravação. Exporte um backup em Perfil.','openBackupHelp()','›'); return; }
   const ts=lastSyncTs();
   const info=lastSyncInfo();
@@ -396,20 +394,15 @@ function renderBackupStatus(){
   if(stale) el.innerHTML = bar('gold','⚠️','Backup pode estar desatualizado',(ts?'Último: '+timeAgoPt(ts)+(who?' · '+who:'')+'. ':'')+'Toque para sincronizar agora.','syncNow()','↻');
   else el.innerHTML = bar('green','🔒','Backup na nuvem · '+timeAgoPt(ts),(who?'Última gravação: '+who+'. ':'')+'Sincroniza sozinho. Toque para forçar.','syncNow()','');
 }
-async function confirmSyncConsent(){
-  if(await ensureConsent('gist')){ await syncNow(); }
-  renderBackupStatus();
-}
 function openBackupHelp(){
   openSheet('api-ov');
-  setTimeout(()=>{ const g=document.getElementById('gist-field'); if(g) g.scrollIntoView({behavior:'smooth',block:'center'}); }, 220);
+  setTimeout(()=>{ const g=document.getElementById('cloud-section'); if(g) g.scrollIntoView({behavior:'smooth',block:'center'}); }, 220);
 }
 async function syncNow(){
-  if(!getGistToken()){ openBackupHelp(); return; }
-  if(!(await ensureConsent('gist'))) return;
+  if(!syncEnabled()){ await enableCloudBackup(); return; }
   toast('Sincronizando…');
   let ok=false;
-  try{ ok = await pushToGist(); }catch(e){}
+  try{ ok = await pushToCloud(); }catch(e){}
   toast(ok ? 'Sincronizado ✓' : 'Não consegui sincronizar agora');
   if(typeof renderBackupStatus==='function') renderBackupStatus();
   if(typeof renderProfilePage==='function') renderProfilePage();

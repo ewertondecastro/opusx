@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png?v=3">
 <link rel="manifest" href="manifest.webmanifest?v=3">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<meta name="app-version" content="2026-12-12T19:44:34Z">
+<meta name="app-version" content="2026-12-14T19:55:29Z">
 <meta name="app-update-url" content="https://raw.githubusercontent.com/ewertondecastro/opusx/main/index.html">
 <link rel="stylesheet" href="css/app.css">
 <!-- Firebase Auth SDK -->
@@ -1011,7 +1011,7 @@
       <div id="profile-backup-line" style="font-size:12px;margin-bottom:10px;line-height:1.5"></div>
       <button onclick="syncNow()" style="width:100%;padding:14px;background:var(--gold-bg);border:1px solid rgba(201,169,110,.35);border-radius:8px;color:var(--gold);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;margin-bottom:8px;text-align:left">☁️ FAZER BACKUP AGORA</button>
       <button onclick="restoreFromCloud()" style="width:100%;padding:14px;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--mid);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;margin-bottom:8px;text-align:left">⬇️ RESTAURAR DA NUVEM</button>
-      <button onclick="openBackupHelp()" style="width:100%;padding:14px;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--mid);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;margin-bottom:8px;text-align:left">⚙️ CONFIGURAR SYNC (GITHUB)</button>
+      <button onclick="openBackupHelp()" style="width:100%;padding:14px;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--mid);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;margin-bottom:8px;text-align:left">⚙️ CONFIGURAR BACKUP</button>
       <button onclick="exportBackup()" style="width:100%;padding:14px;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--mid);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;margin-bottom:8px;text-align:left" id="profile-export-btn">📤 EXPORTAR DADOS</button>
       <label style="width:100%;padding:14px;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--mid);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;display:block;text-align:left;margin-bottom:8px" id="profile-import-btn">📥 IMPORTAR DADOS<input type="file" accept=".json" onchange="importBackup(event)" style="display:none"></label>
       <button id="opx-check-update-btn" onclick="if(window._opxCheckUpdate)_opxCheckUpdate(this)" style="width:100%;padding:14px;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;color:var(--mid);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;margin-bottom:8px;text-align:left">🔄 VERIFICAR ATUALIZAÇÃO</button>
@@ -1081,20 +1081,19 @@
       <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:10px" id="theme-section-title">TEMA / PALETA</div>
       <div class="theme-picker"></div>
     </div>
-    <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--bdr)">
+    <div id="cloud-section" style="margin-top:20px;padding-top:16px;border-top:1px solid var(--bdr)">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-        <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:700">SYNC EM NUVEM (GIST)</div>
+        <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:700">BACKUP NA NUVEM</div>
         <div id="sync-status" style="font-size:12px;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:1px">desligado</div>
       </div>
       <div style="font-size:12px;color:var(--mid);line-height:1.5;margin-bottom:10px">
-        Cole um <strong>token GitHub</strong> (scope <code style="color:var(--gold)">gist</code>) e seus dados sincronizam em Gist privado entre iPhone, iPad e Mac.
-        <a href="https://github.com/settings/tokens/new?scopes=gist&description=Opus%20X%20Sync" target="_blank" style="color:var(--gold);text-decoration:underline">Criar token →</a>
+        Ligado ao seu login. Entre com a mesma conta no iPhone, iPad ou Mac e seus dados aparecem lá. As fotos não entram.
       </div>
-      <input class="sheet-input" id="gist-field" type="password" placeholder="ghp_…" style="margin-bottom:8px" aria-label="ghp_">
-      <div style="display:flex;gap:8px;margin-bottom:16px">
-        <button class="btn btn-outline" onclick="clearGistToken()" style="flex:1;font-size:12px">DESLIGAR</button>
-        <button class="btn btn-gold" onclick="saveGistToken()" style="flex:2;margin:0;font-size:12px">ATIVAR SYNC</button>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <button class="btn btn-outline" onclick="disableCloudBackup()" style="flex:1;font-size:12px">DESLIGAR</button>
+        <button class="btn btn-gold" onclick="syncNow()" style="flex:2;margin:0;font-size:12px">LIGAR OU SINCRONIZAR</button>
       </div>
+      <button class="btn btn-outline" onclick="deleteCloudBackup()" style="width:100%;font-size:12px;margin-bottom:16px;color:var(--red)">APAGAR BACKUP DA NUVEM</button>
       <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:10px">BACKUP MANUAL</div>
       <div style="display:flex;gap:8px;margin-bottom:16px">
         <button class="btn btn-outline" onclick="exportBackup()" style="flex:1;font-size:12px">EXPORTAR</button>

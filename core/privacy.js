@@ -2,7 +2,7 @@
 // ══════════════════════════════════
 // PRIVACIDADE — nada de saúde sai do aparelho sem um "sim" explícito, por destino.
 //   ai         → Anthropic (coaches, estimativa de comida, relatórios)
-//   gist       → GitHub (backup/sync em Gist privado)
+//   cloud      → Cloudflare (backup/sync, no servidor do Opus X)
 //   telemetry  → PostHog (uso anônimo do app; desligado por padrão)
 // O consentimento fica em D.consent[destino] = timestamp e pode ser retirado em Perfil.
 // ══════════════════════════════════
@@ -14,9 +14,9 @@ const CONSENT_INFO = {
     never: 'Nunca vão seu nome, e-mail, fotos nem o histórico completo.',
     ok: 'Permitir IA',
   },
-  gist: {
+  cloud: {
     title: 'Backup na nuvem',
-    who: 'GitHub (Gist privado da sua conta)',
+    who: 'servidor do Opus X na Cloudflare, ligado ao seu login. Outras contas não leem; quem administra o app tem acesso técnico ao servidor.',
     sends: 'uma cópia dos seus dados do app: perfil, peso, medidas, treinos, jejuns, sono e alimentação.',
     never: 'A chave da IA e as fotos não entram no backup da nuvem.',
     ok: 'Ligar backup',
@@ -55,7 +55,7 @@ async function ensureConsent(kind) {
 // ── Perfil → Privacidade ─────────────────────────────────────────
 const PRIVACY_ROWS = [
   { kind: 'ai', label: 'Coaches de IA', dest: 'Anthropic' },
-  { kind: 'gist', label: 'Backup na nuvem', dest: 'GitHub (Gist privado)' },
+  { kind: 'cloud', label: 'Backup na nuvem', dest: 'Cloudflare (servidor do Opus X)' },
   { kind: 'telemetry', label: 'Estatísticas de uso', dest: 'PostHog, sem dado de saúde' },
 ];
 function renderPrivacyCard() {
@@ -82,14 +82,14 @@ function renderPrivacyCard() {
     </button>`;
 }
 async function togglePrivacy(kind) {
+  if (kind === 'cloud') { if (hasConsent('cloud')) disableCloudBackup(); else await enableCloudBackup(); return; }
   if (hasConsent(kind)) {
     setConsent(kind, false);
     if (kind === 'telemetry' && typeof stopAnalytics === 'function') stopAnalytics();
-    toast(kind === 'gist' ? 'Backup na nuvem em pausa. Seus dados continuam neste aparelho.' : 'Desligado.');
+    toast('Desligado.');
   } else {
     if (!(await ensureConsent(kind))) { renderPrivacyCard(); return; }
     if (kind === 'telemetry' && typeof initAnalytics === 'function') initAnalytics();
-    if (kind === 'gist' && typeof syncNow === 'function' && typeof syncEnabled === 'function' && syncEnabled()) syncNow();
   }
   renderPrivacyCard();
   if (typeof renderBackupStatus === 'function') renderBackupStatus();

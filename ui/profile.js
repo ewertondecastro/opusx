@@ -16,7 +16,7 @@ function renderProfilePage() {
   // Linha de status do backup
   const bl=document.getElementById('profile-backup-line');
   if(bl){
-    const on=(typeof getGistToken==='function')?!!getGistToken():false;
+    const on=(typeof syncEnabled==='function')&&syncEnabled();
     if(!on){ bl.innerHTML='<span style="color:var(--red,#E05252)">⚠️ Backup na nuvem desligado.</span> Seus dados estão só neste aparelho.'; }
     else { const ts=(typeof lastSyncTs==='function')?lastSyncTs():0; const stale=!ts||(Date.now()-ts>24*3600000);
       bl.innerHTML= stale ? `<span style="color:var(--gold)">⚠️ Backup pode estar desatualizado.</span> ${esc(ts?'Último '+timeAgoPt(ts)+'.':'')}` : `<span style="color:var(--green)">✓ Backup na nuvem ${esc(timeAgoPt(ts))}.</span>`; }
