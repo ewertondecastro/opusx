@@ -97,6 +97,7 @@ function save() {
   D.lastSavedAt = Date.now();
   const ok = _persist();
   try { scheduleCloudSync(); } catch (e) {}
+  try { scheduleForjaSync(); } catch (e) {}
   return ok;
 }
 function saveFailed() { return _saveFailed; }

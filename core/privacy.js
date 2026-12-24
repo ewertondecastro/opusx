@@ -4,6 +4,7 @@
 //   ai         → Anthropic (coaches, estimativa de comida, relatórios)
 //   cloud      → Cloudflare (backup/sync, no servidor do Opus X)
 //   telemetry  → PostHog (uso anônimo do app; desligado por padrão)
+//   forja      → FORJA Life (painel pessoal do dono do app; desligado por padrão, precisa de chave)
 // O consentimento fica em D.consent[destino] = timestamp e pode ser retirado em Perfil.
 // ══════════════════════════════════
 const CONSENT_INFO = {
@@ -20,6 +21,13 @@ const CONSENT_INFO = {
     sends: 'uma cópia dos seus dados do app: perfil, peso, medidas, treinos, jejuns, sono e alimentação.',
     never: 'A chave da IA e as fotos não entram no backup da nuvem.',
     ok: 'Ligar backup',
+  },
+  forja: {
+    title: 'Enviar para o FORJA Life',
+    who: 'FORJA Life, o seu painel pessoal. Só entra quem tem a chave que você gerou lá.',
+    sends: 'uma cópia dos seus dados do app: perfil, peso, medidas, treinos, cargas, jejuns, sono e alimentação. Vai de novo a cada mudança.',
+    never: 'A chave da IA, as fotos e as conversas com os coaches não vão. Nada volta do FORJA Life para cá.',
+    ok: 'Continuar',
   },
   telemetry: {
     title: 'Estatísticas de uso',
@@ -56,6 +64,7 @@ async function ensureConsent(kind) {
 const PRIVACY_ROWS = [
   { kind: 'ai', label: 'Coaches de IA', dest: 'Anthropic' },
   { kind: 'cloud', label: 'Backup na nuvem', dest: 'Cloudflare (servidor do Opus X)' },
+  { kind: 'forja', label: 'FORJA Life', dest: 'seu painel pessoal' },
   { kind: 'telemetry', label: 'Estatísticas de uso', dest: 'PostHog, sem dado de saúde' },
 ];
 function renderPrivacyCard() {
@@ -66,7 +75,7 @@ function renderPrivacyCard() {
     return `<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bdr)">
       <div style="flex:1;min-width:0">
         <div style="font-size:15px;color:var(--text);font-weight:600">${esc(r.label)}</div>
-        <div style="font-size:13px;color:var(--dim);margin-top:2px">${esc(on ? 'Ligado' : 'Desligado')} · ${esc(r.dest)}</div>
+        <div style="font-size:13px;color:var(--dim);margin-top:2px">${esc(r.kind === 'forja' && typeof forjaStatusText === 'function' ? forjaStatusText() : on ? 'Ligado' : 'Desligado')} · ${esc(r.dest)}</div>
       </div>
       <button type="button" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="${esc(r.label)}" onclick="togglePrivacy(${jsArg(r.kind)})"
         style="flex-shrink:0;width:56px;height:44px;border:none;background:transparent;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center">
@@ -83,6 +92,7 @@ function renderPrivacyCard() {
 }
 async function togglePrivacy(kind) {
   if (kind === 'cloud') { if (hasConsent('cloud')) disableCloudBackup(); else await enableCloudBackup(); return; }
+  if (kind === 'forja') { if (hasConsent('forja')) disableForja(); else await enableForja(); renderPrivacyCard(); return; }
   if (hasConsent(kind)) {
     setConsent(kind, false);
     if (kind === 'telemetry' && typeof stopAnalytics === 'function') stopAnalytics();

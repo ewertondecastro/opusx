@@ -138,12 +138,12 @@ appTest('telemetria: desligada por padrão, nada carrega; ligada só manda propr
   assert.ok(!/identify/.test(fs.readFileSync(path.join(__dirname, '..', 'core', 'analytics.js'), 'utf8').replace(/\/\/.*$/gm, '').split('!function')[0] + ''), 'sem identify com e-mail');
 });
 
-appTest('privacidade: o Perfil mostra os três destinos desligados e permite ligar e desligar', { now: '2026-12-10T09:00:00', storage: { [KEY]: base() } }, async app => {
+appTest('privacidade: o Perfil mostra os quatro destinos desligados e permite ligar e desligar', { now: '2026-12-10T09:00:00', storage: { [KEY]: base() } }, async app => {
   app.ev(`goPage('profile')`);
   await app.tick(20);
   const sw = () => Array.from(app.document.querySelectorAll('#privacy-card [role="switch"]'));
-  assert.strictEqual(sw().length, 3);
-  assert.deepStrictEqual(sw().map(b => b.getAttribute('aria-checked')), ['false', 'false', 'false']);
+  assert.strictEqual(sw().length, 4);   // IA, backup na nuvem, FORJA Life, estatísticas
+  assert.deepStrictEqual(sw().map(b => b.getAttribute('aria-checked')), ['false', 'false', 'false', 'false']);
   sw()[0].click();
   await app.tick(30);
   app.document.querySelector('.dlg-opts button[data-i="1"]').click();   // "Permitir IA"

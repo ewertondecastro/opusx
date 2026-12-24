@@ -81,12 +81,14 @@ function _startBackgroundChecks() {
     if (document.hidden) return;
     checkDayRollover();
     if (typeof syncOnWake === 'function') syncOnWake();
+    if (typeof scheduleForjaSync === 'function') scheduleForjaSync();
   };
   document.addEventListener('visibilitychange', onWake);
   window.addEventListener('focus', onWake);
   window.addEventListener('pageshow', onWake);
   setInterval(() => { if (!document.hidden) checkDayRollover(); }, 60 * 1000);
   if (typeof startPeriodicSync === 'function') startPeriodicSync();
+  if (typeof scheduleForjaSync === 'function') scheduleForjaSync();
 }
 
 // Service worker: guarda o app para abrir sem rede. Falhar aqui nunca impede o app de abrir.
