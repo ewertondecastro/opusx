@@ -26,7 +26,7 @@ function swEnv() {
       return { async put(k, res) { m.set(kOf(k), res); }, async match(k) { const r = m.get(kOf(k)); return r ? r.clone() : undefined; } }; },
     async keys() { return [...stores.keys()]; }, async delete(n) { return stores.delete(n); },
   };
-  const env = { online: true, now: 1000, stores, handlers, calls, hang: false };
+  const env = { online: true, now: 1000, stores, handlers, calls, hang: false, modes: [] };
   const net = {
     [SCOPE]: () => new Response(INDEX, { status: 200, headers: { 'content-type': 'text/html' } }),
     [SCOPE + 'css/app.css']: () => new Response('body{}', { status: 200 }),
@@ -36,9 +36,10 @@ function swEnv() {
     'https://www.gstatic.com/firebasejs/10.0.0/firebase-app-compat.js': () => new Response('sdk', { status: 200 }),
   };
   env.ver = 1;
-  const fetch = async req => {
+  const fetch = async (req, init) => {
     const url = (typeof req === 'string' ? req : req.url).split('#')[0];
     calls.push(url);
+    env.modes.push({ url, cache: (init && init.cache) || (typeof req === 'object' && req.cache) || 'default' });
     if (env.hang) return new Promise(() => {});
     if (!env.online) throw new TypeError('offline');
     const base = url.replace(/\?(v|_opxv)=[^&]*$/, '');
@@ -87,6 +88,24 @@ test('service worker: online usa a rede primeiro; sem rede abre pela cópia guar
   assert.strictEqual(await (await env.get(SCOPE + 'core/boot.js')).text(), '/*boot v2*/');
   env.now += 31000;
   assert.strictEqual(await (await env.get(SCOPE + 'core/boot.js')).text(), '/*boot v3*/', 'passada a janela, volta a rede primeiro');
+});
+
+test('service worker: arquivos do app sempre conferem com o servidor, sem confiar na cópia do navegador', async () => {
+  const env = swEnv();
+  await env.event('install'); await env.event('activate');
+  env.modes.length = 0;
+  await env.get(SCOPE, 'navigate');
+  await env.get(SCOPE + 'css/app.css');
+  await env.get(SCOPE + 'core/boot.js?v=9');
+  assert.deepStrictEqual(env.modes.map(m => m.cache), ['no-cache', 'no-cache', 'no-cache'], 'página, CSS e script pedem revalidação');
+  // fontes e SDK de login têm versão fixa no endereço: saem do cache do SW, sem ir à rede
+  env.modes.length = 0;
+  await env.get('https://fonts.gstatic.com/s/inter/a.woff2');
+  await env.get('https://www.gstatic.com/firebasejs/10.0.0/firebase-app-compat.js');
+  assert.strictEqual(env.modes.length, 0);
+  // sem rede continua abrindo pela cópia guardada
+  env.online = false;
+  assert.strictEqual(await (await env.get(SCOPE + 'css/app.css')).text(), 'body{}');
 });
 
 test('service worker: rede travada na navegação cai para o cache em 4 s; sem cópia mostra a página "sem conexão"', async () => {

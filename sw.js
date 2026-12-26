@@ -4,6 +4,9 @@
 
    Regras:
    · online: rede primeiro, sempre. Publicou, abriu, está novo. Cada resposta boa atualiza o cache.
+     Os arquivos do app são pedidos com cache 'no-cache': o navegador confere com o servidor antes de usar
+     a cópia dele (a Cloudflare manda guardar por 4 h; sem isso uma publicação levava até 4 h para aparecer).
+     Arquivo que não mudou volta como 304, sem baixar de novo.
    · sem rede (ou rede travada por mais de 4 s na navegação): responde com a última cópia completa,
      e pelos 30 s seguintes os arquivos do app saem do cache, para HTML e scripts serem da mesma versão.
    · a checagem de versão do app (?t=...) passa direto, sem cache. */
@@ -17,6 +20,8 @@ const FONT_CSS_HOST = 'fonts.googleapis.com';
 const FONT_FILE_HOST = 'fonts.gstatic.com';
 const SDK_HOST = 'www.gstatic.com';
 const SCOPE = self.registration ? self.registration.scope : self.location.href.replace(/sw\.js.*$/, '');
+// Confere com o servidor antes de usar a cópia guardada pelo navegador (não confundir com o cache do SW).
+const REVALIDATE = { cache: 'no-cache' };
 let offlineUntil = 0;
 
 // Chave do cache: caminho sem query (?v=2, ?_opxv=...) e com index.html igual à raiz.
@@ -97,7 +102,7 @@ function withTimeout(p, ms) {
 async function networkFirst(req, key, timeoutMs) {
   const cache = await caches.open(SHELL);
   try {
-    const p = fetch(req);
+    const p = fetch(req, REVALIDATE);
     const res = await (timeoutMs ? withTimeout(p, timeoutMs) : p);
     if (res && res.ok) cache.put(key, res.clone()).catch(() => {});
     else if (res && res.status >= 500) { const hit = await cache.match(key); if (hit) return hit; }
