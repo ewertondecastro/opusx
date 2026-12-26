@@ -384,20 +384,20 @@ html:not(.light) .page.on{animation:none}
 }
 
 /* ── Tela de login ──
-   As cores dela estão escritas direto no HTML e são trocadas por script
-   (aba ativa = fundo dourado, inativa = transparent), por isso os !important
-   e o seletor pela palavra "transparent". */
-html:not(.light) #auth-overlay{background:var(--glass-photo-shade),var(--glass-photo) center/cover no-repeat,var(--glass-bg-fallback)!important}
+   Cores de antes mantidas (degradê laranja e roxo, card escuro, dourado na
+   aba ativa e no botão). Aqui entra só a forma do vidro: cantos, borda de
+   luz, pílulas e a fonte. As cores estão escritas direto no HTML e a aba
+   ativa é trocada por script (inativa = transparent). */
 html:not(.light) #auth-overlay,
 html:not(.light) #auth-overlay input,
 html:not(.light) #auth-overlay button{font-family:var(--g-font)!important}
+/* textos pequenos: mesmo branco, só menos apagado para dar leitura */
 html:not(.light) #auth-overlay [style*="rgba(255,255,255,.65)"]{color:var(--g-text-2)!important}
 html:not(.light) #auth-overlay [style*="rgba(255,255,255,.35)"],
 html:not(.light) #auth-overlay [style*="rgba(255,255,255,.3)"]{color:var(--g-text-3)!important}
-/* card */
+/* card: continua escuro, ganha cantos e borda de luz */
 html:not(.light) #auth-overlay > div:nth-of-type(2){
   position:relative;
-  background:var(--g-fill)!important;
   -webkit-backdrop-filter:var(--g-blur)!important;backdrop-filter:var(--g-blur)!important;
   border-color:transparent!important;border-radius:var(--g-radius)!important;
   box-shadow:var(--g-shadow);
@@ -409,28 +409,22 @@ html:not(.light) #auth-overlay > div:nth-of-type(2)::before{
   -webkit-mask-composite:xor;mask-composite:exclude;
   pointer-events:none;
 }
-/* abas ENTRAR / CRIAR CONTA: pílula de vidro, ativa branca */
+/* abas ENTRAR / CRIAR CONTA: pílula; a ativa segue dourada */
 html:not(.light) #auth-overlay div:has(> #auth-tab-in){
-  background:rgba(255,255,255,.1)!important;border-radius:var(--g-nav-radius)!important;padding:4px!important;
+  border-radius:var(--g-nav-radius)!important;padding:4px!important;
 }
 html:not(.light) #auth-tab-in,
 html:not(.light) #auth-tab-up{
   border-radius:32px!important;min-height:44px;letter-spacing:.6px!important;
-  color:var(--g-text-2)!important;
   transition:background var(--g-tab-t) ease,color var(--g-tab-t) ease!important;
 }
-html:not(.light) #auth-tab-in:not([style*="transparent"]),
-html:not(.light) #auth-tab-up:not([style*="transparent"]){
-  background:var(--g-tab-on)!important;color:var(--g-ink)!important;
-}
-/* campos (a cor da borda fica livre: o foco dourado é posto por script) */
-html:not(.light) #auth-overlay input{
-  background:rgba(255,255,255,.08)!important;border-radius:14px!important;
-}
-/* botão principal: pílula branca */
+html:not(.light) #auth-tab-in[style*="transparent"],
+html:not(.light) #auth-tab-up[style*="transparent"]{color:var(--g-text-2)!important}
+/* campos: só os cantos */
+html:not(.light) #auth-overlay input{border-radius:14px!important}
+/* botão principal: pílula, continua dourado */
 html:not(.light) #auth-submit-btn{
-  background:#FFFFFF!important;color:var(--g-ink)!important;
   border-radius:var(--g-btn-radius)!important;box-shadow:var(--g-btn-shadow);
   font-size:17px!important;letter-spacing:.6px!important;min-height:52px;
 }
-html:not(.light) #auth-error{color:var(--red)!important;border-radius:14px!important}
+html:not(.light) #auth-error{border-radius:14px!important}
