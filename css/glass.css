@@ -382,3 +382,49 @@ html:not(.light) .page.on{animation:none}
   html:not(.light) .card::after,html:not(.light) .stat-row::after,html:not(.light) .g-surface::after{transition:none}
   html:not(.light) .nav-tab{transition:none}
 }
+
+/* ── Tela de login ──
+   Cores de antes mantidas (degradê laranja e roxo, card escuro, dourado na
+   aba ativa e no botão). Aqui entra só a forma do vidro: cantos, borda de
+   luz, pílulas e a fonte. As cores estão escritas direto no HTML e a aba
+   ativa é trocada por script (inativa = transparent). */
+html:not(.light) #auth-overlay,
+html:not(.light) #auth-overlay input,
+html:not(.light) #auth-overlay button{font-family:var(--g-font)!important}
+/* textos pequenos: mesmo branco, só menos apagado para dar leitura */
+html:not(.light) #auth-overlay [style*="rgba(255,255,255,.65)"]{color:var(--g-text-2)!important}
+html:not(.light) #auth-overlay [style*="rgba(255,255,255,.35)"],
+html:not(.light) #auth-overlay [style*="rgba(255,255,255,.3)"]{color:var(--g-text-3)!important}
+/* card: continua escuro, ganha cantos e borda de luz */
+html:not(.light) #auth-overlay > div:nth-of-type(2){
+  position:relative;
+  -webkit-backdrop-filter:var(--g-blur)!important;backdrop-filter:var(--g-blur)!important;
+  border-color:transparent!important;border-radius:var(--g-radius)!important;
+  box-shadow:var(--g-shadow);
+}
+html:not(.light) #auth-overlay > div:nth-of-type(2)::before{
+  content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;
+  background:var(--g-edge);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  pointer-events:none;
+}
+/* abas ENTRAR / CRIAR CONTA: pílula; a ativa segue dourada */
+html:not(.light) #auth-overlay div:has(> #auth-tab-in){
+  border-radius:var(--g-nav-radius)!important;padding:4px!important;
+}
+html:not(.light) #auth-tab-in,
+html:not(.light) #auth-tab-up{
+  border-radius:32px!important;min-height:44px;letter-spacing:.6px!important;
+  transition:background var(--g-tab-t) ease,color var(--g-tab-t) ease!important;
+}
+html:not(.light) #auth-tab-in[style*="transparent"],
+html:not(.light) #auth-tab-up[style*="transparent"]{color:var(--g-text-2)!important}
+/* campos: só os cantos */
+html:not(.light) #auth-overlay input{border-radius:14px!important}
+/* botão principal: pílula, continua dourado */
+html:not(.light) #auth-submit-btn{
+  border-radius:var(--g-btn-radius)!important;box-shadow:var(--g-btn-shadow);
+  font-size:17px!important;letter-spacing:.6px!important;min-height:52px;
+}
+html:not(.light) #auth-error{border-radius:14px!important}
