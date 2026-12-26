@@ -1,0 +1,384 @@
+/* ══════════════════════════════════
+   OPUS X — VIDRO LÍQUIDO (modo Escuro)
+   Camada só de visual, carregada depois de app.css.
+   Tudo fica sob html:not(.light): o modo Claro continua igual.
+   O dourado segue como cor de destaque e as paletas (Gold, Rosé,
+   Lavanda, Esmeralda) continuam trocando --gold.
+══════════════════════════════════ */
+
+@property --mx { syntax:'<percentage>'; inherits:false; initial-value:50%; }
+@property --my { syntax:'<percentage>'; inherits:false; initial-value:0%; }
+
+html:not(.light){
+  /* fundo */
+  --glass-bg-fallback: linear-gradient(180deg,#0A1230 0%,#16305A 55%,#0A1428 100%);
+  --glass-photo: none;                 /* trocar por url("...") quando houver foto */
+  --glass-photo-shade: linear-gradient(180deg,rgba(6,10,30,.35),rgba(6,10,30,.55));
+
+  /* texto e linhas */
+  --g-text:   #FFFFFF;
+  --g-text-2: rgba(255,255,255,.78);
+  --g-text-3: rgba(255,255,255,.62);
+  --g-line:   rgba(255,255,255,.2);
+  --g-ink:    #1A2140;               /* texto sobre branco */
+
+  /* destaque quente do design (guardado, o app usa o dourado) */
+  --g-warm-1: #FFB15C;
+  --g-warm-2: #FF8A3D;
+
+  /* categorias */
+  --cat-1:#FF8F5E; --cat-2:#B7A0FF; --cat-3:#7BE6A4; --cat-4:#62B6FF;
+  --cat-5:#FF80AB; --cat-6:#FFC766; --cat-7:#6CE8DF; --cat-8:#E3A4FF;
+
+  /* tipografia */
+  --g-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Segoe UI", sans-serif;
+  --g-title-size: 40px;  --g-title-track: -1.4px;
+  --g-hero-size:  34px;  --g-hero-track:  -1.2px;
+  --g-item-size:  14px;
+  --g-base-size:  15px;
+
+  /* vidro */
+  --g-radius: 22px;
+  --g-pad: 16px;
+  --g-gap: 12px;
+  --g-fill: rgba(255,255,255,.08);
+  --g-blur: blur(18px) saturate(140%);
+  --g-edge: linear-gradient(145deg,rgba(255,255,255,.95),rgba(255,255,255,.18) 26%,rgba(255,255,255,.06) 55%,rgba(255,255,255,.6));
+  --g-shine: radial-gradient(228px at var(--mx) var(--my),rgba(255,255,255,.17),transparent 65%);
+  --g-shadow: 0 10px 30px rgba(1,6,28,.28);
+  --g-sheet: rgba(18,28,64,.78);
+
+  /* componentes */
+  --g-btn-radius: 25px;
+  --g-btn-shadow: 0 8px 23px rgba(1,6,28,.35);
+  --g-btn2-fill: rgba(255,255,255,.13);
+  --g-btn2-radius: 18px;
+  --g-nav-radius: 38px;
+  --g-tab-on: rgba(255,255,255,.94);
+  --g-tag-fill: rgba(255,255,255,.18);
+  --g-tag-radius: 13px;
+  --g-special-fill: rgba(14,20,52,.94);
+  --g-special-edge: linear-gradient(100deg,#FFD9A0,#FF9FC4 45%,#8FD6FF);
+  --g-round: linear-gradient(180deg,rgba(255,255,255,.27),rgba(255,255,255,.12));
+  --g-inner-light: inset 0 1px 0 rgba(255,255,255,.45);
+  --g-icon-shadow: 0 5px 13px rgba(1,6,28,.3);
+  --g-obj-shadow: drop-shadow(0 10px 10px rgba(1,6,28,.45));
+
+  /* movimento */
+  --g-tab-t: .3s;
+  --g-shine-t: .4s;
+
+  /* variáveis do app redefinidas: assim os estilos escritos direto no HTML
+     e nos scripts (background:var(--s1), border:var(--bdr)…) viram vidro */
+  --bg:   #0A1230;
+  --s1:   var(--g-fill);
+  --s2:   rgba(255,255,255,.05);   /* camadas internas fracas: o contraste não cai quando um vidro fica dentro de outro */
+  --s3:   rgba(255,255,255,.09);
+  --bdr:  var(--g-line);
+  --bdr2: rgba(255,255,255,.32);
+  --text: var(--g-text);
+  --mid:  var(--g-text-2);
+  --dim:  var(--g-text-3);
+  --r:    var(--g-radius);
+  --rs:   14px;
+  --sh:   var(--g-shadow);
+  --red:  #FF7A7A;
+  --green:#7BE6A4;
+  --blue: #62B6FF;
+}
+
+/* ── Fundo fixo ── */
+html:not(.light) body{
+  background:#0A1230;
+  font-family:var(--g-font);
+  font-size:var(--g-base-size);
+  font-weight:500;
+}
+html:not(.light) body::before{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:var(--glass-photo-shade),var(--glass-photo) center/cover no-repeat,var(--glass-bg-fallback);
+}
+html:not(.light) .btn,
+html:not(.light) input,
+html:not(.light) textarea,
+html:not(.light) select,
+html:not(.light) button{font-family:var(--g-font)}
+
+/* ── Tipografia ── */
+html:not(.light) .page-title{font-family:var(--g-font);font-weight:700;font-size:var(--g-title-size);letter-spacing:var(--g-title-track)!important;line-height:1.05}
+html:not(.light) .hero-name{font-family:var(--g-font);font-weight:700;font-size:var(--g-title-size);letter-spacing:var(--g-title-track)!important;line-height:1.05}
+html:not(.light) .sheet-title{font-family:var(--g-font);font-weight:700;font-size:var(--g-hero-size);letter-spacing:var(--g-hero-track)!important;line-height:1.1}
+/* textos que usavam Bebas Neue (no CSS, no HTML e nos scripts) */
+html:not(.light) [style*="Bebas Neue"],
+html:not(.light) .act-name,
+html:not(.light) .btn-executed,
+html:not(.light) .celeb-title,
+html:not(.light) .custom-input,
+html:not(.light) .day-nav-label,
+html:not(.light) .evo-big,
+html:not(.light) .evo-kpis strong,
+html:not(.light) .ex-load,
+html:not(.light) .fast-mini-t,
+html:not(.light) .fast-time-display,
+html:not(.light) .fh-dur,
+html:not(.light) .fm-val,
+html:not(.light) .fmr-c,
+html:not(.light) .food-kcal,
+html:not(.light) .gym-name,
+html:not(.light) .gym-pct,
+html:not(.light) .gym-run span,
+html:not(.light) .gym-setn,
+html:not(.light) .gym-val,
+html:not(.light) .hab-val,
+html:not(.light) .hero-name,
+html:not(.light) .hist-val,
+html:not(.light) .hrl-val,
+html:not(.light) .load-inp,
+html:not(.light) .meal-block-kcal,
+html:not(.light) .ob-input-big,
+html:not(.light) .ob-logo,
+html:not(.light) .ob-title,
+html:not(.light) .page-title,
+html:not(.light) .profile-avatar-placeholder,
+html:not(.light) .profile-stat-val,
+html:not(.light) .proto-ratio,
+html:not(.light) .report-metric-val,
+html:not(.light) .rest-timer-num,
+html:not(.light) .rf-num,
+html:not(.light) .ring-big-num,
+html:not(.light) .rir-btn strong,
+html:not(.light) .rx-meta,
+html:not(.light) .s-f input,
+html:not(.light) .s-meta span,
+html:not(.light) .session-title,
+html:not(.light) .sheet-title,
+html:not(.light) .st-clock,
+html:not(.light) .st-head,
+html:not(.light) .stat-val{
+  font-family:var(--g-font)!important;font-weight:700!important;letter-spacing:-.03em!important;
+}
+html:not(.light) .card-title{font-size:var(--g-item-size);font-weight:600;letter-spacing:.2px}
+
+/* ── Cabeçalhos: sem a faixa escura, o fundo aparece ── */
+html:not(.light) .page-hd,
+html:not(.light) .home-hero,
+html:not(.light) .nutrition-hd,
+html:not(.light) .fast-page-hero,
+html:not(.light) .workout-hd,
+html:not(.light) [style*="linear-gradient(180deg,var(--s1) 0%,transparent 100%)"]{
+  background:none!important;border-bottom-color:transparent!important;
+}
+
+/* ── Card de vidro ── */
+html:not(.light) .card,
+html:not(.light) .stat-row,
+html:not(.light) .g-surface{
+  position:relative;isolation:isolate;
+  background:var(--g-fill)!important;
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+  border-color:transparent!important;
+  border-radius:var(--g-radius)!important;
+  box-shadow:var(--g-shadow);
+}
+html:not(.light) .card{padding:var(--g-pad);margin-bottom:var(--g-gap)}
+html:not(.light) .stat-row{gap:0;margin-bottom:var(--g-gap)}
+html:not(.light) .stat-cell{background:transparent;min-width:0;padding-left:6px;padding-right:6px}
+html:not(.light) .stat-lbl{letter-spacing:.4px}
+html:not(.light) .stat-cell+.stat-cell{border-left-color:var(--g-line)}
+
+/* borda de luz e brilho no topo (o brilho segue o mouse, ver js glass) */
+html:not(.light) .card::before,
+html:not(.light) .stat-row::before,
+html:not(.light) .g-surface::before,
+html:not(.light) .nav::before{
+  content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;
+  background:var(--g-edge);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  pointer-events:none;z-index:2;
+}
+html:not(.light) .card::after,
+html:not(.light) .stat-row::after,
+html:not(.light) .g-surface::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;
+  background:var(--g-shine);
+  pointer-events:none;z-index:-1;
+  transition:--mx var(--g-shine-t) ease,--my var(--g-shine-t) ease;
+}
+
+/* superfícies desenhadas direto no HTML/scripts com fundo var(--s1):
+   viram vidro (desfoque e sem borda escura), sem pseudo-elementos
+   para não mexer em nada posicionado dentro delas */
+html:not(.light) [style*="background:var(--s1)"]{
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+}
+html:not(.light) [style*="background:var(--s1)"][style*="border-radius:var(--r)"]{
+  border-color:rgba(255,255,255,.22)!important;
+  box-shadow:var(--g-shadow),inset 0 1px 0 rgba(255,255,255,.28);
+}
+
+/* ── Botões ── */
+/* principal: pílula branca */
+html:not(.light) .btn{border-radius:var(--g-btn2-radius);letter-spacing:.6px}
+html:not(.light) .btn-gold,
+html:not(.light) button[style*="background:var(--gold)"]{
+  background:#FFFFFF!important;color:var(--g-ink)!important;
+  border-radius:var(--g-btn-radius)!important;box-shadow:var(--g-btn-shadow)!important;
+}
+html:not(.light) .btn-gold:hover{background:#F2F4FA!important}
+/* secundário */
+html:not(.light) .btn-outline{
+  background:var(--g-btn2-fill);border-color:transparent;color:var(--g-text);
+  border-radius:var(--g-btn2-radius);
+}
+html:not(.light) .btn-outline:hover{background:rgba(255,255,255,.2);color:var(--g-text);border-color:transparent}
+html:not(.light) .btn-red,html:not(.light) .btn-green{border-radius:var(--g-btn2-radius)}
+/* especial (classe opcional .btn-special, sem uso automático) */
+html:not(.light) .btn-special{
+  position:relative;background:var(--g-special-fill);color:var(--g-text);
+  border:1.5px solid transparent;border-radius:var(--g-btn-radius);
+  background-clip:padding-box;
+}
+html:not(.light) .btn-special::before{
+  content:'';position:absolute;inset:-1.5px;border-radius:inherit;padding:1.5px;
+  background:var(--g-special-edge);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;
+}
+/* botões redondos do topo */
+html:not(.light) .cfg-btn{
+  width:44px;height:44px;border-radius:50%;
+  background:var(--g-round);border-color:transparent;
+  box-shadow:var(--g-inner-light),var(--g-icon-shadow);
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+}
+html:not(.light) .top-btn{
+  border-radius:var(--g-btn2-radius);background:var(--g-round);border-color:transparent;
+  color:var(--g-text);box-shadow:var(--g-inner-light);
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+}
+html:not(.light) .day-nav{border-bottom-color:transparent}
+html:not(.light) .day-nav-btn{
+  border-radius:var(--g-btn2-radius);background:var(--g-btn2-fill);border-color:transparent;color:var(--g-text);
+}
+
+/* ── Etiquetas ── */
+html:not(.light) .badge{border-radius:var(--g-tag-radius);padding:4px 10px;letter-spacing:.6px}
+
+/* ── Menu: pílula de vidro ── */
+html:not(.light) .nav{
+  left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom));
+  padding:6px;gap:2px;
+  background:rgba(12,20,52,.62);
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+  border-top:0;border-radius:var(--g-nav-radius);
+  box-shadow:var(--g-shadow);
+}
+html:not(.light) .nav-tab{
+  position:relative;z-index:3;border-radius:32px;min-height:52px;
+  color:var(--g-text-2);
+  transition:background var(--g-tab-t) ease,color var(--g-tab-t) ease;
+}
+html:not(.light) .nav-tab.on{background:var(--g-tab-on);color:var(--g-ink)}
+html:not(.light) .nav-tab.on svg{transform:none}
+
+/* ── Folhas (sheets) e janelas ── */
+html:not(.light) .overlay{background:rgba(3,8,28,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html:not(.light) .sheet{
+  position:relative;
+  background:var(--g-sheet);
+  -webkit-backdrop-filter:blur(28px) saturate(140%);backdrop-filter:blur(28px) saturate(140%);
+  border-color:rgba(255,255,255,.22);border-radius:var(--g-radius) var(--g-radius) 0 0;
+  box-shadow:var(--g-shadow),inset 0 1px 0 rgba(255,255,255,.4);
+}
+html:not(.light) .toast{
+  background:rgba(255,255,255,.94);color:var(--g-ink);border-color:transparent;
+  border-radius:var(--g-btn-radius);box-shadow:var(--g-btn-shadow);font-weight:600;
+}
+html:not(.light) .hist-tab{background:transparent}
+
+/* ── Campos ── */
+html:not(.light) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html:not(.light) textarea,
+html:not(.light) select{
+  background-color:rgba(255,255,255,.08);border-color:var(--g-line);color:var(--g-text);
+  border-radius:14px;
+}
+html:not(.light) input::placeholder,html:not(.light) textarea::placeholder{color:rgba(255,255,255,.55)}
+html:not(.light) select option{background:#16305A;color:#fff}
+
+/* ── Anéis de progresso: trilho de vidro ── */
+html:not(.light) .ring-wrap svg circle:first-of-type,
+html:not(.light) .fmr svg circle:first-of-type{stroke:rgba(255,255,255,.16)}
+html:not(.light) .ring-big-num{font-size:44px}
+
+/* ── Treino em tela cheia (Modo Academia) ── */
+html:not(.light) #gym-ov,
+html:not(.light) .ob-overlay{background:var(--glass-photo-shade),var(--glass-bg-fallback)}
+html:not(.light) .gym-nav{
+  background:rgba(12,20,52,.62);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+  border-top-color:transparent;
+}
+
+/* ── Ilustrações e ícones (classes opcionais) ── */
+html:not(.light) .g-object{filter:var(--g-obj-shadow)}
+html:not(.light) .g-icon{
+  width:39px;height:39px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;
+  box-shadow:var(--g-inner-light),var(--g-icon-shadow);
+}
+
+/* ── Entrada dos cards em sequência (só quando a página abre) ── */
+@keyframes glassIn{
+  from{opacity:0;transform:translateY(2.2rem) scale(.97)}
+  to{opacity:1;transform:none}
+}
+html:not(.light) .page.g-enter > *{animation:glassIn .6s cubic-bezier(.2,.7,.2,1) both}
+html:not(.light) .page.g-enter > *:nth-child(2){animation-delay:.05s}
+html:not(.light) .page.g-enter > *:nth-child(3){animation-delay:.1s}
+html:not(.light) .page.g-enter > *:nth-child(4){animation-delay:.15s}
+html:not(.light) .page.g-enter > *:nth-child(5){animation-delay:.2s}
+html:not(.light) .page.g-enter > *:nth-child(6){animation-delay:.25s}
+html:not(.light) .page.g-enter > *:nth-child(7){animation-delay:.3s}
+html:not(.light) .page.g-enter > *:nth-child(n+8){animation-delay:.35s}
+html:not(.light) .page.on{animation:none}
+
+/* ── Celular: uma coluna, sem rolagem lateral ── */
+@media (max-width:900px){
+  html:not(.light) body{font-size:var(--g-base-size)}
+  html:not(.light) .page{overflow-x:clip}
+}
+
+/* ── Desktop: barra de vidro larga no rodapé e grade mais larga ── */
+@media (min-width:901px){
+  html:not(.light){--g-base-size:13px}
+}
+@media (min-width:1100px){
+  html:not(.light) body{padding-left:0}
+  html:not(.light) .nav{
+    top:auto;bottom:18px;left:50%;right:auto;width:min(760px,calc(100vw - 48px));
+    transform:translateX(-50%);
+    flex-direction:row;justify-content:center;gap:4px;padding:6px;
+    border-right:0;
+  }
+  html:not(.light) .nav-tab{flex:1 1 0;flex-direction:row;justify-content:center;gap:8px;padding:10px 12px;width:auto}
+  html:not(.light) .nav-tab.on{background:var(--g-tab-on)}
+  html:not(.light) .page{max-width:1240px;padding-bottom:120px}
+  html:not(.light) .cfg-btn{left:max(14px,env(safe-area-inset-left))}
+  html:not(.light) #coach-fab{bottom:104px!important}
+  html:not(.light) #rest-float{bottom:96px}
+  html:not(.light) .toast{bottom:100px}
+  html:not(.light) #gym-ov{left:0}
+  html:not(.light) .gym-nav{left:50%}
+  /* Home: 4 colunas com cards da mesma altura */
+  html:not(.light) .hb-wrap{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--g-gap);padding:0 14px;align-items:stretch}
+  html:not(.light) .hb-wrap > *{display:flex;flex-direction:column}
+  html:not(.light) .hb-wrap > * > *{flex:1;margin-left:0!important;margin-right:0!important}
+  html:not(.light) #evo-panel{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* ── Menos movimento ── */
+@media (prefers-reduced-motion:reduce){
+  html:not(.light) .page.g-enter > *{animation:none!important}
+  html:not(.light) .card::after,html:not(.light) .stat-row::after,html:not(.light) .g-surface::after{transition:none}
+  html:not(.light) .nav-tab{transition:none}
+}

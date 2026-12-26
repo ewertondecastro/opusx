@@ -27,7 +27,7 @@ function applyMode(mode){
   document.documentElement.classList.toggle('light', light);
   _lsSet('apex_mode', light?'light':'dark');
   const tc = document.querySelector('meta[name="theme-color"]');
-  if(tc) tc.content = light ? '#F2EEE4' : '#080A0C';
+  if(tc) tc.content = light ? '#F2EEE4' : '#0A1230';
 }
 function setMode(mode){
   applyMode(mode);
