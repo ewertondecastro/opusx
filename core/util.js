@@ -121,6 +121,13 @@ function safeParse(str, fallback) {
   if (typeof str !== 'string' || !str) return fallback === undefined ? null : fallback;
   try { return JSON.parse(str); } catch (e) { return fallback === undefined ? null : fallback; }
 }
+// Reps das séries feitas com a carga de trabalho (a maior do dia). `e` é um registro de D.progLog.
+// e.loads só existe quando as séries tiveram cargas diferentes; série sem carga anotada vale como a de trabalho.
+function workReps(e) {
+  if (!Array.isArray(e.loads) || e.loads.length !== e.reps.length) return e.reps;
+  const w = e.reps.filter((_, i) => e.loads[i] == null || e.loads[i] >= e.load);
+  return w.length ? w : e.reps;
+}
 function isPlainObject(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
 
 // ── localStorage que nunca lança (modo privado, cota, storage bloqueado) ──
@@ -138,6 +145,6 @@ if (typeof module === 'object' && module.exports) {
     escapeHtml, esc, jsArg, jsJson, jsVal, richText, safeUrl,
     isoDate, todayISO, isISODate, parseISO, addDaysISO, diffDaysISO, legacyDateToISO, anyDateToISO,
     weekStartISO, isoWeekKey, fmtDateShort, fmtDateLong,
-    LB_PER_KG, lbToKg, kgToLb, clamp, num, safeParse, isPlainObject,
+    LB_PER_KG, lbToKg, kgToLb, clamp, num, safeParse, isPlainObject, workReps,
   };
 }

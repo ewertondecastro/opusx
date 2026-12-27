@@ -123,10 +123,8 @@ function gymToggleCardio() {
 function gymRir(nameEnc, val, btn) { rateRir(nameEnc, val, btn); }
 async function gymFinish() {
   const sess = _gymSess(); if (!sess) { closeGym(); return; }
-  const before = (D.workoutHistory || []).length;
-  if (sess.src === 'plan') await logSession(sess.day);
-  else await logCustomSession(sess.id);
-  if ((D.workoutHistory || []).length > before) { stopRestTimer(); closeGym(); }
+  const saved = sess.src === 'plan' ? await logSession(sess.day) : await logCustomSession(sess.id);
+  if (saved) { stopRestTimer(); closeGym(); }
   else if (_gym) renderGym();       // escolheu continuar treinando
 }
 

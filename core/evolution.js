@@ -5,6 +5,8 @@
 //   · volume semanal por grupo muscular contra a faixa útil e o teto
 //   · resumo da semana: o que funcionou, onde travou e 1 ajuste prático
 // ══════════════════════════════════════════════════════════════
+var _EU = (typeof module === 'object' && module.exports) ? require('./util.js') : null;
+var _evWorkReps = _EU ? _EU.workReps : workReps;
 const EVO_BAND = [10, 20];                    // séries por grupo na semana: faixa útil e teto
 const EVO_MUSCLE_LABEL = { peito: 'Peito', costas: 'Costas', ombro: 'Ombro', biceps: 'Bíceps', triceps: 'Tríceps', quadriceps: 'Quadríceps', posterior: 'Posterior', gluteo: 'Glúteo', panturrilha: 'Panturrilha', abdomen: 'Abdômen' };
 
@@ -25,7 +27,8 @@ function e1rmSeries(hist) {
   const out = [];
   (Array.isArray(hist) ? hist : []).forEach(e => {
     if (!e || !_evISO(e.date) || !(e.load > 0) || !Array.isArray(e.reps) || !e.reps.length) return;
-    const v = epley1RM(e.load, Math.max.apply(null, e.reps.filter(x => x > 0).concat([0])));
+    const own = Array.isArray(e.loads) && e.loads.length === e.reps.length;      // cada série com a própria carga
+    const v = Math.max.apply(null, e.reps.map((r, i) => epley1RM(own && e.loads[i] != null ? e.loads[i] : e.load, r) || 0));
     if (v) out.push({ date: e.date, e1rm: v, load: e.load, partial: !!e.partial });
   });
   return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
@@ -62,7 +65,7 @@ function stallCount(hist) {
   let n = 0;
   for (let i = h.length - 1; i > 0; i--) {
     const a = h[i - 1], b = h[i];
-    const up = (b.load || 0) > (a.load || 0) || ((b.load || 0) === (a.load || 0) && Math.min.apply(null, b.reps) > Math.min.apply(null, a.reps));
+    const up = (b.load || 0) > (a.load || 0) || ((b.load || 0) === (a.load || 0) && Math.min.apply(null, _evWorkReps(b)) > Math.min.apply(null, _evWorkReps(a)));
     if (up) break;
     n++;
   }

@@ -442,6 +442,11 @@ function partialToast(reason) {
   toast(reason==='pain' ? 'Sessão parcial salva. A próxima vem mais leve. Dor aguda ou que não passa pede avaliação.' : 'Sessão parcial salva. Sem cobrança: a próxima repete a meta.');
 }
 
+// Guarda a sessão no histórico (mais nova primeiro). Usada pelo plano padrão e pelo personalizado.
+function addWorkoutHistory(rec) {
+  D.workoutHistory = [rec].concat(D.workoutHistory || []).slice(0, WORKOUT_HISTORY_MAX);
+}
+// Devolve true quando a sessão foi registrada (false/undefined: a pessoa escolheu continuar treinando).
 async function logSession(dayKey) {
   const sfKey = dayKey+'_session_fb';
   const sfEl = document.getElementById('sfb-'+sfKey);
@@ -465,16 +470,15 @@ async function logSession(dayKey) {
   track('workout_logged', {day:dayKey, done, total, complete:done===total});
   const _woStartTs = (D.woSessionStart||{})[TODAY] || null;
   const _woEndTs = Date.now();
-  if(!D.workoutHistory) D.workoutHistory=[];
-  D.workoutHistory.unshift({
+  addWorkoutHistory({
     date:TODAY, ts:Date.now(), day:dayKey,
     title:session.title, done, total, complete:done===total,
     partial: done<total, reason: reason||undefined, minimal: minimal||undefined,
     feedback:(D.sessionFeedback||{})[sfKey]||'',
     startTs: _woStartTs, endTs: _woEndTs
   });
-  D.workoutHistory = D.workoutHistory.slice(0,60);
   save(); if(reason) partialToast(reason); else toast(minimal ? 'Versão mínima registrada. Conta como dia ativo.' : tr('t_wo_logged')); renderWorkoutHistory();
   if(typeof renderHomeBlocks==='function') renderHomeBlocks();
   if(reason && typeof refreshWorkoutViews==='function') refreshWorkoutViews();
+  return true;
 }
