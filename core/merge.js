@@ -11,12 +11,14 @@
 //   • marcações do treino de hoje → união quando os dois lados estão no mesmo dia
 //   • configurações e perfil → vale o lado que salvou por último
 //   • exclusões viajam como lápides (D.tomb), senão o registro apagado voltaria do outro aparelho
+//   • cargas em unidades diferentes (lb/kg) → o lado mais velho é convertido antes de juntar
 //   • segredos (apiKey) nunca entram: ficam sempre com o valor local
 // ══════════════════════════════════
 var _MU = (typeof module === 'object' && module.exports) ? require('./util.js') : null;
 var _mIsObj = _MU ? _MU.isPlainObject : isPlainObject;
 
 const MERGE_LOCAL_ONLY = ['apiKey'];
+const WORKOUT_HISTORY_MAX = 3000;      // uns 10 anos de treino; só protege o tamanho do backup
 const TOMB_KEEP_MS = 120 * 86400000;
 
 // asc = mais novo no fim (push) · desc = mais novo no começo (unshift)
@@ -26,7 +28,7 @@ const MERGE_ARRAYS = {
   bfLog:            { id: 'date', order: 'asc' },
   nutritionHistory: { id: 'date', order: 'desc', cap: 400 },
   fastHistory:      { id: 'ts',   order: 'desc', cap: 600 },
-  workoutHistory:   { id: 'ts',   order: 'desc', cap: 200 },
+  workoutHistory:   { id: 'ts',   order: 'desc', cap: WORKOUT_HISTORY_MAX },
   cardioLog:        { id: 'ts',   order: 'asc',  cap: 600 },
   volumeLog:        { id: 'date+ex', order: 'asc', cap: 800 },
   reports:          { id: 'ts',   order: 'desc', cap: 60 },
@@ -165,15 +167,26 @@ function _mergeExtraFoods(a, b, tomb) {
   return out;
 }
 
+// cópia do estado com as cargas na unidade pedida (progression.js carrega depois deste arquivo: busca na hora do uso)
+function _inUnit(state, unit) {
+  const conv = _MU ? require('./progression.js').convertLoads : convertLoads;
+  const copy = JSON.parse(JSON.stringify(state));
+  conv(copy, unit);
+  return copy;
+}
+
 // local/remote: objetos de estado JÁ migrados para o mesmo schema.
 // meta: { localSavedAt, remoteSavedAt, now }
 function mergeStates(local, remote, meta) {
   meta = meta || {};
-  const L = _mIsObj(local) ? local : {};
-  const R = _mIsObj(remote) ? remote : {};
+  let L = _mIsObj(local) ? local : {};
+  let R = _mIsObj(remote) ? remote : {};
   const lAt = meta.localSavedAt != null ? meta.localSavedAt : (L.lastSavedAt || 0);
   const rAt = meta.remoteSavedAt != null ? meta.remoteSavedAt : (R.lastSavedAt || 0);
   const remoteNewer = rAt > lAt;
+  if (L.loadUnit && R.loadUnit && L.loadUnit !== R.loadUnit) {
+    if (remoteNewer) L = _inUnit(L, R.loadUnit); else R = _inUnit(R, L.loadUnit);
+  }
   const newer = remoteNewer ? R : L, older = remoteNewer ? L : R;
   const tomb = mergeTombs(L.tomb, R.tomb, meta.now);
 
@@ -234,5 +247,5 @@ function addTomb(state, coll, id, nowMs) {
 }
 
 if (typeof module === 'object' && module.exports) {
-  module.exports = { mergeStates, mergeRecordArray, mergeTombs, addTomb, MERGE_ARRAYS, MERGE_LOCAL_ONLY };
+  module.exports = { mergeStates, mergeRecordArray, mergeTombs, addTomb, MERGE_ARRAYS, MERGE_LOCAL_ONLY, WORKOUT_HISTORY_MAX };
 }

@@ -1,5 +1,7 @@
 'use strict';
 // ═══════════ MOTOR DE DUPLA PROGRESSÃO ═══════════
+var _PU = (typeof module==='object' && module.exports) ? require('./util.js') : null;
+var _workReps = _PU ? _PU.workReps : workReps;
 // Regra: topo da faixa em todas as séries → sobe carga e recomeça no mínimo da faixa.
 // Dentro da faixa → mesma carga, +1 rep. Abaixo → mantém (ou alivia se foi difícil).
 // 3 sessões sem subir carga nem reps → trocar exercício. Peso corporal → reps, depois +1 série.
@@ -35,29 +37,48 @@ function _convLoadStr(s, toUnit){
 }
 function convertLoads(st, toUnit){
   let n=0;
-  const num=o=>{ if(o && typeof o.load==='number' && o.load>0){ o.load=convertLoadNumber(o.load,toUnit); n++; } };
-  const ser=arr=>(arr||[]).forEach(s=>{ if(s && s.load!=null && s.load!==''){ const v=_convLoadStr(s.load,toUnit); if(v!==s.load){ s.load=v; n++; } } });
+  // a mesma série pode estar em seriesData, loadHistory e loadByName: cada objeto é convertido uma vez só
+  const seen=new Set(), once=o=>{ if(!o || seen.has(o)) return false; seen.add(o); return true; };
+  const num=o=>{
+    if(!once(o)) return;
+    if(typeof o.load==='number' && o.load>0){ o.load=convertLoadNumber(o.load,toUnit); n++; }
+    if(Array.isArray(o.loads)) o.loads=o.loads.map(l=>typeof l==='number' && l>0 ? convertLoadNumber(l,toUnit) : l);
+  };
+  const ser=arr=>(arr||[]).forEach(s=>{ if(once(s) && s.load!=null && s.load!==''){ const v=_convLoadStr(s.load,toUnit); if(v!==s.load){ s.load=v; n++; } } });
   Object.values(st.progLog||{}).forEach(a=>(a||[]).forEach(num));
   Object.values(st.prByName||{}).forEach(pr=>{ num(pr); if(pr && pr.prev) num(pr.prev); });
   Object.values(st.loadTrend||{}).forEach(a=>(a||[]).forEach(num));
   Object.values(st.loadHistory||{}).forEach(a=>(a||[]).forEach(h=>ser(h && h.series)));
-  Object.values(st.loadByName||{}).forEach(v=>ser(Array.isArray(v)?v:(v && v.series)));
+  Object.values(st.loadByName||{}).forEach(v=>{ ser(Array.isArray(v)?v:(v && v.series)); if(v && v.prev) ser(v.prev.series); });
   ser(Object.values(st.seriesData||{}));
   st.loadUnit = toUnit==='kg' ? 'kg' : 'lb';
   return n;
 }
 
+// Séries feitas → { reps, load (a maior), loads (só quando as séries tiveram cargas diferentes) }
+function _progSets(series){
+  const done=(series||[]).filter(Boolean).map(s=>({r:_pnum(s.reps), l:_pnum(s.load)})).filter(p=>p.r!=null&&p.r>0);
+  const loads=done.map(p=>p.l>0?p.l:null), real=loads.filter(l=>l!=null);
+  const load=real.length?Math.max(...real):null;
+  return { reps:done.map(p=>p.r), load, loads:real.some(l=>l!==load)?loads:undefined };
+}
+// "12/12/12" ou, com cargas diferentes, "12×20, 12×100": o texto que vai depois da carga
+function _progSetsText(e){
+  if(e.load==null) return 'corporal × '+e.reps.join('/');
+  if(Array.isArray(e.loads) && e.loads.length===e.reps.length) return e.reps.map((r,i)=>r+'×'+(e.loads[i]==null?e.load:e.loads[i])).join(', ')+' '+loadUnit();
+  return e.load+' '+loadUnit()+' × '+e.reps.join('/');
+}
+
 // extra: { partial:true, reason:'pain'|'time'|'tired' } quando a sessão foi encerrada antes do fim
 function recordProgression(name, series, repsStr, sets, fixedRange, extra){
   const k=exNameNorm(name); if(!k) return;
-  const done=(series||[]).filter(Boolean);
-  const reps=done.map(s=>_pnum(s.reps)).filter(n=>n!=null&&n>0);
+  const {reps, load, loads}=_progSets(series);
   if(!reps.length) return;
-  const loads=done.map(s=>_pnum(s.load)).filter(n=>n!=null&&n>0);
   const rg=fixedRange ? progRange(repsStr) : repRangeFor({name, reps:repsStr});
   D.progLog=D.progLog||{};
   const arr=D.progLog[k]=D.progLog[k]||[];
-  const entry={date:TODAY, ts:Date.now(), n:String(name).slice(0,80), load:loads.length?Math.max(...loads):null, reps, lo:rg?rg.lo:null, hi:rg?rg.hi:null, sets:sets||reps.length, deload:isDeloadActive()};
+  const entry={date:TODAY, ts:Date.now(), n:String(name).slice(0,80), load, reps, lo:rg?rg.lo:null, hi:rg?rg.hi:null, sets:sets||reps.length, deload:isDeloadActive()};
+  if(loads) entry.loads=loads;
   if(extra && extra.partial){ entry.partial=true; if(extra.reason) entry.reason=extra.reason; }
   const i=arr.findIndex(e=>e.date===TODAY);
   if(i>=0) arr[i]=entry; else arr.push(entry);
@@ -82,15 +103,17 @@ function ensureProgBackfill(){
     const k=exNameNorm(ex.name); if(!k) return;
     const rg=fixed?progRange(ex.reps):repRangeFor(ex);
     (lh[hk]||[]).forEach(h=>{
-      const done=(h.series||[]).filter(Boolean);
-      const reps=done.map(s=>_pnum(s.reps)).filter(n=>n!=null&&n>0);
+      const {reps, load, loads}=_progSets(h.series);
       if(!reps.length) return;
-      const loads=done.map(s=>_pnum(s.load)).filter(n=>n!=null&&n>0);
       const ts=h.ts||(anyDateToISO(h.date)?parseISO(anyDateToISO(h.date)).getTime():0)||0; if(!ts) return;
       const dateStr=anyDateToISO(h.date)||isoDate(new Date(ts));
       const arr=D.progLog[k]=D.progLog[k]||[];
-      if(arr.some(e=>e.date===dateStr)) return;
-      arr.push({date:dateStr, ts, load:loads.length?Math.max(...loads):null, reps, lo:rg?rg.lo:null, hi:rg?rg.hi:null, sets:reps.length, deload:false});
+      const had=arr.find(e=>e.date===dateStr);
+      if(had){                                    // registro antigo, sem a carga de cada série: completa se for a mesma sessão
+        if(loads && !had.loads && had.load===load && String(had.reps)===String(reps)) had.loads=loads;
+        return;
+      }
+      arr.push({date:dateStr, ts, load, reps, ...(loads?{loads}:{}), lo:rg?rg.lo:null, hi:rg?rg.hi:null, sets:reps.length, deload:false});
       added++; if(!earliest||ts<earliest) earliest=ts;
     });
   });
@@ -108,7 +131,7 @@ function progStallSessions(arr){
   for(let i=a.length-1;i>0;i--){
     const cur=a[i], prev=a[i-1];
     const lc=cur.load||0, lp=prev.load||0;
-    const tc=cur.reps.reduce((x,y)=>x+y,0), tp=prev.reps.reduce((x,y)=>x+y,0);
+    const tc=_workReps(cur).reduce((x,y)=>x+y,0), tp=_workReps(prev).reduce((x,y)=>x+y,0);
     if(lc>lp || (lc===lp && tc>tp)) break;
     n++;
   }
@@ -236,8 +259,10 @@ function rxDecide(inp){
   const latest=hist[hist.length-1];
   const complete=hist.filter(e=>!e.partial);
   const last=complete.length?complete[complete.length-1]:latest;   // sessão parcial não serve de base para subir
-  const reps=last.reps, minR=Math.min(...reps);
-  const lastSets=last.sets||reps.length;
+  const reps=_workReps(last), minR=Math.min(...reps);              // só as séries com a carga de trabalho
+  const lastSets=last.sets||last.reps.length;
+  // cargas diferentes e poucas séries com a maior: ainda não dá para dizer que essa carga foi dominada
+  const fewHeavy=reps.length<last.reps.length && reps.length<Math.min(baseSets,lastSets);
   const eff=inp.effort;
   const nearLast = !!(eff && Math.abs((eff.ts||0)-(latest.ts||0)) < 36*3600000);
   const painLast = nearLast && !!eff.pain;
@@ -248,7 +273,7 @@ function rxDecide(inp){
   let r;
 
   const maxR = Math.max(...reps);
-  if(last.load!=null && (minR >= rg.hi+2 || maxR <= rg.lo-2)){
+  if(last.load!=null && ((minR >= rg.hi+2 && !fewHeavy) || maxR <= rg.lo-2)){
     // reps muito fora da faixa (faixa mudou ou carga inadequada): recalibra pela força estimada (Epley)
     const e1rm = last.load*(1+reps.reduce((a,b)=>a+b,0)/reps.length/30);
     const tooLight = minR >= rg.hi+2;
@@ -265,6 +290,9 @@ function rxDecide(inp){
       const t=Math.min(rg.hi, minR+1);
       r={action:'reps', load:null, repsTarget:t, sets:Math.max(baseSets,lastSets), range:rg, why:`Última: ${repsTxt}. Meta de hoje: ${t} reps em todas as séries.`};
     }
+  } else if(fewHeavy && inRange){
+    const t=hardLast ? rg.lo : Math.min(rg.hi, minR), k=reps.length;
+    r={action:'hold', load:last.load, repsTarget:t, sets:baseSets, range:rg, why:`Na última, só ${k} de ${last.reps.length} séries ${k===1?'foi':'foram'} com ${last.load}${U}. Faça ${last.load}${U} em todas; ao chegar em ${rg.hi} reps em todas, a carga sobe.`};
   } else if(allTop && !hardLast){
     const nl=round(last.load+step(last.load));
     r={action:'load', load:nl, from:last.load, repsTarget:rg.lo, sets:baseSets, range:rg, why:`Você fez ${repsTxt} com ${last.load}${U}, topo da faixa. Sobe para ${nl}${U} e recomeça em ${rg.lo} reps.`};
@@ -448,14 +476,14 @@ function rxSessionSummary(exercises, opts){
 function progHistoryText(name){
   const arr=((D.progLog||{})[exNameNorm(name)]||[]).slice(-5);
   if(!arr.length) return '';
-  return 'HISTÓRICO RECENTE DESTE EXERCÍCIO: '+arr.map(e=>`${new Date(e.ts).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} ${e.load!=null?e.load+' '+loadUnit():'corporal'} × ${e.reps.join('/')}${e.partial?' (sessão parcial)':''}`).join('; ')+'.';
+  return 'HISTÓRICO RECENTE DESTE EXERCÍCIO: '+arr.map(e=>`${new Date(e.ts).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} ${_progSetsText(e)}${e.partial?' (sessão parcial)':''}`).join('; ')+'.';
 }
 function progSummaryText(){
   const log=D.progLog||{}; const keys=Object.keys(log);
   if(!keys.length) return '';
   const rows=keys.map(k=>{ const a=log[k]; const l=a[a.length-1]; return {k,l,stall:progStallSessions(a),n:a.length}; })
     .sort((a,b)=>b.l.ts-a.l.ts).slice(0,10);
-  const txt=rows.map(r=>`${r.k}: ${r.l.load!=null?r.l.load+' '+loadUnit():'corporal'} × ${r.l.reps.join('/')}${r.l.lo?` (faixa ${r.l.lo}-${r.l.hi})`:''}${r.stall>=3?' [TRAVADO '+r.stall+' sessões]':''}`).join('; ');
+  const txt=rows.map(r=>`${r.k}: ${_progSetsText(r.l)}${r.l.lo?` (faixa ${r.l.lo}-${r.l.hi})`:''}${r.stall>=3?' [TRAVADO '+r.stall+' sessões]':''}`).join('; ');
   return 'PROGRESSÃO DOS LIFTS (última sessão de cada; o app usa dupla progressão: topo da faixa em todas as séries → sobe carga; travado 3 sessões → trocar exercício): '+txt+(isDeloadActive()?' | SEMANA LEVE ATIVA.':'');
 }
 

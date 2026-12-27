@@ -325,19 +325,18 @@ async function logCustomSession(sid){
   }
   track('workout_logged', {day:'cu_'+sid, done, total, complete:done===total});
   const startTs = (D.customStart||{})[sid+'_'+TODAY] || null;
-  if(!D.workoutHistory) D.workoutHistory=[];
-  D.workoutHistory.unshift({
+  addWorkoutHistory({
     date:TODAY, ts:Date.now(), day:'cu_'+sid,
     title:s.name, done, total, complete:done===total,
     partial: done<total, reason: reason||undefined, minimal: minimal||undefined,
     feedback:(D.sessionFeedback||{})['cu_'+sid+'_fb']||'',
     startTs:startTs, endTs:Date.now()
   });
-  D.workoutHistory = D.workoutHistory.slice(0,60);
   save();
   if(reason) partialToast(reason); else toast(minimal ? 'Versão mínima registrada. Conta como dia ativo.' : (typeof tr==='function'?tr('t_wo_logged'):'Treino registrado ✓'));
   if(typeof renderWorkoutHistory==='function') renderWorkoutHistory();
   if(typeof initHome==='function') initHome();
   refreshCustomProgress(sid);
   if(reason && typeof refreshWorkoutViews==='function') refreshWorkoutViews();
+  return true;
 }
