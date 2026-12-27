@@ -185,9 +185,9 @@ function photoDB(){
   return _photoDBPromise;
 }
 function photoDBClose(){ try{ if(_photoDB) _photoDB.close(); }catch(e){} _photoDB=null; _photoDBPromise=null; }
-async function photoPut(rec){ const db=await photoDB(); return new Promise((res,rej)=>{ const tx=db.transaction('photos','readwrite'); tx.objectStore('photos').put(rec); tx.oncomplete=res; tx.onerror=rej; }); }
-async function photoAll(){ const db=await photoDB(); return new Promise((res,rej)=>{ const tx=db.transaction('photos','readonly'); const r=tx.objectStore('photos').getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=rej; }); }
-async function photoDel(id){ const db=await photoDB(); return new Promise((res,rej)=>{ const tx=db.transaction('photos','readwrite'); tx.objectStore('photos').delete(id); tx.oncomplete=res; tx.onerror=rej; }); }
+async function photoPut(rec){ const db=await photoDB(); return new Promise((res,rej)=>{ const tx=db.transaction('photos','readwrite'); tx.objectStore('photos').put(rec); tx.oncomplete=()=>res(); tx.onabort=()=>rej(tx.error||new Error('fotos')); }); }   // todo erro termina em abort, e só ali tx.error traz o motivo
+async function photoAll(){ const db=await photoDB(); return new Promise((res,rej)=>{ const tx=db.transaction('photos','readonly'); const r=tx.objectStore('photos').getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=tx.onabort=()=>rej(r.error||tx.error||new Error('fotos')); }); }
+async function photoDel(id){ const db=await photoDB(); return new Promise((res,rej)=>{ const tx=db.transaction('photos','readwrite'); tx.objectStore('photos').delete(id); tx.oncomplete=()=>res(); tx.onabort=()=>rej(tx.error||new Error('fotos')); }); }
 // Fotos de um backup, tudo ou nada: numa transação só, se uma não couber nenhuma entra e nenhuma antiga sai.
 async function photoRestore(recs, dropOthers){
   const db=await photoDB();
@@ -217,7 +217,7 @@ function handleProgressPhoto(input){
         await photoPut({id:'p_'+Date.now(), date:TODAY, ts:Date.now(), img:dataUrl});
         toast('Foto salva ✓');
         renderPhotoCard();
-      }catch(e){ console.warn('[photo]',e); toast('Não consegui salvar a foto'); }
+      }catch(e){ console.warn('[photo]',e); toast('Não consegui salvar a foto'+(e&&e.name==='QuotaExceededError'?': aparelho sem espaço':'')); }
     };
     img.src=ev.target.result;
   };
