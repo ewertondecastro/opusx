@@ -9,9 +9,9 @@
 const BACKUP_MAX_BYTES = 60 * 1024 * 1024;
 
 async function buildBackup() {
-  let photos = [];
-  try { photos = await photoAll(); } catch (e) { photos = []; }
-  return {
+  let photos = [], photosError = false;
+  try { photos = await photoAll(); } catch (e) { photosError = true; console.warn('[backup] fotos', e && e.name); }
+  return Object.assign({
     app: 'opusx', kind: 'backup',
     schemaVersion: SCHEMA_VERSION,
     exportedAt: Date.now(),
@@ -19,11 +19,15 @@ async function buildBackup() {
     prefs: { lang: _lsGet('apex_lang') || 'pt', theme: _lsGet('apex_theme') || 'gold', mode: _lsGet('apex_mode') || 'dark' },
     data: sanitizeForSync(D),
     photos: photos.map(p => ({ id: p.id, date: p.date, ts: p.ts, img: p.img })),
-  };
+  }, photosError ? { photosError: true } : null);
 }
 
 async function exportBackup() {
   const b = await buildBackup();
+  if (b.photosError) {
+    const go = await uiConfirm('Não consegui ler suas fotos agora. Nada foi apagado, mas elas não entram neste arquivo. Feche o app, abra de novo e tente outra vez, ou exporte só os dados.', { title: 'Backup sem as fotos', ok: 'Exportar sem fotos', cancel: 'Cancelar' });
+    if (!go) return;
+  }
   const blob = new Blob([JSON.stringify(b)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -31,7 +35,7 @@ async function exportBackup() {
   a.download = 'opusx-backup-' + todayISO() + '.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
-  toast('Backup exportado' + (b.photos.length ? ' com ' + b.photos.length + ' fotos' : '') + ' ✓');
+  toast('Backup exportado' + (b.photosError ? ' sem as fotos' : b.photos.length ? ' com ' + b.photos.length + ' fotos' : '') + ' ✓');
 }
 
 // Só lê e valida. Não muda nada. → { ok:false, error } | { ok:true, state, photos, prefs, preview, meta }
