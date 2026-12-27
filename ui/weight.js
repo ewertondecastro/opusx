@@ -188,6 +188,17 @@ function photoDBClose(){ try{ if(_photoDB) _photoDB.close(); }catch(e){} _photoD
 async function photoPut(rec){ const db=await photoDB(); return new Promise((res,rej)=>{ const tx=db.transaction('photos','readwrite'); tx.objectStore('photos').put(rec); tx.oncomplete=res; tx.onerror=rej; }); }
 async function photoAll(){ const db=await photoDB(); return new Promise((res,rej)=>{ const tx=db.transaction('photos','readonly'); const r=tx.objectStore('photos').getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=rej; }); }
 async function photoDel(id){ const db=await photoDB(); return new Promise((res,rej)=>{ const tx=db.transaction('photos','readwrite'); tx.objectStore('photos').delete(id); tx.oncomplete=res; tx.onerror=rej; }); }
+// Fotos de um backup, tudo ou nada: numa transação só, se uma não couber nenhuma entra e nenhuma antiga sai.
+async function photoRestore(recs, dropOthers){
+  const db=await photoDB();
+  return new Promise((res,rej)=>{
+    const tx=db.transaction('photos','readwrite'), st=tx.objectStore('photos'), keep=new Set(recs.map(p=>p.id));
+    tx.oncomplete=()=>res();
+    tx.onerror=tx.onabort=()=>rej(tx.error||new Error('fotos'));      // sem espaço chega como abort
+    recs.forEach(p=>st.put(p));
+    if(dropOthers){ const r=st.getAllKeys(); r.onsuccess=()=>r.result.forEach(k=>{ if(!keep.has(k)) st.delete(k); }); }
+  });
+}
 
 function openProgressPhoto(){ document.getElementById('progress-photo-input').click(); }
 function handleProgressPhoto(input){

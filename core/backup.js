@@ -59,12 +59,14 @@ function inspectBackup(text) {
   if (mig.newer) return { ok: false, error: 'Este backup foi feito por uma versão mais nova do app. Atualize o app e tente de novo.' };
   const st = mig.state;
   delete st.apiKey;                           // segredo nunca entra por backup
+  const photosInFile = photos.length;
   photos = photos.filter(p => isPlainObject(p) && typeof p.id === 'string' && typeof p.img === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(p.img))
     .map(p => ({ id: p.id, date: anyDateToISO(p.date) || isoDate(new Date(p.ts || Date.now())), ts: Number(p.ts) || 0, img: p.img }));
   const n = k => (Array.isArray(st[k]) ? st[k].length : 0);
   const dates = [].concat((st.weightLog || []).map(w => w.date), (st.workoutHistory || []).map(w => w.date), (st.fastHistory || []).map(f => f.date)).filter(isISODate).sort();
   return {
     ok: true, state: st, photos, prefs, meta,
+    photosBad: photosInFile - photos.length,   // fotos do arquivo que não dá para ler
     preview: {
       name: st.name || '', weights: n('weightLog'), workouts: n('workoutHistory'), fasts: n('fastHistory'),
       cardio: n('cardioLog'), photos: photos.length, from: dates[0] || null, to: dates[dates.length - 1] || null,
@@ -74,32 +76,51 @@ function inspectBackup(text) {
 }
 
 // mode: 'merge' (junta sem perder nada) | 'replace' (este aparelho fica igual ao backup)
+// Ordem: primeiro os dados, e só com eles gravados as fotos. Se os dados não couberem, tudo volta ao que era.
+// "Substituir" só tira as fotos daqui quando o backup traz fotos: a cópia da nuvem nunca traz.
+// → { ok, photosOk }: ok=false, nada mudou; photosOk=false, os dados entraram mas as fotos do backup não.
 async function applyBackup(insp, mode) {
-  if (!insp || !insp.ok) return false;
+  if (!insp || !insp.ok) return { ok: false, photosOk: false };
+  const before = JSON.parse(JSON.stringify(D));
   const apiKey = D.apiKey;
-  let next;
-  if (mode === 'replace') {
-    next = JSON.parse(JSON.stringify(insp.state));
-  } else {
-    next = mergeStates(D, insp.state, { localSavedAt: D.lastSavedAt || 0, remoteSavedAt: insp.preview.exportedAt || 0, now: Date.now() });
-  }
-  next.apiKey = apiKey;
   const cloudOk = D.consent && D.consent.cloud;                 // restaurar não liga nem desliga o backup deste aparelho
-  next.consent = Object.assign({}, next.consent);
-  if (cloudOk) next.consent.cloud = cloudOk; else delete next.consent.cloud;
-  _replaceState(fillDefaults(next));
-  rollDay(D, todayISO(), Date.now());
+  let ok = false;
+  try {
+    let next;
+    if (mode === 'replace') {
+      next = JSON.parse(JSON.stringify(insp.state));
+    } else {
+      next = mergeStates(D, insp.state, { localSavedAt: D.lastSavedAt || 0, remoteSavedAt: insp.preview.exportedAt || 0, now: Date.now() });
+    }
+    next.apiKey = apiKey;
+    next.consent = Object.assign({}, next.consent);
+    if (cloudOk) next.consent.cloud = cloudOk; else delete next.consent.cloud;
+    _replaceState(fillDefaults(next));
+    rollDay(D, todayISO(), Date.now());
+    ok = save();
+  } catch (e) { console.warn('[restore]', e && e.message); }
+  if (!ok) { _replaceState(before); _persist(); return { ok: false, photosOk: false }; }
   if (mode === 'replace') {
-    try { const old = await photoAll(); for (const p of old) await photoDel(p.id); } catch (e) {}
+    if (cloudOk) setCloudReplace(true);                         // senão o próximo sync traria de volta o que foi substituído
     if (insp.prefs) {
       if (insp.prefs.lang) _lsSet('apex_lang', String(insp.prefs.lang));
       if (insp.prefs.theme) _lsSet('apex_theme', String(insp.prefs.theme));
       if (insp.prefs.mode) _lsSet('apex_mode', String(insp.prefs.mode));
     }
   }
-  if (mode === 'replace' && cloudOk) setCloudReplace(true);      // senão o próximo sync traria de volta o que foi substituído
-  for (const p of insp.photos || []) { try { await photoPut(p); } catch (e) {} }
-  save();
+  const photos = insp.photos || [];
+  let photosOk = !insp.photosBad;
+  if (photos.length) {
+    try { await photoRestore(photos, mode === 'replace' && !insp.photosBad); }
+    catch (e) { photosOk = false; console.warn('[restore] fotos', e && e.name); }
+  }
+  return { ok: true, photosOk };
+}
+// Conta o resultado para o usuário. → true se os dados entraram.
+async function _tellRestore(r, done) {
+  if (!r.ok) { await uiAlert('Não consegui gravar o backup neste aparelho. Nada foi alterado: seus dados e fotos continuam como estavam. Libere espaço e tente de novo.', { title: 'Não restaurado' }); return false; }
+  if (!r.photosOk) await uiAlert('Os dados foram restaurados, mas nem todas as fotos do backup entraram. As fotos que já estavam neste aparelho continuam aqui.', { title: 'Fotos não restauradas' });
+  else toast(done);
   return true;
 }
 
@@ -117,18 +138,19 @@ function _backupPreviewHtml(pv) {
 }
 // Pergunta o que fazer com um backup já validado. → 'merge' | 'replace' | null
 async function askRestoreMode(insp, title) {
+  const keep = insp.photos.length ? '' : ' Este backup não tem fotos: as deste aparelho ficam.';
   const mode = await uiChoose({
     title: title || 'Restaurar backup',
     html: _backupPreviewHtml(insp.preview),
     dismiss: null,
     options: [
       { label: 'Mesclar com o que tenho', value: 'merge', kind: 'primary', note: 'Junta os registros. Nada do que está neste aparelho se perde.' },
-      { label: 'Substituir tudo', value: 'replace', kind: 'danger', note: 'Apaga o que está neste aparelho e deixa igual ao backup.' },
+      { label: 'Substituir tudo', value: 'replace', kind: 'danger', note: 'Apaga o que está neste aparelho e deixa igual ao backup.' + keep },
       { label: 'Cancelar', value: null, kind: 'ghost' },
     ],
   });
   if (mode === 'replace') {
-    const sure = await uiConfirm('Tudo que está neste aparelho será trocado pelo backup. Isso não pode ser desfeito.', { title: 'Substituir tudo?', ok: 'Substituir', danger: true });
+    const sure = await uiConfirm('Tudo que está neste aparelho será trocado pelo backup. Isso não pode ser desfeito.' + keep, { title: 'Substituir tudo?', ok: 'Substituir', danger: true });
     if (!sure) return null;
   }
   return mode;
@@ -146,8 +168,7 @@ async function importBackup(event) {
   if (!insp.ok) { await uiAlert(insp.error, { title: 'Não importado' }); return; }
   const mode = await askRestoreMode(insp, 'Importar backup');
   if (!mode) return;
-  await applyBackup(insp, mode);
-  toast(mode === 'merge' ? 'Backup mesclado ✓' : 'Backup restaurado ✓');
+  if (!(await _tellRestore(await applyBackup(insp, mode), mode === 'merge' ? 'Backup mesclado ✓' : 'Backup restaurado ✓'))) return;
   if (mode === 'replace' && !window.__noReload) setTimeout(() => location.reload(), 700);
   else refreshUI();
 }
@@ -181,8 +202,7 @@ async function restoreFromCloud() {
     if (!insp.ok) { await uiAlert(insp.error, { title: 'Não restaurado' }); return; }
     const mode = await askRestoreMode(insp, 'Restaurar da nuvem');
     if (!mode) return;
-    await applyBackup(insp, mode);
-    toast('Dados restaurados ✓');
+    if (!(await _tellRestore(await applyBackup(insp, mode), 'Dados restaurados ✓'))) return;
     refreshUI();
   } catch (e) { console.warn('[restore]', e && e.message); toast('Não consegui restaurar: ' + cloudErrText(e)); }
 }
