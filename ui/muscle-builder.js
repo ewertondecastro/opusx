@@ -593,17 +593,15 @@ function renderExtraEx(key, label){
     </div></div>`;
 }
 function toggleExtraDone(key,i){
-  D.exChecked=D.exChecked||{}; const ck='xx_'+key+'_'+i;
-  D.exChecked[ck]=!D.exChecked[ck]; save(); refreshWorkoutViews();
+  const ck='xx_'+key+'_'+i;
+  setExCheck(ck, !(D.exChecked||{})[ck]); save(); refreshWorkoutViews();
 }
 function removeExtraEx(key,i){
   if(!(D.extraEx&&D.extraEx[key])) return;
   D.extraEx[key].splice(i,1);
-  // reindexa os checks dos extras deste treino
-  const old=D.exChecked||{}, nw={};
-  Object.keys(old).forEach(k=>{ if(!k.startsWith('xx_'+key+'_')) nw[k]=old[k]; });
-  D.extraEx[key].forEach((_,j)=>{ /* checks reiniciam após remoção para evitar deslocamento */ });
-  D.exChecked=nw; save(); refreshWorkoutViews();
+  // checks dos extras deste treino reiniciam após remoção para evitar deslocamento
+  Object.keys(D.exChecked||{}).forEach(k=>{ if(k.startsWith('xx_'+key+'_')) setExCheck(k, false); });
+  save(); refreshWorkoutViews();
 }
 function refreshWorkoutViews(){
   try{ if(typeof buildWorkoutUI==='function') buildWorkoutUI(); }catch(e){}

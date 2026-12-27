@@ -118,5 +118,15 @@ function checkDayRollover(opts) {
   return r;
 }
 
+// Marca ou desmarca uma série/exercício e guarda a hora: no sync vale a última mudança, então desmarcar não volta.
+// Sempre depois da última mudança conhecida, mesmo que o relógio do outro aparelho esteja adiantado. → true se ficou marcado
+function setExCheck(key, on) {
+  if (!D.exChecked) D.exChecked = {};
+  if (!D.exCheckTs) D.exCheckTs = {};
+  if (on) D.exChecked[key] = true; else delete D.exChecked[key];
+  D.exCheckTs[key] = Math.max(Date.now(), (D.exCheckTs[key] || 0) + 1);
+  return !!on;
+}
+
 // Registra uma exclusão para o sync não trazer o registro de volta de outro aparelho.
 function tombstone(coll, id) { addTomb(D, coll, id, Date.now()); }

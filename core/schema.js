@@ -38,6 +38,7 @@ function defaultState() {
     workoutHistory: [], nutritionHistory: [],
     exFeedback: {}, sessionFeedback: {},
     shopChecked: {}, mealChecked: {}, exChecked: {}, seriesData: {}, extraFoods: {},
+    exCheckTs: {},           // hora da última mudança de cada marcação (o sync usa para não trazer de volta o que foi desmarcado)
     customPlan: { active: false, sessions: [] },
     woExLoad: {},
     woExpand: {},
@@ -71,7 +72,7 @@ function fillDefaults(d) {
   for (const k of ['weightLog', 'fastHistory', 'workoutHistory', 'nutritionHistory', 'cardioLog']) {
     if (!Array.isArray(d[k])) d[k] = [];
   }
-  for (const k of ['exFeedback', 'sessionFeedback', 'shopChecked', 'mealChecked', 'exChecked', 'seriesData', 'extraFoods', 'woExLoad', 'woExpand']) {
+  for (const k of ['exFeedback', 'sessionFeedback', 'shopChecked', 'mealChecked', 'exChecked', 'exCheckTs', 'seriesData', 'extraFoods', 'woExLoad', 'woExpand']) {
     if (!_isPlainObject(d[k])) d[k] = {};
   }
   if (d.loadUnit !== 'kg' && d.loadUnit !== 'lb') d.loadUnit = 'lb';
@@ -259,6 +260,7 @@ function rollDay(d, today, nowMs) {
     if (!active) {
       const had = Object.keys(d.exChecked || {}).length + Object.keys(d.seriesData || {}).length;
       d.exChecked = {};
+      d.exCheckTs = {};
       d.seriesData = {};
       d.woExpand = {};
       d.exDay = today;

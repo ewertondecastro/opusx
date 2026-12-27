@@ -264,14 +264,13 @@ function cuMarkStart(sid){
 
 // check de exercício do plano custom + atualização de progresso ao vivo
 function cuToggleEx(exKey, el, rowId, sid){
-  if(!D.exChecked) D.exChecked={};
-  D.exChecked[exKey] = !D.exChecked[exKey];
-  el.classList.toggle('done', D.exChecked[exKey]); el.setAttribute('aria-pressed', D.exChecked[exKey]?'true':'false');
+  const on = setExCheck(exKey, !(D.exChecked||{})[exKey]);
+  el.classList.toggle('done', on); el.setAttribute('aria-pressed', on?'true':'false');
   const row = document.getElementById(rowId);
-  if(row) row.classList.toggle('done-ex', D.exChecked[exKey]);
-  if(D.exChecked[exKey]) cuMarkStart(sid);
+  if(row) row.classList.toggle('done-ex', on);
+  if(on) cuMarkStart(sid);
   // se for um exercício de cardio marcado como feito → conta na meta de cardio (1x)
-  if(D.exChecked[exKey]){
+  if(on){
     const s2 = (typeof findCuSession==='function') ? findCuSession(sid) : null;
     const idx = parseInt(exKey.split('_ex_')[1]);
     const cex = s2 && s2.exercises && s2.exercises[idx];

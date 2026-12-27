@@ -216,11 +216,10 @@ function buildSessionHTML(key, session, idx) {
 }
 
 function toggleExCheck(key, el, rowId) {
-  if(!D.exChecked) D.exChecked={};
-  D.exChecked[key] = !D.exChecked[key];
-  el.classList.toggle('done',D.exChecked[key]); el.setAttribute('aria-pressed', D.exChecked[key]?'true':'false');
+  const on = setExCheck(key, !(D.exChecked||{})[key]);
+  el.classList.toggle('done',on); el.setAttribute('aria-pressed', on?'true':'false');
   const row = document.getElementById(rowId);
-  if(row) row.classList.toggle('done-ex',D.exChecked[key]);
+  if(row) row.classList.toggle('done-ex',on);
   save();
   // Update progress bar
   const dayKey = key.split('_ex_')[0];
@@ -320,7 +319,7 @@ function recordExerciseDone(exKey, total) {
     if(typeof registerSetStats==='function') registerSetStats(nm, series, total);   // recorde + volume por músculo
     if(typeof recordProgression==='function') recordProgression(nm, series, ((window._exMeta||{})[exKey]||{}).reps, total);
   }
-  D.exChecked[exKey] = true;
+  setExCheck(exKey, true);
 }
 // Desfaz o registro de hoje quando uma série é desmarcada depois de o exercício ter sido concluído.
 function undoExerciseDone(exKey) {
@@ -335,7 +334,10 @@ function undoExerciseDone(exKey) {
     if(typeof unregisterSetStats==='function') unregisterSetStats(nm);
     if(typeof unrecordProgression==='function') unrecordProgression(nm);
   }
-  delete D.exChecked[exKey];
+  setExCheck(exKey, false);
+  // o sync junta com a nuvem, que ainda tem o registro de hoje: sem isto ele voltaria
+  tombstone('exUndo', histKey+'|'+TODAY);
+  if(nm) tombstone('exUndo', exNameNorm(nm)+'|'+TODAY);
 }
 function _paintExDone(exKey, done) {
   const rowEl = document.getElementById('exrow-'+exKey);
@@ -357,7 +359,7 @@ function woSeriesDone(sk, exKey, si, total, withTimer, vals) {
   if(!D.exChecked) D.exChecked = {};
   if(D.exDay !== TODAY && !Object.keys(D.exChecked).length) D.exDay = TODAY;
   const nowDone = !D.exChecked[sk];
-  if(nowDone) D.exChecked[sk] = true; else delete D.exChecked[sk];
+  setExCheck(sk, nowDone);
   saveWoSeriesData(sk, exKey, nowDone, vals);
 
   // linha e caixa da série

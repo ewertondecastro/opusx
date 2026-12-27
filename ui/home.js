@@ -547,10 +547,9 @@ function renderTodayWorkout() {
 }
 
 function toggleExCheckHome(key, el) {
-  if (!D.exChecked) D.exChecked = {};
-  D.exChecked[key] = !D.exChecked[key];
-  el.classList.toggle('done', D.exChecked[key]); el.setAttribute('aria-pressed', D.exChecked[key]?'true':'false');
+  const on = setExCheck(key, !(D.exChecked || {})[key]);
+  el.classList.toggle('done', on); el.setAttribute('aria-pressed', on?'true':'false');
   const svg = el.querySelector('svg');
-  if (svg) svg.style.display = D.exChecked[key] ? 'block' : 'none';
+  if (svg) svg.style.display = on ? 'block' : 'none';
   save();
 }

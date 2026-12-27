@@ -107,9 +107,9 @@ function gymToggleCardio() {
   const v = sessionExView(sess, _gym.i); if (!v || !v.cardio) return;
   D.exChecked = D.exChecked || {};
   if (D.exDay !== TODAY && !Object.keys(D.exChecked).length) D.exDay = TODAY;
-  if (D.exChecked[v.exKey]) delete D.exChecked[v.exKey];
+  if (D.exChecked[v.exKey]) setExCheck(v.exKey, false);
   else {
-    D.exChecked[v.exKey] = true;
+    setExCheck(v.exKey, true);
     const gk = 'cardio_' + v.exKey + '_' + TODAY;
     D.cardioLoggedKeys = D.cardioLoggedKeys || {};
     if (!D.cardioLoggedKeys[gk] && cardioTodayMins() === 0) {
@@ -216,4 +216,4 @@ function renderGym() {
     </footer>`;
   if (typeof _paintStamina === 'function') _paintStamina();
 }
-function gymAfterStamina() { const sess = _gymSess(); if (!sess || !_gym) return; const v = sessionExView(sess, _gym.i); if (v && v.cardio && !v.done) { D.exChecked = D.exChecked || {}; D.exChecked[v.exKey] = true; D.cardioLoggedKeys = D.cardioLoggedKeys || {}; D.cardioLoggedKeys['cardio_' + v.exKey + '_' + TODAY] = true; save(); } renderGym(); }
+function gymAfterStamina() { const sess = _gymSess(); if (!sess || !_gym) return; const v = sessionExView(sess, _gym.i); if (v && v.cardio && !v.done) { setExCheck(v.exKey, true); D.cardioLoggedKeys = D.cardioLoggedKeys || {}; D.cardioLoggedKeys['cardio_' + v.exKey + '_' + TODAY] = true; save(); } renderGym(); }
