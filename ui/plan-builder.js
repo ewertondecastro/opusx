@@ -327,7 +327,7 @@ function recordLoadByName(name, series){
   const cur = D.loadByName[k];
   // guarda a sessão anterior (de outro dia) para poder desfazer o registro de hoje
   const prev = cur ? (cur.date===TODAY ? (cur.prev||null) : { series: cur.series, date: cur.date, ts: cur.ts }) : null;
-  D.loadByName[k] = { series: series, date: TODAY, ts: Date.now(), prev: prev };
+  D.loadByName[k] = { series: series, date: TODAY, ts: exRecordTs(k), prev: prev };
 }
 function unrecordLoadByName(name){
   const k = exNameNorm(name); if(!k || !D.loadByName) return;

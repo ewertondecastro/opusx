@@ -124,8 +124,17 @@ function setExCheck(key, on) {
   if (!D.exChecked) D.exChecked = {};
   if (!D.exCheckTs) D.exCheckTs = {};
   if (on) D.exChecked[key] = true; else delete D.exChecked[key];
-  D.exCheckTs[key] = Math.max(Date.now(), (D.exCheckTs[key] || 0) + 1);
+  const typed = ((D.seriesData || {})[key] || {}).ts || 0;       // marca de versão antiga: só tem a hora da série digitada
+  D.exCheckTs[key] = Math.max(Date.now(), (D.exCheckTs[key] || 0) + 1, typed + 1);
   return !!on;
+}
+
+// Registro do dia de um exercício (key: nome normalizado ou chave de loadHistory). A ordem das ações vale mais que o relógio:
+// refazer fica sempre depois do último desfazer, e desfazer sempre depois do registro que está sendo desfeito.
+function exRecordTs(key) { return Math.max(Date.now(), ((D.tomb || {})['exUndo:' + key + '|' + TODAY] || 0) + 1); }
+function undoExRecord(key, recs) {
+  const last = (recs || []).reduce((t, r) => (r && r.date === TODAY && r.ts > t ? r.ts : t), 0);
+  addTomb(D, 'exUndo', key + '|' + TODAY, Math.max(exRecordTs(key), last));
 }
 
 // Registra uma exclusão para o sync não trazer o registro de volta de outro aparelho.

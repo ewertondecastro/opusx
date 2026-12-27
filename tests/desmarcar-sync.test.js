@@ -79,6 +79,32 @@ cloudTest('remarcar depois de desmarcar vale: a marca e o registro ficam', past,
   assert.strictEqual(J(app, 'D.prByName["supino reto"].load'), 100);
 });
 
+for (const [quem, adianta] of [['quem marcou', 'b'], ['quem desfez', 'a']]) {
+  cloudTest('relógio adiantado em ' + quem + ': desfazer vale nos dois aparelhos, e refazer depois também', past, async (app, c, open) => {
+    const b = await open(base(past));
+    (adianta === 'b' ? b : app).advance(10 * 60 * 1000);
+    b.ev('setTap(0); setTap(1)'); await sync(b);
+    await sync(app); assert.deepStrictEqual(marks(app), ALL);
+    app.ev('setTap(1)');
+    for (const x of [app, b, app]) { await sync(x); assert.deepStrictEqual(marks(x), ['wos_tst_ex_0_s0']); noRecordToday(x); }
+    b.ev('setTap(1)');                                          // o outro aparelho refaz
+    for (const x of [b, app, b]) {
+      await sync(x); assert.deepStrictEqual(marks(x), ALL);
+      const hoje = v => (v || []).filter(e => e.date === DAY).length;
+      assert.deepStrictEqual([hoje(J(x, 'D.progLog["supino reto"]')), hoje(J(x, 'D.loadTrend["supino reto"]')), hoje(J(x, 'D.loadHistory.load_wo_tst_ex_0')), hoje(J(x, 'D.volumeLog')), J(x, 'D.prByName["supino reto"].load'), J(x, 'D.loadByName["supino reto"].date')], [1, 1, 1, 1, 100, DAY]);
+    }
+    app.ev('setTap(1)');                                        // e desfaz de novo
+    for (const x of [app, b, app]) { await sync(x); assert.deepStrictEqual(marks(x), ['wos_tst_ex_0_s0']); noRecordToday(x); }
+  });
+}
+cloudTest('marca de versão antiga com relógio adiantado também pode ser desmarcada', {}, async (app, c) => {
+  const ts = new Date(DAY + 'T09:10:00').getTime();
+  await c.put(0, base({ exDay: DAY, exChecked: { wos_tst_ex_0_s0: true }, seriesData: { wos_tst_ex_0_s0: { reps: '8', load: '100', ts } } }));
+  await sync(app); assert.deepStrictEqual(marks(app), ['wos_tst_ex_0_s0']);
+  app.ev('setTap(0)'); await sync(app);
+  assert.deepStrictEqual(marks(app), []);
+});
+
 const SITES = {
   'plano pronto': `toggleExCheck('Thu_ex_0', document.createElement('button'), 'x')`,
   'Início': `toggleExCheckHome('Thu_ex_1', document.createElement('button'))`,

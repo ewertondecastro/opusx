@@ -311,7 +311,7 @@ function recordExerciseDone(exKey, total) {
   if(!D.loadHistory) D.loadHistory = {};
   const series = Array.from({length:total},(_,s)=> (D.seriesData||{})['wos_'+exKey+'_s'+s] || null);
   const arr = (D.loadHistory[histKey]||[]).filter(e=>e && e.date!==TODAY);
-  arr.push({ date: TODAY, ts: Date.now(), series });
+  arr.push({ date: TODAY, ts: exRecordTs(histKey), series });
   D.loadHistory[histKey] = arr.slice(-10);
   const nm = (window._exKeyName||{})[exKey];
   if(nm){
@@ -324,20 +324,21 @@ function recordExerciseDone(exKey, total) {
 // Desfaz o registro de hoje quando uma série é desmarcada depois de o exercício ter sido concluído.
 function undoExerciseDone(exKey) {
   const histKey = 'load_wo_'+exKey;
+  // o sync junta com a nuvem, que ainda tem o registro de hoje: sem isto ele voltaria
+  undoExRecord(histKey, (D.loadHistory||{})[histKey]);
   if(D.loadHistory && D.loadHistory[histKey]){
     D.loadHistory[histKey] = D.loadHistory[histKey].filter(e=>e && e.date!==TODAY);
     if(!D.loadHistory[histKey].length) delete D.loadHistory[histKey];
   }
   const nm = (window._exKeyName||{})[exKey];
   if(nm){
+    const k = exNameNorm(nm), of = m => (D[m]||{})[k];
+    undoExRecord(k, [of('loadByName'), of('prByName')].concat(of('progLog')||[], of('loadTrend')||[], (D.volumeLog||[]).filter(v=>v && v.ex===k)));
     if(typeof unrecordLoadByName==='function') unrecordLoadByName(nm);
     if(typeof unregisterSetStats==='function') unregisterSetStats(nm);
     if(typeof unrecordProgression==='function') unrecordProgression(nm);
   }
   setExCheck(exKey, false);
-  // o sync junta com a nuvem, que ainda tem o registro de hoje: sem isto ele voltaria
-  tombstone('exUndo', histKey+'|'+TODAY);
-  if(nm) tombstone('exUndo', exNameNorm(nm)+'|'+TODAY);
 }
 function _paintExDone(exKey, done) {
   const rowEl = document.getElementById('exrow-'+exKey);
