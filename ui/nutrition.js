@@ -360,8 +360,8 @@ async function switchDietType(type) {
   const marks=mealsCheckedOn(TODAY), vals=Object.values(marks), eaten=(D.eatenLog||{})[TODAY];
   if(vals.length){
     undoRecord('mealPlan', TODAY, Math.max(0, ...vals.map(v=>(v && v.ts)||0)));
-    // kept: de quais refeições vem o total que continua contado (marcação antiga, sem valores: o total inteiro)
-    if(eaten) D.eatenLog[TODAY]={ts:recordTs('eatenLog', TODAY, eaten.ts), kcal:eaten.kcal, prot:eaten.prot, kept: vals.every(v=>isPlainObject(v)) ? marks : {total:{kcal:eaten.kcal, prot:eaten.prot, ts:eaten.ts||1}}};
+    // o total continua contado e diz de quais refeições veio
+    if(eaten && vals.every(v=>isPlainObject(v))) D.eatenLog[TODAY]=Object.assign({}, eaten, {ts:recordTs('eatenLog', TODAY, eaten.ts), meals:marks});
   }
   if(D.mealChecked) delete D.mealChecked[TODAY]; // as marcações de hoje eram do plano anterior (o que já foi comido continua contado)
   save();
@@ -477,7 +477,7 @@ function toggleMealCheck(key, el) {
   const marks=Object.values(day).filter(v=>isPlainObject(v));
   if(!D.eatenLog) D.eatenLog={};
   const eatenTs=(D.eatenLog[TODAY]||{}).ts;
-  if(marks.length) D.eatenLog[TODAY]={ts:recordTs('eatenLog', TODAY, eatenTs), kcal:marks.reduce((s,v)=>s+(v.kcal||0),0), prot:marks.reduce((s,v)=>s+(v.prot||0),0)};
+  if(marks.length) D.eatenLog[TODAY]={ts:recordTs('eatenLog', TODAY, eatenTs), kcal:marks.reduce((s,v)=>s+(v.kcal||0),0), prot:marks.reduce((s,v)=>s+(v.prot||0),0), meals:Object.fromEntries(Object.entries(day).filter(([,v])=>isPlainObject(v)))};
   else { undoRecord('eatenLog', TODAY, eatenTs); delete D.eatenLog[TODAY]; }
   save();
   if(typeof renderNutTarget==='function') renderNutTarget();

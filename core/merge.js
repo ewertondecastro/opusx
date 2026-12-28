@@ -198,19 +198,28 @@ function _mergeMeals(older, newer, tomb) {
   }
   return out;
 }
-// Total comido no dia: soma das refeições marcadas. Sem nenhuma marcada, conta o que ficou da dieta anterior (kept) e ninguém desmarcou.
-// O total guardado só vale sozinho em dia sem nada desfeito: cada aparelho pode ter desmarcado uma parte.
-function _mergeEaten(older, newer, meals, tomb) {
+// Total comido no dia. As marcações duram menos que o histórico (KEEP_DAYS), então o total leva junto de quais refeições veio
+// (meals) e a soma é refeita com o que ninguém desmarcou. Total antigo, sem meals, vale como está: nunca some por dedução.
+function _mergeEaten(older, newer, marked, tomb) {
   const out = _mergeUndoable('eatenLog', older, newer, tomb);
-  const total = (items, ts) => { const sum = f => items.reduce((s, v) => s + (v[f] || 0), 0); return { kcal: sum('kcal'), prot: sum('prot'), ts: Math.max(ts, ...items.map(_ts)) }; };
-  const undone = new Set(Object.keys(tomb).map(k => (/^meal(?:Checked|Plan):(\d{4}-\d{2}-\d{2})/.exec(k) || [])[1]));
-  const kept = _mergeUndoable('eatenLog', ...[older, newer].map(m => Object.fromEntries(Object.entries(m || {}).filter(([, v]) => v && v.kept))), tomb);
-  for (const d of new Set(Object.keys(out).concat(Object.keys(meals || {})))) {
-    const marks = Object.values((meals || {})[d] || {});
-    if (marks.length) { if (marks.every(_mIsObj)) out[d] = total(marks, _ts(out[d])); continue; }
-    if (!undone.has(d)) continue;
-    const live = _mergeUndoable('mealChecked', {}, (kept[d] || {}).kept, tomb, d + '|');
-    if (Object.keys(live).length) out[d] = Object.assign(total(Object.values(live), _ts(kept[d])), { kept: live }); else delete out[d];
+  const days = m => (_mIsObj(m) ? m : {});
+  for (const d of new Set([older, newer, marked].flatMap(m => Object.keys(days(m))))) {
+    const marks = days(marked)[d] || {};
+    if (!Object.values(marks).every(_mIsObj)) continue;        // marcação de versão antiga, sem valores
+    // dia zerado em um aparelho: solta as refeições da dieta anterior, mas não a que o outro marcou e ninguém desmarcou
+    const lists = [older, newer].map(m => days(m)[d]).filter(e => e && _mIsObj(e.meals)).map(e => !_tombed(tomb, 'eatenLog', d, _ts(e)) ? e.meals
+      : Object.fromEntries(Object.entries(e.meals).filter(([, v]) => !_tombed(tomb, 'mealPlan', d, _ts(v)))));
+    if (!lists.length && !Object.keys(marks).length) continue;
+    const all = lists.concat(marks).reduce((a, b) => _mergeUndoable('mealChecked', a, b, tomb, d + '|'), {});
+    // trocou de dieta: refeições do plano novo substituem as do anterior, que só contam enquanto nada novo foi marcado
+    const fresh = Object.keys(all).filter(k => !_tombed(tomb, 'mealPlan', d, _ts(all[k])));
+    const keys = (fresh.length ? fresh : Object.keys(all)).sort();
+    if (!keys.length) { delete out[d]; continue; }
+    const sum = f => keys.reduce((t, k) => t + (all[k][f] || 0), 0);
+    out[d] = {
+      ts: Math.max(_ts(out[d]), (tomb['eatenLog:' + d] || 0) + 1, ...keys.map(k => _ts(all[k]))),
+      kcal: sum('kcal'), prot: sum('prot'), meals: Object.fromEntries(keys.map(k => [k, all[k]])),
+    };
   }
   return out;
 }

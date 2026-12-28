@@ -210,6 +210,47 @@ cloudTest('trocar de dieta: as marcações do plano anterior não voltam, o que 
   app.ev(`toggleMealCheck('day0_meal0', null)`); await sync(app);
   assert.deepStrictEqual(Object.keys(J(app, 'mealsCheckedOn(TODAY)')), ['day0_meal0'], 'marcar no plano novo vale');
 });
+// As marcações duram 14 dias e o total do dia, 120: quando elas saem, o histórico tem de ficar igual
+const DIAS = 86400000;
+const later = async (c, apps, n) => { c.skew += n * DIAS; for (const x of apps) { x.advance(n * DIAS); x.ev('checkDayRollover({ silent: true })'); assert.deepStrictEqual(J(x, `mealsCheckedOn('${DAY}')`), {}, 'marcações antigas saíram'); } };
+const kcalOf = (x, d = DAY) => J(x, `consumedOn('${d}').kcal`);
+cloudTest('histórico de comida: dia com refeição desmarcada continua com o total depois de 15 dias, nos dois aparelhos', {}, async (app, c, open) => {
+  const b = await open(base());
+  app.ev(`toggleMealCheck('day0_meal0', null); toggleMealCheck('day0_meal1', null)`); await sync(app); await sync(b);
+  app.ev(`toggleMealCheck('day0_meal0', null)`); b.ev(`toggleMealCheck('day0_meal2', null)`);
+  for (const x of [app, b, app]) await sync(x);
+  const kcal = kcalOf(app); assert.ok(kcal > 0); assert.strictEqual(kcalOf(b), kcal);
+  await later(c, [app, b], 15);
+  for (const x of [app, b, app]) { await sync(x); assert.strictEqual(kcalOf(x), kcal); }
+});
+cloudTest('histórico de comida: trocar de dieta e desmarcar no plano novo também preserva o dia depois de 15 dias', {}, async (app, c) => {
+  app.ev(`toggleMealCheck('day0_meal0', null)`); await sync(app);
+  await app.ev(`switchDietType('keto')`); await sync(app);
+  app.ev(`toggleMealCheck('day0_meal1', null); toggleMealCheck('day0_meal2', null); toggleMealCheck('day0_meal1', null)`); await sync(app);
+  const kcal = kcalOf(app); assert.ok(kcal > 0);
+  await later(c, [app], 15); await sync(app); await sync(app);
+  assert.strictEqual(kcalOf(app), kcal);
+});
+cloudTest('histórico de comida: aparelho que ficou 15 dias sem sincronizar não perde nem apaga o que foi comido', {}, async (app, c, open) => {
+  const b = await open(base());
+  app.ev(`toggleMealCheck('day0_meal0', null); toggleMealCheck('day0_meal2', null); toggleMealCheck('day0_meal2', null)`);
+  b.ev(`toggleMealCheck('day0_meal1', null)`); const kcal = kcalOf(app) + kcalOf(b);
+  await later(c, [app, b], 15);
+  for (const x of [app, b, app]) await sync(x);
+  for (const x of [app, b]) assert.strictEqual(kcalOf(x), kcal);
+});
+cloudTest('histórico de comida: zerar o dia em um aparelho não apaga a refeição que o outro marcou sem sincronizar', {}, async (app, c, open) => {
+  const b = await open(base());
+  b.ev(`toggleMealCheck('day0_meal1', null)`); const kcal = kcalOf(b);
+  app.advance(60000); app.ev(`toggleMealCheck('day0_meal0', null); toggleMealCheck('day0_meal0', null)`); assert.strictEqual(kcalOf(app), 0);
+  await later(c, [app, b], 15);
+  for (const x of [app, b, app]) await sync(x);
+  for (const x of [app, b]) assert.strictEqual(kcalOf(x), kcal);
+});
+test('junção: total de um dia antigo sem as refeições (versão antiga) nunca é apagado por algo desfeito naquele dia', () => {
+  const a = { lastSavedAt: 5, eatenLog: { [DAY]: { kcal: 900, prot: 80 } } }, b = { lastSavedAt: 9, tomb: { ['mealChecked:' + DAY + '|m0']: Date.now() } };
+  for (const m of [mergeStates(a, b), mergeStates(b, a)]) assert.deepStrictEqual(m.eatenLog, a.eatenLog);
+});
 test('junção: dado de versão antiga (sem hora) de refeição, estado do dia e prontidão não se perde', () => {
   const a = { lastSavedAt: 5, mealChecked: { [DAY]: { m0: true } }, eatenLog: { [DAY]: { kcal: 300, prot: 20 } }, dayState: { [DAY]: { state: 'pain', mode: 'min', ts: 3 } }, readiness: { [DAY]: 'low' } };
   const b = { lastSavedAt: 9 };
