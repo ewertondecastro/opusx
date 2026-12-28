@@ -10,6 +10,8 @@ const KEY = 'apex_v2_u1', DAY = '2026-12-10', NOW = DAY + 'T09:00:00', MIN = 600
 const base = extra => Object.assign({ onboarded: true, schemaVersion: 2, name: 'Ana', weightLbs: 180, heightIn: 66, age: 35, gender: 'female', consent: { cloud: 1 }, lastSavedAt: new Date(DAY + 'T08:00:00').getTime() }, extra);
 const idle = async app => { for (let i = 0; i < 1000 && app.ev('_cloudSyncing'); i++) await app.tick(10); };
 const sync = async app => { await idle(app); app.advance(1000); assert.strictEqual(await app.ev('pushToCloud()'), true); app.advance(1000); };
+// cada aparelho começa a contar o tempo quando termina de carregar: em máquina lenta isso dá segundos de diferença
+const mesmaHora = apps => { const t = apps.map(x => x.ev('Date.now()')), m = Math.max(...t); apps.forEach((x, i) => x.advance(m - t[i])); };
 const J = (app, code) => JSON.parse(app.ev(`JSON.stringify(${code}) || 'null'`));
 // dois aparelhos com os mesmos dados; `adiantado` minutos a mais no relógio do segundo
 function dois(name, storage, fn) {
@@ -117,7 +119,7 @@ for (const semente of (process.env.SEMENTES || '3,9').split(',').map(Number)) {
           campo('cut-final-w', 160 + n) + `; cutSaveFinalWeight()`, campo('cut-final-waist', 28 + n) + `; cutSaveFinalWaist()`, 'cutStop()'][r(11)];
         if (acao === 'cutStop()') parou[q] = true;
         feito.push(q + ' ' + acao);
-        for (const x of apps) x.advance(1000);
+        mesmaHora(apps); for (const x of apps) x.advance(1000);
         const x = q === 'A' ? a : b;
         for (const y of [x, so]) await y.ev(acao);
         // botões que alternam: vale o que ficou na tela de quem tocou, mesmo que este aparelho partisse de outro estado
