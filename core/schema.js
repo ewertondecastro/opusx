@@ -40,6 +40,7 @@ function defaultState() {
     shopChecked: {}, mealChecked: {}, exChecked: {}, seriesData: {}, extraFoods: {},
     exCheckTs: {},           // hora da última mudança de cada marcação (o sync usa para não trazer de volta o que foi desmarcado)
     readinessTs: {},         // idem para a prontidão de cada dia
+    shopTs: {},              // idem para os itens da lista de compras
     goalTs: {},              // idem para as metas de caloria e proteína digitadas
     customPlan: { active: false, sessions: [] },
     woExLoad: {},
@@ -74,7 +75,7 @@ function fillDefaults(d) {
   for (const k of ['weightLog', 'fastHistory', 'workoutHistory', 'nutritionHistory', 'cardioLog']) {
     if (!Array.isArray(d[k])) d[k] = [];
   }
-  for (const k of ['exFeedback', 'sessionFeedback', 'shopChecked', 'mealChecked', 'exChecked', 'exCheckTs', 'readinessTs', 'goalTs', 'seriesData', 'extraFoods', 'woExLoad', 'woExpand']) {
+  for (const k of ['exFeedback', 'sessionFeedback', 'shopChecked', 'mealChecked', 'exChecked', 'exCheckTs', 'readinessTs', 'goalTs', 'shopTs', 'seriesData', 'extraFoods', 'woExLoad', 'woExpand']) {
     if (!_isPlainObject(d[k])) d[k] = {};
   }
   if (d.loadUnit !== 'kg' && d.loadUnit !== 'lb') d.loadUnit = 'lb';
