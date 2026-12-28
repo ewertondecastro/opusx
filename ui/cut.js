@@ -341,7 +341,7 @@ function cutStart(){
   const plan = cutComputePlan({stepsBaseline: stepsBase});
   const sessions = guardSessions(cutBuildSessions());
   D.cut = {
-    startISO, dates, startedAt: Date.now(),
+    startISO, dates, startedAt: recordTs('cut', 'all'),
     windowStart, trainTime, stepsBaseline: stepsBase,
     baseline: { weightLbs: lbs, waist: waist||null, bf: D.bodyFat||null, date: cutTodayISO() },
     plan, sessions, log: {}, symptoms: {}, stopped:false, planInstalled:false
@@ -408,6 +408,7 @@ async function cutStop(){
 async function cutReset(){
   if(!(await uiConfirm('Os registros e o relatório do cut serão apagados.', { title:'Apagar tudo do 6-DAY CUT?', ok:'Apagar', danger:true }))) return;
   cutRestoreTraining();
+  undoRecord('cut', 'all', (cutState()||{}).startedAt);
   delete D.cut; save(); renderCutPage(); if(typeof initHome==='function') initHome();
 }
 function cutRecalc(){

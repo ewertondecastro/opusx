@@ -86,7 +86,8 @@ function warmupBlockHTML(key) {
 function toggleWarmup(key) {
   D.warmup = D.warmup || {};
   const day = D.warmup[TODAY] = D.warmup[TODAY] || {};
-  if (day[key]) delete day[key]; else day[key] = true;
+  const id = TODAY + '|' + key;
+  if (day[key]) { undoRecord('warmup', id, day[key].ts); delete day[key]; } else day[key] = { ts: recordTs('warmup', id) };
   save();
   const el = document.getElementById('warmup-' + key);
   if (el) el.outerHTML = warmupBlockHTML(key);

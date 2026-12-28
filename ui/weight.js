@@ -376,13 +376,13 @@ async function editCalGoal(){
   const v = await uiPrompt({ title:'Calorias por dia', label:'Meta diária (kcal). Deixe vazio para o app calcular.', value:String(estTargets().cal||''), inputmode:'numeric',
     validate: x => String(x||'').trim()==='' ? '' : checkCalGoal(x, nutritionProfile()).msg });
   if(v===null) return;
-  if(String(v).trim()==='') delete D.calGoal; else D.calGoal = parseInt(v); save(); renderGoalCard(); if(typeof renderNutTarget==='function') renderNutTarget(); if(typeof renderNutDay==='function') renderNutDay(); toast('Meta de calorias salva');
+  setGoalValue('calGoal', String(v).trim()==='' ? null : parseInt(v)); save(); renderGoalCard(); if(typeof renderNutTarget==='function') renderNutTarget(); if(typeof renderNutDay==='function') renderNutDay(); toast('Meta de calorias salva');
 }
 async function editProteinGoal(){
   const v = await uiPrompt({ title:'Proteína por dia', label:'Meta diária (g). Deixe vazio para o app calcular.', value:String(estTargets().protein||''), inputmode:'numeric',
     validate: x => String(x||'').trim()==='' ? '' : checkProteinGoal(x, nutritionProfile()).msg });
   if(v===null) return;
-  if(String(v).trim()==='') delete D.proteinGoal; else D.proteinGoal = parseInt(v); save(); renderGoalCard(); if(typeof renderNutTarget==='function') renderNutTarget(); if(typeof renderNutDay==='function') renderNutDay(); toast('Meta de proteína salva');
+  setGoalValue('proteinGoal', String(v).trim()==='' ? null : parseInt(v)); save(); renderGoalCard(); if(typeof renderNutTarget==='function') renderNutTarget(); if(typeof renderNutDay==='function') renderNutDay(); toast('Meta de proteína salva');
 }
 // ── LEMBRETES OPCIONAIS (.ics) ──
 // As definições e o gerador do arquivo ficam em core/reminders.js. Nada vem ligado: quem quiser, liga.

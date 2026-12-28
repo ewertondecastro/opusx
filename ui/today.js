@@ -120,9 +120,8 @@ function setSleepGoal(delta) {
 }
 function logSleepToday(v) {
   const h = parseFloat(String(v).replace(',', '.'));
-  D.sleepLog = D.sleepLog || {};
-  if (!(h > 0 && h <= 16)) { if (D.sleepLog[TODAY]) delete D.sleepLog[TODAY].h; }
-  else D.sleepLog[TODAY] = Object.assign({}, D.sleepLog[TODAY], { h: Math.round(h * 2) / 2 });
+  if (h > 0 && h <= 16) setSleepHours(Math.round(h * 2) / 2);
+  else if ((D.sleepLog || {})[TODAY]) setSleepHours(null);
   save(); refreshDayViews();
 }
 // Um cartão só: prontidão, sono (com a meta) e o que está atrapalhando hoje.

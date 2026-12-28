@@ -331,7 +331,7 @@ function renderCarnivoreCard(){
 }
 function setCarnivorePhase(k){
   if(!CARNIVORE_PHASES[k]) return;
-  carnivoreState().phase=k; delete D.calGoal; delete D.proteinGoal; save(); renderNutDay();
+  carnivoreState().phase=k; setGoalValue('calGoal', null); setGoalValue('proteinGoal', null); save(); renderNutDay();
   if(typeof renderNutTarget==='function') renderNutTarget();
   if(typeof renderGoalCard==='function') renderGoalCard();
 }
@@ -353,7 +353,7 @@ async function switchDietType(type) {
         +'É uma dieta restritiva: só alimentos de origem animal, sem vegetais nem carboidratos. Use como fase com prazo. As metas de caloria e proteína passam a ser calculadas pelo seu peso, pela sua meta e pela fase. Para manter por mais de 4 semanas, faça acompanhamento médico ou nutricional e exames.', { title:'Dieta Carnívora', ok:'Entendi, ativar', cancel:'Agora não' });
     if(!ok) return;
     const c=carnivoreState(); c.startISO=TODAY; if(!c.weeks) c.weeks=CARNIVORE_MAX_WEEKS_ALONE;
-    delete D.calGoal; delete D.proteinGoal;      // na Carnívora as metas vêm do peso, da meta e da fase
+    setGoalValue('calGoal', null); setGoalValue('proteinGoal', null);      // na Carnívora as metas vêm do peso, da meta e da fase
   }
   D.dietType = type;
   D.nutDay = 0; // reset to day 1 when switching plan

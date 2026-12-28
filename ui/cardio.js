@@ -122,8 +122,9 @@ function setExPref(nameEnc, p){
   const name=decodeURIComponent(nameEnc);
   const key=exNameNorm(name);
   D.exPref=D.exPref||{};
-  if(D.exPref[key] && D.exPref[key].p===p){ delete D.exPref[key]; toast('Preferência removida'); }
-  else { D.exPref[key]={p:p, n:name}; toast(p==='more'?'A IA vai priorizar esse ✓':'A IA vai evitar esse ✓'); }
+  const cur=D.exPref[key];
+  if(cur && cur.p===p){ undoRecord('exPref', key, cur.ts); delete D.exPref[key]; toast('Preferência removida'); }
+  else { D.exPref[key]={p:p, n:name, ts:recordTs('exPref', key, (cur||{}).ts)}; toast(p==='more'?'A IA vai priorizar esse ✓':'A IA vai evitar esse ✓'); }
   save();
   if(typeof refreshWorkoutViews==='function') refreshWorkoutViews();
 }
