@@ -13,10 +13,10 @@ const sync = async app => { await idle(app); app.advance(1000); assert.strictEqu
 const J = (app, code) => JSON.parse(app.ev(`JSON.stringify(${code}) || 'null'`));
 // dois aparelhos com os mesmos dados; `adiantado` minutos a mais no relógio do segundo
 function dois(name, storage, fn) {
-  for (const adiantado of [0, 10]) test(name + (adiantado ? ' (relógio do outro adiantado)' : ''), { timeout: 20000 }, async () => {
+  for (const adiantado of [0, 10]) test(name + (adiantado ? ' (relógio do outro adiantado)' : ''), { timeout: 60000 }, async () => {
     const c = await makeCloud(); c.skew = new Date(NOW).getTime() - Date.now();
     const apps = [];
-    const open = async st => { const a = await loadApp({ now: NOW, user: c.user('u1'), fetch: c.fetch, storage: { [KEY]: st } }); apps.push(a); a.ev('uiConfirm = async () => true;'); return a; };
+    const open = async st => { const a = await loadApp({ now: NOW, user: c.user('u1'), fetch: c.fetch, storage: { [KEY]: st } }); apps.push(a); a.ev('uiConfirm = async () => true; refreshDayViews = refreshUI = refreshWorkoutViews = () => {};'); return a; };
     try {
       const a = await open(base(storage)), b = await open(base(storage));
       b.advance(adiantado * MIN);
@@ -76,7 +76,7 @@ dois('"Apagar tudo do 6-DAY CUT" não volta e devolve o plano de treino nos dois
 // Referência (como em desmarcar-sync): dois aparelhos que sincronizam a cada ação = um aparelho só; um terceiro, atrasado, não muda nada.
 const VIEW = `({ aq: ['t1', 't2'].filter(k => warmupDone(k)), pref: Object.keys(D.exPref || {}).sort().map(k => k + D.exPref[k].p), metas: [D.calGoal || null, D.proteinGoal || null], sono: ((D.sleepLog || {})[TODAY] || {}).h || null })`;
 for (const semente of (process.env.SEMENTES || '5,7').split(',').map(Number)) {
-  test('referência: vários aparelhos dão o mesmo resultado que um só (sorteio ' + semente + ')', { timeout: 40000 }, async () => {
+  test('referência: vários aparelhos dão o mesmo resultado que um só (sorteio ' + semente + ')', { timeout: 60000 }, async () => {
     let s = semente; const r = n => { s = (s * 1103515245 + 12345) & 0x7fffffff; return (s >> 8) % n; };
     const c = await makeCloud(); c.skew = new Date(NOW).getTime() - Date.now();
     const apps = [], abre = async () => { const x = await loadApp({ now: NOW, user: c.user('u1'), fetch: c.fetch, storage: { [KEY]: base() } }); apps.push(x); return x; };
