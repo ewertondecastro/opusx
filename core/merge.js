@@ -11,6 +11,8 @@
 //   • refeição marcada, total comido, estado do dia, prontidão, aquecimento, horas de sono, preferência por exercício e metas de
 //     caloria e proteína → vale a última ação, inclusive desfazer
 //   • 6-DAY CUT apagado → sai dos dois lados, junto com os treinos que ele instalou
+//   • 6-DAY CUT encerrado → fica encerrado nos dois lados, com os registros de ambos e o plano de treino devolvido
+//   • lista de compras → em cada item vale a última mudança (marcar ou desmarcar)
 //   • marcações do treino de hoje → no mesmo dia, cada marca vale pela última mudança (marcar ou desmarcar)
 //   • exercício desfeito (série desmarcada) → o registro daquele dia sai dos dois lados e volta o anterior
 //   • configurações e perfil → vale o lado que salvou por último
@@ -273,8 +275,30 @@ function _withoutResetCut(s, tomb) {
   if (!_mIsObj(s.cut) || !_tombed(tomb, 'cut', 'all', s.cut.startedAt)) return s;
   const out = Object.assign({}, s);
   delete out.cut;
-  if (((s.customPlan || {}).sessions || []).some(x => x && x.preset === 'cut')) delete out.customPlan;
+  if (_hasCutPlan(s)) delete out.customPlan;
   return out;
+}
+
+const _hasCutPlan = s => ((s.customPlan || {}).sessions || []).some(x => x && x.preset === 'cut');
+// Um cut encerrado não reabre: se um lado encerrou, vale para os dois. Fica o cut de quem encerrou, mais os registros que só o outro tinha
+function _mergeCutStop(out, older, newer) {
+  const o = older.cut, n = newer.cut;
+  if (!_mIsObj(o) || !_mIsObj(n) || !o.startedAt || o.startedAt !== n.startedAt || !o.stopped === !n.stopped) return;
+  const by = o.stopped ? older : newer, other = o.stopped ? newer : older;
+  const log = Object.assign({}, other.cut.log);
+  for (const d of Object.keys(by.cut.log || {})) log[d] = Object.assign({}, log[d], by.cut.log[d]);
+  out.cut = JSON.parse(JSON.stringify(Object.assign({}, by.cut, { log })));
+  if (_hasCutPlan(out) && by.customPlan) out.customPlan = JSON.parse(JSON.stringify(by.customPlan));
+}
+// lista de compras: { item: marcado } com a hora de cada mudança em shopTs
+function _mergeShop(older, newer) {
+  const shopChecked = {}, shopTs = {};
+  for (const k of new Set([older, newer].flatMap(s => Object.keys(s.shopChecked || {})))) {
+    const ot = Number((older.shopTs || {})[k]) || 0, nt = Number((newer.shopTs || {})[k]) || 0;
+    shopChecked[k] = _lastChange((older.shopChecked || {})[k], ot, (newer.shopChecked || {})[k], nt);
+    if (ot || nt) shopTs[k] = Math.max(ot, nt);
+  }
+  return { shopChecked, shopTs };
 }
 
 // Marcações do mesmo dia: em cada uma vale a última mudança. Sem hora (versão antiga do app), usa a da série digitada;
@@ -344,6 +368,8 @@ function mergeStates(local, remote, meta) {
   if (has('warmup')) out.warmup = _mergeWarmup(older.warmup, newer.warmup, tomb);
   if (has('exPref')) out.exPref = _mergeUndoable('exPref', older.exPref, newer.exPref, tomb);
   _mergeGoals(out, older, newer);
+  _mergeCutStop(out, older, newer);
+  if (has('shopChecked')) Object.assign(out, _mergeShop(older, newer));
   if (has('dayState')) out.dayState = _mergeUndoable('dayState', older.dayState, newer.dayState, tomb);
   if (has('readiness') || has('readinessTs')) Object.assign(out, _mergeReadiness(older, newer));
   if (L.extraFoods !== undefined || R.extraFoods !== undefined) out.extraFoods = _mergeExtraFoods(L.extraFoods, R.extraFoods, tomb);

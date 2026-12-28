@@ -1,4 +1,4 @@
-// Aquecimento, preferência por exercício, metas de caloria e proteína, horas de sono e 6-DAY CUT: desfazer vale em todos os aparelhos.
+// Aquecimento, preferência por exercício, metas de caloria e proteína, horas de sono, lista de compras e 6-DAY CUT: desfazer vale em todos os aparelhos.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
@@ -73,6 +73,28 @@ dois('"Apagar tudo do 6-DAY CUT" não volta e devolve o plano de treino nos dois
   await sync(b); assert.strictEqual(J(b, 'D.cut && D.cut.startedAt'), id);
 });
 
+const compra = i => app => app.ev(`renderShoppingList(); document.querySelectorAll('#shop-list .shop-check')[${i}].click()`);
+dois('item desmarcado na lista de compras não volta marcado', {}, (a, b) => desfaz(a, b, compra(0), compra(0), `Object.values(D.shopChecked).filter(Boolean).length`, 1, 0));
+dois('lista de compras: itens marcados em aparelhos diferentes ficam os dois', {}, async (a, b) => {
+  compra(0)(a); compra(1)(b);
+  for (const x of [a, b, a]) await sync(x);
+  for (const x of [a, b]) assert.strictEqual(J(x, `Object.values(D.shopChecked).filter(Boolean).length`), 2);
+});
+dois('"Encerrar" o 6-DAY CUT vale nos dois aparelhos, devolve o plano de treino e guarda os registros', { customPlan: MEU }, async (a, b) => {
+  inicia(a); await sync(a);
+  b.ev(`_replaceState(fillDefaults(${JSON.stringify(a.stored(KEY))}))`); await sync(b);
+  a.ev(`cutSetNum(TODAY, 'steps', '9000')`); await a.ev('cutStop()'); const em = J(a, 'D.cut.stoppedAt'); await sync(a);
+  b.advance(2 * MIN); b.ev(`cutSetNum(TODAY, 'waterOz', '80')`);          // atrasado: ainda no cut, registra algo e salva por último
+  for (const x of [b, a, b]) {
+    await sync(x);
+    assert.deepStrictEqual(J(x, '[D.cut.stopped, D.cut.stoppedAt, D.cut.planInstalled]'), [true, em, false]);
+    assert.deepStrictEqual(J(x, treinos), ['Meu treino']);
+    assert.deepStrictEqual(J(x, '[D.cut.log[TODAY].steps, D.cut.log[TODAY].waterOz]'), [9000, 80], 'registros dos dois');
+  }
+  await b.ev('cutReset()'); inicia(b); await sync(b); await sync(a);
+  for (const x of [a, b]) assert.strictEqual(J(x, 'D.cut.stopped'), false, 'dá para começar outro');
+});
+
 // Referência (como em desmarcar-sync): dois aparelhos que sincronizam a cada ação = um aparelho só; um terceiro, atrasado, não muda nada.
 const VIEW = `({ aq: ['t1', 't2'].filter(k => warmupDone(k)), pref: Object.keys(D.exPref || {}).sort().map(k => k + D.exPref[k].p), metas: [D.calGoal || null, D.proteinGoal || null], sono: ((D.sleepLog || {})[TODAY] || {}).h || null })`;
 for (const semente of (process.env.SEMENTES || '5,7').split(',').map(Number)) {
@@ -108,6 +130,18 @@ test('dados de versões antigas, sem hora: continuam como antes, e perdem para u
   for (const m of [M(antigo, desfeito), M(desfeito, antigo)]) {
     assert.deepStrictEqual([m.warmup[DAY], m.exPref, m.calGoal, m.proteinGoal, m.sleepLog[DAY], m.cut], [{}, {}, undefined, undefined, { q: 2, hTs: 6 }, undefined]);
   }
+});
+test('cut encerrado: plano montado depois fica, e um cut novo não é encerrado pelo antigo', () => {
+  const doCut = { active: true, sessions: [{ id: 9, name: 'Peito', preset: 'cut' }] }, novo = { active: true, sessions: [{ id: 2, name: 'Novo' }] };
+  const parou = { cut: { startedAt: 3, stopped: true, stoppedAt: 4, log: {} }, customPlan: novo };
+  for (const m of [M({ cut: { startedAt: 3, stopped: false, planInstalled: true, log: {} }, customPlan: doCut }, parou), M(parou, { cut: { startedAt: 3, stopped: false, planInstalled: true, log: {} }, customPlan: doCut })]) {
+    assert.strictEqual(m.cut.stopped, true); assert.deepStrictEqual(m.customPlan, novo);
+  }
+  const m = M({ cut: { startedAt: 7, stopped: false, log: {} }, customPlan: doCut }, parou);
+  assert.strictEqual(m.cut.stopped, false); assert.deepStrictEqual(m.customPlan, doCut);
+});
+test('lista de compras de versão antiga, sem hora: vale o lado que salvou por último, sem perder item que só o outro tem', () => {
+  assert.deepStrictEqual(M({ shopChecked: { a: false, b: true } }, { shopChecked: { a: true, c: true } }).shopChecked, { a: false, b: true, c: true });
 });
 test('cut apagado: plano que a pessoa montou depois não é trocado pelo do aparelho atrasado', () => {
   const novo = { active: true, sessions: [{ id: 2, name: 'Novo' }] };

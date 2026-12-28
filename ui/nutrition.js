@@ -514,6 +514,7 @@ function renderShoppingList() {
 function toggleShop(key, el) {
   if(!D.shopChecked) D.shopChecked={};
   D.shopChecked[key] = !D.shopChecked[key];
+  D.shopTs = D.shopTs || {}; D.shopTs[key] = Math.max(Date.now(), (D.shopTs[key]||0)+1);
   el.classList.toggle('done',D.shopChecked[key]); el.setAttribute('aria-pressed', D.shopChecked[key]?'true':'false');
   const name = el.nextElementSibling;
   if(name) name.style.cssText = D.shopChecked[key]?'text-decoration:line-through;opacity:.5':'';
