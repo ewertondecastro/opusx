@@ -467,7 +467,9 @@ function toggleMealCheck(key, el) {
       const plan=getNutPlan(); const pd=plan[+m[1]]||plan[0]; const meal=((pd&&pd.meals)||[])[+m[2]];
       if(meal){ kc=meal.kcal||0; pr=meal.prot||0; }
     }
-    day[key]={kcal:kc, prot:pr, ts:recordTs('mealChecked', TODAY+'|'+key, (D.tomb||{})['mealPlan:'+TODAY])};
+    const troca=(D.tomb||{})['mealPlan:'+TODAY];               // trocou de dieta hoje: esta substitui as do plano anterior
+    day[key]={kcal:kc, prot:pr, ts:recordTs('mealChecked', TODAY+'|'+key, troca)};
+    if(troca) addTomb(D, 'mealOld', TODAY, troca);
   } else {
     undoRecord('mealChecked', TODAY+'|'+key, day[key].ts);     // senão o sync traria a marca de volta
     delete day[key];

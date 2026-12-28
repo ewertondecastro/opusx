@@ -15,8 +15,8 @@ const past = { loadByName: { 'supino reto': { series: [{ reps: '10', load: '90',
 
 // Em máquina lenta o envio automático (3 s depois de salvar) pode estar em curso: aí o app põe o nosso na fila e devolve false
 const idle = async app => { for (let i = 0; i < 1000 && app.ev('_cloudSyncing'); i++) await app.tick(10); };
-function cloudTest(name, storage, fn) {
-  test(name, { timeout: 20000 }, async () => {
+function cloudTest(name, storage, fn, timeout = 20000) {
+  test(name, { timeout }, async () => {
     const c = await makeCloud(); c.skew = new Date(NOW).getTime() - Date.now();
     const apps = [];
     const open = async st => {
@@ -247,6 +247,18 @@ cloudTest('histórico de comida: zerar o dia em um aparelho não apaga a refeiç
   for (const x of [app, b, app]) await sync(x);
   for (const x of [app, b]) assert.strictEqual(kcalOf(x), kcal);
 });
+cloudTest('trocar de dieta: refeição antiga já substituída não volta por um terceiro aparelho atrasado', {}, async (app, c, open) => {
+  app.ev(`toggleMealCheck('day0_meal0', null)`); await sync(app);
+  await app.ev(`switchDietType('keto')`); await sync(app);
+  const b = await open(app.stored(KEY)), velho = await open(app.stored(KEY));
+  assert.ok(kcalOf(velho) > 0, 'enquanto nada novo é marcado, o que foi comido conta');
+  app.ev(`toggleMealCheck('day0_meal1', null); toggleMealCheck('day0_meal2', null)`); await sync(app); await sync(b);
+  app.ev(`toggleMealCheck('day0_meal1', null)`); b.ev(`toggleMealCheck('day0_meal2', null)`);
+  for (const x of [app, b, app]) await sync(x);
+  assert.strictEqual(kcalOf(app), 0);
+  velho.advance(60000); velho.ev('D.water = 8; save()');
+  for (const x of [velho, app, b]) { await sync(x); assert.strictEqual(kcalOf(x), 0); }
+});
 test('junção: total de um dia antigo sem as refeições (versão antiga) nunca é apagado por algo desfeito naquele dia', () => {
   const a = { lastSavedAt: 5, eatenLog: { [DAY]: { kcal: 900, prot: 80 } } }, b = { lastSavedAt: 9, tomb: { ['mealChecked:' + DAY + '|m0']: Date.now() } };
   for (const m of [mergeStates(a, b), mergeStates(b, a)]) assert.deepStrictEqual(m.eatenLog, a.eatenLog);
@@ -265,3 +277,36 @@ test('toda marcação passa por setExCheck: escrever direto em D.exChecked perde
   }
   assert.deepStrictEqual(bad, []);
 });
+
+// Referência: dois aparelhos que sincronizam a cada ação têm de mostrar o mesmo que um aparelho só, sem nuvem.
+// Um terceiro, atrasado, entra de vez em quando com dados velhos e não pode mudar nada. Relógios diferentes.
+const VIEW = `(() => { const t = v => (v || []).filter(e => e.date === TODAY), k = 'supino reto'; return {
+  marcas: Object.keys(D.exChecked).filter(x => D.exChecked[x]).sort(),
+  cargas: t((D.loadHistory || {}).load_wo_tst_ex_0).map(e => e.series.map(s => s.load + 'x' + s.reps)), prog: t((D.progLog || {})[k]).map(e => [e.load, e.reps]), tend: t((D.loadTrend || {})[k]).map(e => e.load), vol: t(D.volumeLog).map(e => e.sets),
+  recorde: ((D.prByName || {})[k] || {}).load, ultima: (((D.loadByName || {})[k] || {}).series || []).map(s => s.load),
+  refeicoes: Object.keys(mealsCheckedOn(TODAY)).sort(), kcal: consumedToday().kcal, dia: (dayStateToday() || {}).state || null, pronto: readinessToday() }; })()`;
+for (const semente of (process.env.SEMENTES || '8,144').split(',').map(Number)) {
+  cloudTest('referência: vários aparelhos dão o mesmo resultado que um só (sorteio ' + semente + ')', past, async (a, c, open) => {
+    let s = semente; const r = n => { s = (s * 1103515245 + 12345) & 0x7fffffff; return (s >> 8) % n; };
+    const b = await open(base(past)), velho = await open(base(past));
+    const so = await loadApp({ now: NOW, user: c.user('u9'), storage: { apex_v2_u9: base(Object.assign({}, past, { consent: {} })) } });
+    try {
+      so.ev(`window._exKeyName = Object.assign(window._exKeyName || {}, { tst_ex_0: 'Supino reto' });`);
+      for (const x of [a, b, velho]) x.advance(r(3) * 10 * 60 * 1000);
+      // cardápio fixo: qual dieta está ativa é configuração (vale quem salvou por último pelo relógio), não é o que se testa aqui
+      for (const x of [a, b, velho, so]) x.ev('getNutPlan = () => NUT_PLANS.balanced');
+      const feito = [];
+      for (let i = 0; i < 14; i++) {
+        const load = 80 + 10 * r(5), acao = [
+          `woSeriesDone('wos_tst_ex_0_s${r(2)}', 'tst_ex_0', ${r(2)}, 2, true, { reps: 8, load: ${load} })`,
+          `woSeriesDone('wos_tst_ex_0_s0', 'tst_ex_0', 0, 2, true, { reps: 8, load: ${load} })`, `woSeriesDone('wos_tst_ex_0_s1', 'tst_ex_0', 1, 2, true, { reps: 8, load: ${load} })`,
+          `toggleMealCheck('day0_meal${r(3)}', null)`, `toggleMealCheck('day0_meal${r(3)}', null)`, `switchDietType('${['keto', 'paleo', 'balanced'][r(3)]}')`,
+          `setDayState('${['pain', 'sick'][r(2)]}', 'min')`, `clearDayState()`, `setReadiness('${['low', 'high'][r(2)]}')`, `clearReadiness()`][r(10)];
+        const x = [a, b][r(2)]; feito.push((x === a ? 'A ' : 'B ') + acao);
+        await sync(x); await x.ev(acao); await so.ev(acao); await sync(x);
+        assert.deepStrictEqual(J(x, VIEW), J(so, VIEW), feito.join('\n'));
+        if (r(4) === 0) { feito.push('atrasado sincroniza'); velho.ev('D.water = ' + i + '; save()'); await sync(velho); assert.deepStrictEqual(J(velho, VIEW), J(so, VIEW), feito.join('\n')); }
+      }
+    } finally { so.close(); }
+  }, 60000);
+}

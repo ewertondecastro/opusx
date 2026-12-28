@@ -211,9 +211,10 @@ function _mergeEaten(older, newer, marked, tomb) {
       : Object.fromEntries(Object.entries(e.meals).filter(([, v]) => !_tombed(tomb, 'mealPlan', d, _ts(v)))));
     if (!lists.length && !Object.keys(marks).length) continue;
     const all = lists.concat(marks).reduce((a, b) => _mergeUndoable('mealChecked', a, b, tomb, d + '|'), {});
-    // trocou de dieta: refeições do plano novo substituem as do anterior, que só contam enquanto nada novo foi marcado
-    const fresh = Object.keys(all).filter(k => !_tombed(tomb, 'mealPlan', d, _ts(all[k])));
-    const keys = (fresh.length ? fresh : Object.keys(all)).sort();
+    // trocou de dieta: as refeições do plano anterior contam até alguém marcar algo no novo; aí a lápide mealOld as solta de vez
+    const fresh = Object.keys(all).some(k => !_tombed(tomb, 'mealPlan', d, _ts(all[k])));
+    if (fresh && tomb['mealPlan:' + d]) tomb['mealOld:' + d] = tomb['mealPlan:' + d];
+    const keys = Object.keys(all).filter(k => !_tombed(tomb, 'mealOld', d, _ts(all[k]))).sort();
     if (!keys.length) { delete out[d]; continue; }
     const sum = f => keys.reduce((t, k) => t + (all[k][f] || 0), 0);
     out[d] = {
