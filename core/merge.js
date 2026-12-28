@@ -7,7 +7,8 @@
 //   • históricos (peso, jejum, treino, cardio…) → união por registro; nada some porque outro aparelho gravou depois
 //   • um registro por dia (peso, cintura, % gordura) → fica o de timestamp mais novo daquele dia
 //   • mapas por exercício (progressão, cargas, recordes) → união por data / mais novo / maior carga
-//   • mapas por data (sono, prontidão, comida do dia) → união; no mesmo dia vale o lado mais novo
+//   • mapas por data (sono, aquecimento, hábitos) → união; no mesmo dia vale o lado mais novo
+//   • refeição marcada, total comido, estado do dia e prontidão → vale a última ação, inclusive desfazer
 //   • marcações do treino de hoje → no mesmo dia, cada marca vale pela última mudança (marcar ou desmarcar)
 //   • exercício desfeito (série desmarcada) → o registro daquele dia sai dos dois lados e volta o anterior
 //   • configurações e perfil → vale o lado que salvou por último
@@ -40,7 +41,7 @@ const MERGE_MAP_OF_DATED_ARRAYS = { progLog: 24, loadTrend: 12, loadHistory: 10 
 // { chave: {ts,...} } → mais novo
 const MERGE_MAP_NEWER_TS = ['loadByName', 'effortByName', 'exPref'];
 // { data: valor }
-const MERGE_DATE_MAPS = ['readiness', 'sleepLog', 'eatenLog', 'woSessionStart', 'customStart', 'cardioLoggedKeys', 'mealChecked', 'dayState', 'warmup', 'habitLog'];
+const MERGE_DATE_MAPS = ['sleepLog', 'woSessionStart', 'customStart', 'cardioLoggedKeys', 'warmup', 'habitLog'];
 
 function _recId(rec, idSpec) {
   if (!rec || typeof rec !== 'object') return null;
@@ -182,6 +183,46 @@ function _mergeExtraFoods(a, b, tomb) {
   return out;
 }
 
+// { id: {ts,…} } sem os desfeitos; no mesmo id vale o mais novo (empatou ou sem hora: o lado que salvou por último)
+function _mergeUndoable(coll, older, newer, tomb, prefix) {
+  const alive = m => { const o = {}; for (const k of Object.keys(_mIsObj(m) ? m : {})) if (!_tombed(tomb, coll, (prefix || '') + k, _ts(m[k]))) o[k] = m[k]; return o; };
+  return _mergeNewerTsMap(alive(newer), alive(older));
+}
+// refeições: { data: { refeição: {kcal,prot,ts} } }
+function _mergeMeals(older, newer, tomb) {
+  const out = {};
+  for (const d of new Set(Object.keys(older || {}).concat(Object.keys(newer || {})))) {
+    const day = _mergeUndoable('mealChecked', (older || {})[d], (newer || {})[d], tomb, d + '|');
+    if (Object.keys(day).length) out[d] = day;
+  }
+  return out;
+}
+// total comido no dia: é a soma das refeições marcadas; sem marcação com valores, vale o registro guardado
+function _mergeEaten(older, newer, meals, tomb) {
+  const out = _mergeUndoable('eatenLog', older, newer, tomb);
+  for (const d of Object.keys(meals || {})) {
+    const marks = Object.values(meals[d]);
+    if (!marks.every(_mIsObj)) continue;
+    const sum = f => marks.reduce((s, v) => s + (v[f] || 0), 0);
+    out[d] = { kcal: sum('kcal'), prot: sum('prot'), ts: Math.max(_ts(out[d]), ...marks.map(_ts)) };
+  }
+  return out;
+}
+// Vale o lado da última mudança; empatou (ou versão antiga, sem hora), o que existir, com preferência pelo lado mais novo
+function _lastChange(o, ot, n, nt) { return ot > nt ? o : nt > ot ? n : (n === undefined ? o : n); }
+// prontidão: { data: nível } com a hora de cada mudança em { data: ts }
+function _mergeReadiness(older, newer) {
+  const readiness = {}, readinessTs = {};
+  const val = (s, k, d) => (s[k] || {})[d];
+  for (const d of new Set([older, newer].flatMap(s => Object.keys(s.readiness || {}).concat(Object.keys(s.readinessTs || {}))))) {
+    const ot = Number(val(older, 'readinessTs', d)) || 0, nt = Number(val(newer, 'readinessTs', d)) || 0;
+    const v = _lastChange(val(older, 'readiness', d), ot, val(newer, 'readiness', d), nt);
+    if (v !== undefined) readiness[d] = v;
+    if (ot || nt) readinessTs[d] = Math.max(ot, nt);
+  }
+  return { readiness, readinessTs };
+}
+
 // Marcações do mesmo dia: em cada uma vale a última mudança. Sem hora (versão antiga do app), usa a da série digitada;
 // empatou, fica como antes: a soma dos dois lados.
 function _mergeChecks(older, newer) {
@@ -190,7 +231,7 @@ function _mergeChecks(older, newer) {
   const keys = new Set([older, newer].flatMap(s => Object.keys(s.exChecked || {}).concat(Object.keys(s.exCheckTs || {}))));
   for (const k of keys) {
     const o = (older.exChecked || {})[k], n = (newer.exChecked || {})[k], ot = at(older, k), nt = at(newer, k);
-    if (ot > nt ? o : nt > ot ? n : (n === undefined ? o : n)) exChecked[k] = true;
+    if (_lastChange(o, ot, n, nt)) exChecked[k] = true;
     const t = Math.max(Number((older.exCheckTs || {})[k]) || 0, Number((newer.exCheckTs || {})[k]) || 0);
     if (t) exCheckTs[k] = t;
   }
@@ -241,6 +282,11 @@ function mergeStates(local, remote, meta) {
     if (L[k] === undefined && R[k] === undefined) continue;
     out[k] = _mergeDateMap(k, older[k], newer[k], tomb);
   }
+  const has = k => L[k] !== undefined || R[k] !== undefined;
+  if (has('mealChecked')) out.mealChecked = _mergeMeals(older.mealChecked, newer.mealChecked, tomb);
+  if (has('eatenLog') || has('mealChecked')) out.eatenLog = _mergeEaten(older.eatenLog, newer.eatenLog, out.mealChecked, tomb);
+  if (has('dayState')) out.dayState = _mergeUndoable('dayState', older.dayState, newer.dayState, tomb);
+  if (has('readiness') || has('readinessTs')) Object.assign(out, _mergeReadiness(older, newer));
   if (L.extraFoods !== undefined || R.extraFoods !== undefined) out.extraFoods = _mergeExtraFoods(L.extraFoods, R.extraFoods, tomb);
 
   // Treino em andamento e contadores do dia

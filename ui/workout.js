@@ -437,7 +437,7 @@ function recordPartialExercises(exKeys, reason) {
   });
   if(reason==='pain'){
     D.dayState = D.dayState||{};
-    if(!D.dayState[TODAY]) D.dayState[TODAY] = { state:'pain', mode:'normal', src:'session', ts:Date.now() };
+    if(!D.dayState[TODAY]) D.dayState[TODAY] = { state:'pain', mode:'normal', src:'session', ts:recordTs('dayState', TODAY) };
   }
   return n;
 }

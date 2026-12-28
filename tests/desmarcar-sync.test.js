@@ -142,6 +142,56 @@ test('junção: marca feita por versão antiga do app (sem hora) não se perde',
   const b = { lastSavedAt: 60, exDay: DAY, exChecked: {}, exCheckTs: { s0: 20 }, seriesData: {} };
   for (const m of [mergeStates(a, b), mergeStates(b, a)]) assert.deepStrictEqual(m.exChecked, { s0: true, x: true });
 });
+// ── Refeição, "Hoje não dá" e prontidão do dia: o mesmo desfazer ──
+const DIA = {
+  'refeição': { on: `toggleMealCheck('day0_meal0', null)`, off: `toggleMealCheck('day0_meal0', null)`, has: a => !!J(a, `mealsCheckedOn(TODAY).day0_meal0 || null`), extra: (a, on) => { assert.strictEqual(!!J(a, '(D.eatenLog||{})[TODAY] || null'), on, 'total do dia'); assert.strictEqual(J(a, 'consumedToday().kcal') > 0, on, 'calorias'); } },
+  'Hoje não dá': { on: `setDayState('pain', 'rest')`, off: `clearDayState()`, has: a => !!J(a, 'dayStateToday()') },
+  'prontidão': { on: `setReadiness('low')`, off: `clearReadiness()`, has: a => !!J(a, 'readinessToday()') },
+};
+for (const [nome, d] of Object.entries(DIA)) {
+  const is = (a, on, msg = 'marcado?') => { assert.strictEqual(d.has(a), on, msg); if (d.extra) d.extra(a, on); };
+  cloudTest(nome + ': desfeito continua desfeito com um aparelho só, e refazer vale', {}, async (app, c, open) => {
+    app.ev(d.on); await sync(app); is(app, true);
+    app.ev(d.off); await sync(app); await sync(app); is(app, false, 'não volta');
+    const n = c.count(); await sync(app); assert.strictEqual(c.count(), n, 'sem novidade não reenvia');
+    const again = await open(app.stored(KEY)); await sync(again); is(again, false, 'nem depois de reabrir');
+    app.ev(d.on); await sync(app); await sync(app); is(app, true, 'refazer vale');
+  });
+  for (const quem of ['quem marcou', 'quem desfez']) {
+    cloudTest(nome + ': vale nos dois aparelhos com o relógio adiantado em ' + quem, {}, async (app, c, open) => {
+      const b = await open(base()); (quem === 'quem marcou' ? b : app).advance(10 * 60 * 1000);
+      b.ev(d.on); await sync(b); await sync(app); is(app, true);
+      app.ev(d.off); await sync(app); app.advance(1000);
+      b.advance(5000); b.ev('D.water = 8; save()');             // o outro salva por último, ainda com a marca antiga
+      for (const x of [b, app]) { await sync(x); is(x, false); }
+      b.ev(d.on); for (const x of [b, app, b]) { await sync(x); is(x, true); }
+      app.ev(d.off); for (const x of [app, b, app]) { await sync(x); is(x, false); }
+    });
+  }
+}
+cloudTest('refeições marcadas em aparelhos diferentes se somam, também no total do dia', {}, async (app, c, open) => {
+  const b = await open(base());
+  app.ev(`toggleMealCheck('day0_meal0', null)`); b.ev(`toggleMealCheck('day0_meal1', null)`);
+  await sync(app); await sync(b); await sync(app);
+  for (const x of [app, b]) {
+    assert.deepStrictEqual(Object.keys(J(x, 'mealsCheckedOn(TODAY)')).sort(), ['day0_meal0', 'day0_meal1']);
+    assert.strictEqual(J(x, 'D.eatenLog[TODAY].kcal'), J(x, 'consumedToday().kcal'));
+  }
+});
+cloudTest('trocar de dieta: as marcações do plano anterior não voltam, o que foi comido continua contado', {}, async app => {
+  app.ev(`toggleMealCheck('day0_meal0', null)`); await sync(app);
+  const kcal = J(app, 'consumedToday().kcal');
+  const outra = J(app, `Object.keys(NUT_PLANS || {}).find(k => k !== D.dietType && k !== 'carnivore') || null`) || 'keto';
+  await app.ev(`switchDietType('${outra}')`); await sync(app); await sync(app);
+  assert.deepStrictEqual(J(app, 'mealsCheckedOn(TODAY)'), {});
+  assert.strictEqual(J(app, 'consumedToday().kcal'), kcal);
+});
+test('junção: dado de versão antiga (sem hora) de refeição, estado do dia e prontidão não se perde', () => {
+  const a = { lastSavedAt: 5, mealChecked: { [DAY]: { m0: true } }, eatenLog: { [DAY]: { kcal: 300, prot: 20 } }, dayState: { [DAY]: { state: 'pain', mode: 'min', ts: 3 } }, readiness: { [DAY]: 'low' } };
+  const b = { lastSavedAt: 9 };
+  for (const m of [mergeStates(a, b), mergeStates(b, a)]) for (const k of ['mealChecked', 'eatenLog', 'dayState', 'readiness']) assert.deepStrictEqual(m[k], a[k], k);
+});
+
 test('toda marcação passa por setExCheck: escrever direto em D.exChecked perde a hora da mudança', () => {
   const bad = [];
   for (const dir of ['core', 'ui']) for (const f of fs.readdirSync(path.join(ROOT, dir))) {

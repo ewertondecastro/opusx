@@ -129,12 +129,17 @@ function setExCheck(key, on) {
   return !!on;
 }
 
-// Registro do dia de um exercício (key: nome normalizado ou chave de loadHistory). A ordem das ações vale mais que o relógio:
-// refazer fica sempre depois do último desfazer, e desfazer sempre depois do registro que está sendo desfeito.
-function exRecordTs(key) { return Math.max(Date.now(), ((D.tomb || {})['exUndo:' + key + '|' + TODAY] || 0) + 1); }
+// Desfazer que o sync respeita. A ordem das ações vale mais que o relógio de cada aparelho:
+// a hora de um registro fica sempre depois do último desfazer (e do registro que ele troca, prevTs),
+// e a de desfazer nunca fica antes do registro desfeito (recTs).
+function recordTs(coll, id, prevTs) { return Math.max(Date.now(), ((D.tomb || {})[coll + ':' + id] || 0) + 1, (prevTs || 0) + 1); }
+function undoRecord(coll, id, recTs) { addTomb(D, coll, id, Math.max(recordTs(coll, id), recTs || 0)); }
+
+// Registro do dia de um exercício (key: nome normalizado ou chave de loadHistory).
+function exRecordTs(key) { return recordTs('exUndo', key + '|' + TODAY); }
 function undoExRecord(key, recs) {
   const last = (recs || []).reduce((t, r) => (r && r.date === TODAY && r.ts > t ? r.ts : t), 0);
-  addTomb(D, 'exUndo', key + '|' + TODAY, Math.max(exRecordTs(key), last));
+  undoRecord('exUndo', key + '|' + TODAY, last);
 }
 
 // Registra uma exclusão para o sync não trazer o registro de volta de outro aparelho.
