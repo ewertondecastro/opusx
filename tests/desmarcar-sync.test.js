@@ -15,13 +15,15 @@ const past = { loadByName: { 'supino reto': { series: [{ reps: '10', load: '90',
 
 // Em máquina lenta o envio automático (3 s depois de salvar) pode estar em curso: aí o app põe o nosso na fila e devolve false
 const idle = async app => { for (let i = 0; i < 1000 && app.ev('_cloudSyncing'); i++) await app.tick(10); };
-function cloudTest(name, storage, fn, timeout = 20000) {
+// 60 s: a máquina do GitHub chega a ser 10 vezes mais lenta que a de casa
+function cloudTest(name, storage, fn, timeout = 60000, semTela = false) {
   test(name, { timeout }, async () => {
     const c = await makeCloud(); c.skew = new Date(NOW).getTime() - Date.now();
     const apps = [];
     const open = async st => {
       const a = await loadApp({ now: NOW, user: c.user('u1'), fetch: c.fetch, storage: { [KEY]: st } }); apps.push(a);
       a.ev(`window._exKeyName = Object.assign(window._exKeyName || {}, { tst_ex_0: 'Supino reto' });
+        ${semTela ? 'refreshDayViews = refreshUI = refreshWorkoutViews = () => {};' : ''}
         window.setTap = s => { woSeriesDone('wos_tst_ex_0_s' + s, 'tst_ex_0', s, 2, true, { reps: 8, load: 100 }); };`);
       return a;
     };
@@ -156,7 +158,7 @@ for (const [nome, d] of Object.entries(DIA)) {
     const n = c.count(); await sync(app); assert.strictEqual(c.count(), n, 'sem novidade não reenvia');
     const again = await open(app.stored(KEY)); await sync(again); is(again, false, 'nem depois de reabrir');
     app.ev(d.on); await sync(app); await sync(app); is(app, true, 'refazer vale');
-  });
+  }, 60000, true);   // só os dados: a tela destes botões é testada em fase2-aderencia
   for (const quem of ['quem marcou', 'quem desfez']) {
     cloudTest(nome + ': vale nos dois aparelhos com o relógio adiantado em ' + quem, {}, async (app, c, open) => {
       const b = await open(base()); (quem === 'quem marcou' ? b : app).advance(10 * 60 * 1000);
@@ -166,7 +168,7 @@ for (const [nome, d] of Object.entries(DIA)) {
       for (const x of [b, app]) { await sync(x); is(x, false); }
       b.ev(d.on); for (const x of [b, app, b]) { await sync(x); is(x, true); }
       app.ev(d.off); for (const x of [app, b, app]) { await sync(x); is(x, false); }
-    });
+    }, 60000, true);
   }
 }
 cloudTest('refeições marcadas em aparelhos diferentes se somam, também no total do dia', {}, async (app, c, open) => {
