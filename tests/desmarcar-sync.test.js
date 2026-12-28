@@ -13,6 +13,8 @@ const OLD = new Date('2026-12-08T09:00:00').getTime();
 const base = extra => Object.assign({ onboarded: true, schemaVersion: 2, name: 'Ana', weightLbs: 180, heightIn: 66, age: 35, gender: 'female', consent: { cloud: 1 }, lastSavedAt: new Date(DAY + 'T08:00:00').getTime() }, extra);
 const past = { loadByName: { 'supino reto': { series: [{ reps: '10', load: '90', ts: OLD }], date: '2026-12-08', ts: OLD } }, prByName: { 'supino reto': { load: 90, ts: OLD, name: 'Supino reto', date: '2026-12-08' } } };
 
+// Em máquina lenta o envio automático (3 s depois de salvar) pode estar em curso: aí o app põe o nosso na fila e devolve false
+const idle = async app => { for (let i = 0; i < 1000 && app.ev('_cloudSyncing'); i++) await app.tick(10); };
 function cloudTest(name, storage, fn) {
   test(name, { timeout: 20000 }, async () => {
     const c = await makeCloud(); c.skew = new Date(NOW).getTime() - Date.now();
@@ -23,10 +25,13 @@ function cloudTest(name, storage, fn) {
         window.setTap = s => { woSeriesDone('wos_tst_ex_0_s' + s, 'tst_ex_0', s, 2, true, { reps: 8, load: 100 }); };`);
       return a;
     };
-    try { await fn(await open(base(storage)), c, open); } finally { apps.forEach(a => a.close()); }
+    try { await fn(await open(base(storage)), c, open); } finally { for (const a of apps) { await idle(a); a.close(); } }
   });
 }
-const sync = async app => { app.advance(1000); assert.strictEqual(await app.ev('pushToCloud()'), true); app.advance(1000); };
+const sync = async app => {
+  await idle(app);
+  app.advance(1000); assert.strictEqual(await app.ev('pushToCloud()'), true); app.advance(1000);
+};
 const J = (app, code) => JSON.parse(app.ev(`JSON.stringify(${code}) || 'null'`));
 const marks = app => Object.keys(J(app, 'D.exChecked')).filter(k => J(app, 'D.exChecked')[k]).sort();
 const ALL = ['tst_ex_0', 'wos_tst_ex_0_s0', 'wos_tst_ex_0_s1'];
