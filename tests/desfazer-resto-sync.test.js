@@ -133,6 +133,31 @@ for (const semente of (process.env.SEMENTES || '3,9').split(',').map(Number)) {
   });
 }
 
+// Cut começado em versão antiga: as refeições já marcadas não têm hora nem valor guardado. O total do dia tem de somar as dos dois.
+for (const [caso, velhos] of [['os dois na versão antiga', 'ab'], ['só quem encerrou', 'a'], ['só o outro', 'b']]) for (const ultimo of ['quem encerrou', 'o outro']) {
+  test('encerrar um cut já existente soma as refeições dos dois aparelhos: ' + caso + ' marcou antes, ' + ultimo + ' salvou por último', { timeout: 60000 }, async () => {
+    const app = await loadApp({ now: NOW, storage: { [KEY]: base({ consent: {} }) } });
+    try {
+      inicia(app); app.ev(`cutSetNum('2026-12-09', 'steps', '100')`);
+      const comum = J(app, 'D'), antigo = st => { delete st.cut.at; for (const d of Object.values(st.cut.log)) delete d.mealVals; return st; };
+      const marca = (i, velho) => {
+        app.ev(`_replaceState(fillDefaults(${JSON.stringify(comum)})); cutToggleMeal('2026-12-09', ${i}); cutToggleMeal(TODAY, ${i})`); app.advance(1000);
+        return velho ? antigo(J(app, 'D')) : J(app, 'D');
+      };
+      const a = marca(0, velhos.includes('a')), b = marca(1, velhos.includes('b'));
+      a.cut.stopped = true; a.cut.stoppedAt = 1; a.lastSavedAt = 1000 + (ultimo === 'quem encerrou'); b.lastSavedAt = 1000 + (ultimo === 'o outro');
+      app.ev(`_replaceState(fillDefaults(${JSON.stringify(comum)})); for (const d of ['2026-12-09', TODAY]) { cutToggleMeal(d, 0); cutToggleMeal(d, 1); }`);
+      const totais = l => ['kcal', 'prot', 'carb', 'fat'].map(f => l[f]), certo = J(app, 'D.cut.log');
+      for (const [x, y] of [[a, b], [b, a]]) {
+        app.ev(`_replaceState(${JSON.stringify(x)}); applyRemote({ state: ${JSON.stringify(y)}, savedAt: ${y.lastSavedAt} }, 'merge')`);
+        for (const d of ['2026-12-09', DAY]) assert.deepStrictEqual(totais(J(app, 'D.cut.log')[d]), totais(certo[d]), d);
+        app.ev(`applyRemote({ state: ${JSON.stringify(y)}, savedAt: ${y.lastSavedAt} }, 'merge')`);
+        assert.deepStrictEqual(totais(J(app, 'D.cut.log')[DAY]), totais(certo[DAY]), 'juntar de novo não soma duas vezes');
+      }
+    } finally { app.close(); }
+  });
+}
+
 // Referência (como em desmarcar-sync): dois aparelhos que sincronizam a cada ação = um aparelho só; um terceiro, atrasado, não muda nada.
 const VIEW = `({ aq: ['t1', 't2'].filter(k => warmupDone(k)), pref: Object.keys(D.exPref || {}).sort().map(k => k + D.exPref[k].p), metas: [D.calGoal || null, D.proteinGoal || null], sono: ((D.sleepLog || {})[TODAY] || {}).h || null })`;
 for (const semente of (process.env.SEMENTES || '5,7').split(',').map(Number)) {

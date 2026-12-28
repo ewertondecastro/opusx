@@ -280,6 +280,11 @@ function _withoutResetCut(s, tomb) {
 }
 
 const _hasCutPlan = s => ((s.customPlan || {}).sessions || []).some(x => x && x.preset === 'cut');
+// quanto vale cada refeição do cut: { 0: [kcal, prot, carb, gordura] }, pelo plano dele (ui/cut.js carrega depois: busca na hora do uso)
+function cutMealVals(c) {
+  if (typeof cutBuildMeals !== 'function' || !_mIsObj(c.plan)) return {};
+  return Object.fromEntries(cutBuildMeals(c.plan, c).map((m, i) => [i, [m.kcal, m.p, m.c, m.f]]));
+}
 // Registros de um mesmo cut feitos em dois aparelhos: em cada um (passos, refeição, sintoma, medição final…) vale o mais recente.
 // A hora de cada um fica em cut.at: 'dia|campo', 'dia|meals|0', 'baseline|waist', 'finalWaist'. Sem hora (versão antiga), vale o que
 // existir, com preferência pelo lado que salvou por último.
@@ -302,8 +307,9 @@ function _mergeCutRecords(o, n) {
     // o total vem de um lado só: acerta com as refeições que mudaram no outro (a não ser que a pessoa tenha digitado o total)
     ['kcal', 'prot', 'carb', 'fat'].forEach((f, i) => {
       const id = d + '|' + f, fromO = a[f] !== undefined && (b[f] === undefined || t(o, id) > t(n, id));
-      const c = fromO ? o : n, had = (fromO ? a : b).meals || {}, vals = day.mealVals || {};
-      if (day[f] === undefined || t(c, id) !== t(c, d + '|mealVals')) return;
+      const c = fromO ? o : n, had = (fromO ? a : b).meals || {};
+      if (day[f] === undefined || !day.meals || t(c, id) !== t(c, d + '|mealVals')) return;
+      const vals = day.mealVals || cutMealVals(c);           // dia marcado em versão antiga não tem os valores guardados
       for (const m of Object.keys(vals)) day[f] += (((day.meals || {})[m] ? 1 : 0) - (had[m] ? 1 : 0)) * vals[m][i];
       day[f] = Math.round(day[f]);
     });

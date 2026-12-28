@@ -54,7 +54,7 @@ function cutTouch(ids){
 // totais do dia calculados pelas refeições do cut: guarda quanto vale cada uma, para o sync refazer a soma
 function cutTouchTotals(iso, ids){
   const c=cutState(); if(!c) return;
-  cutLogOf(iso).mealVals = Object.fromEntries(cutBuildMeals(c.plan, c).map((m,i)=>[i,[m.kcal,m.p,m.c,m.f]]));
+  cutLogOf(iso).mealVals = cutMealVals(c);
   cutTouch(['kcal','prot','carb','fat','mealVals'].concat(ids||[]).map(f=>iso+'|'+f));
 }
 
