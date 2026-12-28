@@ -216,11 +216,10 @@ function buildSessionHTML(key, session, idx) {
 }
 
 function toggleExCheck(key, el, rowId) {
-  if(!D.exChecked) D.exChecked={};
-  D.exChecked[key] = !D.exChecked[key];
-  el.classList.toggle('done',D.exChecked[key]); el.setAttribute('aria-pressed', D.exChecked[key]?'true':'false');
+  const on = setExCheck(key, !(D.exChecked||{})[key]);
+  el.classList.toggle('done',on); el.setAttribute('aria-pressed', on?'true':'false');
   const row = document.getElementById(rowId);
-  if(row) row.classList.toggle('done-ex',D.exChecked[key]);
+  if(row) row.classList.toggle('done-ex',on);
   save();
   // Update progress bar
   const dayKey = key.split('_ex_')[0];
@@ -312,7 +311,7 @@ function recordExerciseDone(exKey, total) {
   if(!D.loadHistory) D.loadHistory = {};
   const series = Array.from({length:total},(_,s)=> (D.seriesData||{})['wos_'+exKey+'_s'+s] || null);
   const arr = (D.loadHistory[histKey]||[]).filter(e=>e && e.date!==TODAY);
-  arr.push({ date: TODAY, ts: Date.now(), series });
+  arr.push({ date: TODAY, ts: exRecordTs(histKey), series });
   D.loadHistory[histKey] = arr.slice(-10);
   const nm = (window._exKeyName||{})[exKey];
   if(nm){
@@ -320,22 +319,26 @@ function recordExerciseDone(exKey, total) {
     if(typeof registerSetStats==='function') registerSetStats(nm, series, total);   // recorde + volume por músculo
     if(typeof recordProgression==='function') recordProgression(nm, series, ((window._exMeta||{})[exKey]||{}).reps, total);
   }
-  D.exChecked[exKey] = true;
+  setExCheck(exKey, true);
 }
 // Desfaz o registro de hoje quando uma série é desmarcada depois de o exercício ter sido concluído.
 function undoExerciseDone(exKey) {
   const histKey = 'load_wo_'+exKey;
+  // o sync junta com a nuvem, que ainda tem o registro de hoje: sem isto ele voltaria
+  undoExRecord(histKey, (D.loadHistory||{})[histKey]);
   if(D.loadHistory && D.loadHistory[histKey]){
     D.loadHistory[histKey] = D.loadHistory[histKey].filter(e=>e && e.date!==TODAY);
     if(!D.loadHistory[histKey].length) delete D.loadHistory[histKey];
   }
   const nm = (window._exKeyName||{})[exKey];
   if(nm){
+    const k = exNameNorm(nm), of = m => (D[m]||{})[k];
+    undoExRecord(k, [of('loadByName'), of('prByName')].concat(of('progLog')||[], of('loadTrend')||[], (D.volumeLog||[]).filter(v=>v && v.ex===k)));
     if(typeof unrecordLoadByName==='function') unrecordLoadByName(nm);
     if(typeof unregisterSetStats==='function') unregisterSetStats(nm);
     if(typeof unrecordProgression==='function') unrecordProgression(nm);
   }
-  delete D.exChecked[exKey];
+  setExCheck(exKey, false);
 }
 function _paintExDone(exKey, done) {
   const rowEl = document.getElementById('exrow-'+exKey);
@@ -357,7 +360,7 @@ function woSeriesDone(sk, exKey, si, total, withTimer, vals) {
   if(!D.exChecked) D.exChecked = {};
   if(D.exDay !== TODAY && !Object.keys(D.exChecked).length) D.exDay = TODAY;
   const nowDone = !D.exChecked[sk];
-  if(nowDone) D.exChecked[sk] = true; else delete D.exChecked[sk];
+  setExCheck(sk, nowDone);
   saveWoSeriesData(sk, exKey, nowDone, vals);
 
   // linha e caixa da série

@@ -8,7 +8,8 @@
 //   • um registro por dia (peso, cintura, % gordura) → fica o de timestamp mais novo daquele dia
 //   • mapas por exercício (progressão, cargas, recordes) → união por data / mais novo / maior carga
 //   • mapas por data (sono, prontidão, comida do dia) → união; no mesmo dia vale o lado mais novo
-//   • marcações do treino de hoje → união quando os dois lados estão no mesmo dia
+//   • marcações do treino de hoje → no mesmo dia, cada marca vale pela última mudança (marcar ou desmarcar)
+//   • exercício desfeito (série desmarcada) → o registro daquele dia sai dos dois lados e volta o anterior
 //   • configurações e perfil → vale o lado que salvou por último
 //   • exclusões viajam como lápides (D.tomb), senão o registro apagado voltaria do outro aparelho
 //   • cargas em unidades diferentes (lb/kg) → o lado mais velho é convertido antes de juntar
@@ -67,6 +68,20 @@ function _tombed(tomb, coll, id, recTs) {
   return !!t && t >= (recTs || 0);
 }
 
+// Exercício desfeito naquele dia: o registro feito até a hora de desfazer não vale mais. key: nome ou chave de loadHistory
+function _undone(tomb, key, rec) { return !!rec && _tombed(tomb, 'exUndo', key + '|' + rec.date, _ts(rec)); }
+// { nome: {ts,date,…,prev} } sem os desfeitos: volta o registro anterior, guardado em prev
+function _withoutUndone(map, tomb) {
+  if (!_mIsObj(map)) return map;
+  const out = {};
+  for (const k of Object.keys(map)) {
+    const r = map[k];
+    if (!_undone(tomb, k, r)) out[k] = r;
+    else if (r.prev) out[k] = Object.assign({}, r.prev, { prev: null });
+  }
+  return out;
+}
+
 function mergeRecordArray(coll, a, b, spec, tomb) {
   const map = new Map();
   let loose = [];
@@ -94,7 +109,7 @@ function mergeRecordArray(coll, a, b, spec, tomb) {
   return out;
 }
 
-function _mergeDatedArrayMap(a, b, cap) {
+function _mergeDatedArrayMap(a, b, cap, tomb) {
   const out = {};
   const keys = new Set(Object.keys(a || {}).concat(Object.keys(b || {})));
   for (const k of keys) {
@@ -102,7 +117,7 @@ function _mergeDatedArrayMap(a, b, cap) {
     for (const src of [a && a[k], b && b[k]]) {
       if (!Array.isArray(src)) continue;
       for (const rec of src) {
-        if (!rec) continue;
+        if (!rec || _undone(tomb, k, rec)) continue;
         const id = rec.date != null ? String(rec.date) : 'ts:' + _ts(rec);
         const cur = byDate.get(id);
         if (!cur || _ts(rec) >= _ts(cur)) byDate.set(id, rec);
@@ -111,7 +126,7 @@ function _mergeDatedArrayMap(a, b, cap) {
     let arr = Array.from(byDate.values());
     arr.sort((x, y) => (_ts(x) - _ts(y)) || (String(x.date || '') < String(y.date || '') ? -1 : 1));
     if (cap && arr.length > cap) arr = arr.slice(-cap);
-    out[k] = arr;
+    if (arr.length) out[k] = arr;
   }
   return out;
 }
@@ -167,6 +182,21 @@ function _mergeExtraFoods(a, b, tomb) {
   return out;
 }
 
+// Marcações do mesmo dia: em cada uma vale a última mudança. Sem hora (versão antiga do app), usa a da série digitada;
+// empatou, fica como antes: a soma dos dois lados.
+function _mergeChecks(older, newer) {
+  const at = (s, k) => Number((s.exCheckTs || {})[k]) || ((s.exChecked || {})[k] && _ts((s.seriesData || {})[k])) || 0;
+  const exChecked = {}, exCheckTs = {};
+  const keys = new Set([older, newer].flatMap(s => Object.keys(s.exChecked || {}).concat(Object.keys(s.exCheckTs || {}))));
+  for (const k of keys) {
+    const o = (older.exChecked || {})[k], n = (newer.exChecked || {})[k], ot = at(older, k), nt = at(newer, k);
+    if (ot > nt ? o : nt > ot ? n : (n === undefined ? o : n)) exChecked[k] = true;
+    const t = Math.max(Number((older.exCheckTs || {})[k]) || 0, Number((newer.exCheckTs || {})[k]) || 0);
+    if (t) exCheckTs[k] = t;
+  }
+  return { exChecked, exCheckTs };
+}
+
 // cópia do estado com as cargas na unidade pedida (progression.js carrega depois deste arquivo: busca na hora do uso)
 function _inUnit(state, unit) {
   const conv = _MU ? require('./progression.js').convertLoads : convertLoads;
@@ -199,13 +229,14 @@ function mergeStates(local, remote, meta) {
   }
   for (const k of Object.keys(MERGE_MAP_OF_DATED_ARRAYS)) {
     if (L[k] === undefined && R[k] === undefined) continue;
-    out[k] = _mergeDatedArrayMap(L[k], R[k], MERGE_MAP_OF_DATED_ARRAYS[k]);
+    out[k] = _mergeDatedArrayMap(L[k], R[k], MERGE_MAP_OF_DATED_ARRAYS[k], tomb);
   }
   for (const k of MERGE_MAP_NEWER_TS) {
     if (L[k] === undefined && R[k] === undefined) continue;
-    out[k] = _mergeNewerTsMap(L[k], R[k]);
+    out[k] = k === 'loadByName' ? _mergeNewerTsMap(_withoutUndone(L[k], tomb), _withoutUndone(R[k], tomb)) : _mergeNewerTsMap(L[k], R[k]);
   }
-  if (L.prByName !== undefined || R.prByName !== undefined) out.prByName = _mergePR(L.prByName, R.prByName);
+  if (L.prByName !== undefined || R.prByName !== undefined) out.prByName = _mergePR(_withoutUndone(L.prByName, tomb), _withoutUndone(R.prByName, tomb));
+  if (Array.isArray(out.volumeLog)) out.volumeLog = out.volumeLog.filter(v => !_undone(tomb, v && v.ex, v));
   for (const k of MERGE_DATE_MAPS) {
     if (L[k] === undefined && R[k] === undefined) continue;
     out[k] = _mergeDateMap(k, older[k], newer[k], tomb);
@@ -215,13 +246,13 @@ function mergeStates(local, remote, meta) {
   // Treino em andamento e contadores do dia
   const lDay = L.exDay || null, rDay = R.exDay || null;
   if (lDay && rDay && lDay === rDay) {
-    out.exChecked = Object.assign({}, older.exChecked || {}, newer.exChecked || {});
-    for (const k of Object.keys(older.exChecked || {})) if (older.exChecked[k] && out.exChecked[k] === undefined) out.exChecked[k] = true;
+    Object.assign(out, _mergeChecks(older, newer));
     out.seriesData = _mergeNewerTsMap(L.seriesData, R.seriesData);
     out.exDay = lDay;
   } else {
     const src = (!rDay || (lDay && lDay > rDay)) ? L : R;     // fica o lado cujo treino é do dia mais recente
     out.exChecked = JSON.parse(JSON.stringify(src.exChecked || {}));
+    out.exCheckTs = JSON.parse(JSON.stringify(src.exCheckTs || {}));
     out.seriesData = JSON.parse(JSON.stringify(src.seriesData || {}));
     out.exDay = src.exDay || null;
   }

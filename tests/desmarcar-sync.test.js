@@ -1,0 +1,152 @@
+// Desmarcar uma série (ou um exercício) vale para sempre: o sync não pode trazer a marca nem o registro de volta.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const { loadApp, ROOT } = require('./harness');
+const { makeCloud } = require('./nuvem');
+const { mergeStates } = require('../core/merge.js');
+
+const KEY = 'apex_v2_u1', DAY = '2026-12-10', NOW = DAY + 'T09:00:00';
+const OLD = new Date('2026-12-08T09:00:00').getTime();
+const base = extra => Object.assign({ onboarded: true, schemaVersion: 2, name: 'Ana', weightLbs: 180, heightIn: 66, age: 35, gender: 'female', consent: { cloud: 1 }, lastSavedAt: new Date(DAY + 'T08:00:00').getTime() }, extra);
+const past = { loadByName: { 'supino reto': { series: [{ reps: '10', load: '90', ts: OLD }], date: '2026-12-08', ts: OLD } }, prByName: { 'supino reto': { load: 90, ts: OLD, name: 'Supino reto', date: '2026-12-08' } } };
+
+// Em máquina lenta o envio automático (3 s depois de salvar) pode estar em curso: aí o app põe o nosso na fila e devolve false
+const idle = async app => { for (let i = 0; i < 1000 && app.ev('_cloudSyncing'); i++) await app.tick(10); };
+function cloudTest(name, storage, fn) {
+  test(name, { timeout: 20000 }, async () => {
+    const c = await makeCloud(); c.skew = new Date(NOW).getTime() - Date.now();
+    const apps = [];
+    const open = async st => {
+      const a = await loadApp({ now: NOW, user: c.user('u1'), fetch: c.fetch, storage: { [KEY]: st } }); apps.push(a);
+      a.ev(`window._exKeyName = Object.assign(window._exKeyName || {}, { tst_ex_0: 'Supino reto' });
+        window.setTap = s => { woSeriesDone('wos_tst_ex_0_s' + s, 'tst_ex_0', s, 2, true, { reps: 8, load: 100 }); };`);
+      return a;
+    };
+    try { await fn(await open(base(storage)), c, open); } finally { for (const a of apps) { await idle(a); a.close(); } }
+  });
+}
+const sync = async app => {
+  await idle(app);
+  app.advance(1000); assert.strictEqual(await app.ev('pushToCloud()'), true); app.advance(1000);
+};
+const J = (app, code) => JSON.parse(app.ev(`JSON.stringify(${code}) || 'null'`));
+const marks = app => Object.keys(J(app, 'D.exChecked')).filter(k => J(app, 'D.exChecked')[k]).sort();
+const ALL = ['tst_ex_0', 'wos_tst_ex_0_s0', 'wos_tst_ex_0_s1'];
+const noRecordToday = app => {
+  const today = v => (v || []).filter(e => e.date === DAY);
+  assert.deepStrictEqual(today(J(app, 'D.progLog && D.progLog["supino reto"]')), [], 'progressão');
+  assert.deepStrictEqual(today(J(app, 'D.loadTrend && D.loadTrend["supino reto"]')), [], 'tendência');
+  assert.deepStrictEqual(today(J(app, 'D.loadHistory && D.loadHistory.load_wo_tst_ex_0')), [], 'histórico de carga');
+  assert.deepStrictEqual(today(J(app, 'D.volumeLog')), [], 'volume');
+  assert.strictEqual(J(app, 'D.prByName["supino reto"].load'), 90, 'recorde volta ao anterior');
+  assert.strictEqual(J(app, 'D.loadByName["supino reto"].date'), '2026-12-08', 'última carga volta à anterior');
+};
+
+cloudTest('um aparelho: série desmarcada continua desmarcada depois do sync, e o registro do dia também não volta', past, async (app, c, open) => {
+  app.ev('setTap(0); setTap(1)');
+  await sync(app);
+  assert.deepStrictEqual(marks(app), ALL);
+  app.ev('setTap(1)');
+  await sync(app); await sync(app);
+  assert.deepStrictEqual(marks(app), ['wos_tst_ex_0_s0']);
+  noRecordToday(app);
+  assert.ok(!c.latest().data.exChecked.wos_tst_ex_0_s1, 'a nuvem também ficou sem a marca');
+  const n = c.count(); await sync(app); assert.strictEqual(c.count(), n, 'sem novidade não reenvia');
+  const again = await open(app.stored(KEY));
+  await sync(again);
+  assert.deepStrictEqual(marks(again), ['wos_tst_ex_0_s0'], 'nem depois de reabrir');
+});
+
+cloudTest('dois aparelhos: desmarcar em um desmarca no outro, inclusive o registro', past, async (app, c, open) => {
+  app.ev('setTap(0); setTap(1)');
+  await sync(app);
+  const b = await open(base(past));
+  b.advance(5000);
+  await sync(b);
+  assert.deepStrictEqual(marks(b), ALL, 'o outro aparelho recebeu as marcas');
+  b.ev('setTap(1)');
+  await sync(b);
+  app.advance(20000); app.ev('D.water = 8; save()');            // este aparelho salvou por último, com a marca antiga
+  await sync(app);
+  assert.deepStrictEqual(marks(app), ['wos_tst_ex_0_s0']);
+  noRecordToday(app);
+});
+
+cloudTest('remarcar depois de desmarcar vale: a marca e o registro ficam', past, async app => {
+  app.ev('setTap(0); setTap(1)'); await sync(app);
+  app.ev('setTap(1)'); await sync(app);
+  app.ev('setTap(1)'); await sync(app); await sync(app);
+  assert.deepStrictEqual(marks(app), ALL);
+  assert.strictEqual(J(app, 'D.progLog["supino reto"]').filter(e => e.date === DAY).length, 1);
+  assert.strictEqual(J(app, 'D.prByName["supino reto"].load'), 100);
+});
+
+for (const [quem, adianta] of [['quem marcou', 'b'], ['quem desfez', 'a']]) {
+  cloudTest('relógio adiantado em ' + quem + ': desfazer vale nos dois aparelhos, e refazer depois também', past, async (app, c, open) => {
+    const b = await open(base(past));
+    (adianta === 'b' ? b : app).advance(10 * 60 * 1000);
+    b.ev('setTap(0); setTap(1)'); await sync(b);
+    await sync(app); assert.deepStrictEqual(marks(app), ALL);
+    app.ev('setTap(1)');
+    for (const x of [app, b, app]) { await sync(x); assert.deepStrictEqual(marks(x), ['wos_tst_ex_0_s0']); noRecordToday(x); }
+    b.ev('setTap(1)');                                          // o outro aparelho refaz
+    for (const x of [b, app, b]) {
+      await sync(x); assert.deepStrictEqual(marks(x), ALL);
+      const hoje = v => (v || []).filter(e => e.date === DAY).length;
+      assert.deepStrictEqual([hoje(J(x, 'D.progLog["supino reto"]')), hoje(J(x, 'D.loadTrend["supino reto"]')), hoje(J(x, 'D.loadHistory.load_wo_tst_ex_0')), hoje(J(x, 'D.volumeLog')), J(x, 'D.prByName["supino reto"].load'), J(x, 'D.loadByName["supino reto"].date')], [1, 1, 1, 1, 100, DAY]);
+    }
+    app.ev('setTap(1)');                                        // e desfaz de novo
+    for (const x of [app, b, app]) { await sync(x); assert.deepStrictEqual(marks(x), ['wos_tst_ex_0_s0']); noRecordToday(x); }
+  });
+}
+cloudTest('marca de versão antiga com relógio adiantado também pode ser desmarcada', {}, async (app, c) => {
+  const ts = new Date(DAY + 'T09:10:00').getTime();
+  await c.put(0, base({ exDay: DAY, exChecked: { wos_tst_ex_0_s0: true }, seriesData: { wos_tst_ex_0_s0: { reps: '8', load: '100', ts } } }));
+  await sync(app); assert.deepStrictEqual(marks(app), ['wos_tst_ex_0_s0']);
+  app.ev('setTap(0)'); await sync(app);
+  assert.deepStrictEqual(marks(app), []);
+});
+
+const SITES = {
+  'plano pronto': `toggleExCheck('Thu_ex_0', document.createElement('button'), 'x')`,
+  'Início': `toggleExCheckHome('Thu_ex_1', document.createElement('button'))`,
+  'plano próprio': `cuToggleEx('cu_7_ex_0', document.createElement('button'), 'x', 7)`,
+  'exercício extra': `toggleExtraDone('Thu', 0)`,
+};
+for (const [nome, tap] of Object.entries(SITES)) {
+  cloudTest('caixa do exercício (' + nome + '): desmarcada em um aparelho, não volta quando o outro salvou depois', { extraEx: { Thu: [{ name: 'Rosca', sets: 3, reps: '10' }] } }, async (app, c, open) => {
+    app.ev(tap); await sync(app);
+    assert.strictEqual(marks(app).length, 1);
+    const b = await open(base()); b.advance(5000); await sync(b);
+    b.ev(tap); assert.strictEqual(marks(b).length, 0); await sync(b);
+    app.advance(20000); app.ev('D.water = 8; save()'); await sync(app);
+    assert.deepStrictEqual(marks(app), []);
+  });
+}
+cloudTest('remover exercício extra: a marca dele não volta para o próximo da lista', { extraEx: { Thu: [{ name: 'Rosca', sets: 3, reps: '10' }, { name: 'Prancha', sets: 3, reps: '10' }] } }, async app => {
+  app.ev(`toggleExtraDone('Thu', 0)`); await sync(app);
+  app.ev(`removeExtraEx('Thu', 0)`); await sync(app);
+  assert.deepStrictEqual(marks(app), []);
+});
+
+test('junção: desmarcar em um lado e marcar outra série no outro lado, as duas ações valem', () => {
+  const a = { lastSavedAt: 50, exDay: DAY, exChecked: {}, exCheckTs: { s0: 40 }, seriesData: { s0: { reps: '8', ts: 40 } } };
+  const b = { lastSavedAt: 60, exDay: DAY, exChecked: { s0: true, s1: true }, exCheckTs: { s0: 10, s1: 55 }, seriesData: { s0: { reps: '8', ts: 10 } } };
+  for (const m of [mergeStates(a, b), mergeStates(b, a)]) assert.deepStrictEqual(m.exChecked, { s1: true });
+});
+test('junção: marca feita por versão antiga do app (sem hora) não se perde', () => {
+  const a = { lastSavedAt: 50, exDay: DAY, exChecked: { s0: true, x: true }, seriesData: { s0: { reps: '8', ts: 40 } } };
+  const b = { lastSavedAt: 60, exDay: DAY, exChecked: {}, exCheckTs: { s0: 20 }, seriesData: {} };
+  for (const m of [mergeStates(a, b), mergeStates(b, a)]) assert.deepStrictEqual(m.exChecked, { s0: true, x: true });
+});
+test('toda marcação passa por setExCheck: escrever direto em D.exChecked perde a hora da mudança', () => {
+  const bad = [];
+  for (const dir of ['core', 'ui']) for (const f of fs.readdirSync(path.join(ROOT, dir))) {
+    if (f === 'state.js') continue;
+    fs.readFileSync(path.join(ROOT, dir, f), 'utf8').split('\n').forEach((l, i) => { if (/D\.exChecked\[[^\]]+\]\s*=(?!=)|delete D\.exChecked\[/.test(l)) bad.push(f + ':' + (i + 1)); });
+  }
+  assert.deepStrictEqual(bad, []);
+});

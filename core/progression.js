@@ -77,7 +77,7 @@ function recordProgression(name, series, repsStr, sets, fixedRange, extra){
   const rg=fixedRange ? progRange(repsStr) : repRangeFor({name, reps:repsStr});
   D.progLog=D.progLog||{};
   const arr=D.progLog[k]=D.progLog[k]||[];
-  const entry={date:TODAY, ts:Date.now(), n:String(name).slice(0,80), load, reps, lo:rg?rg.lo:null, hi:rg?rg.hi:null, sets:sets||reps.length, deload:isDeloadActive()};
+  const entry={date:TODAY, ts:exRecordTs(k), n:String(name).slice(0,80), load, reps, lo:rg?rg.lo:null, hi:rg?rg.hi:null, sets:sets||reps.length, deload:isDeloadActive()};
   if(loads) entry.loads=loads;
   if(extra && extra.partial){ entry.partial=true; if(extra.reason) entry.reason=extra.reason; }
   const i=arr.findIndex(e=>e.date===TODAY);
@@ -557,7 +557,7 @@ function registerSetStats(name, series, sets){
     const base=(cur && cur.date===TODAY) ? (cur.prev||null) : (cur||null);
     if(!base || max>base.load){
       const isNew = !cur || max>cur.load;
-      D.prByName[k]={load:max, ts:Date.now(), name:name, date:TODAY, prev: base ? {load:base.load, ts:base.ts, name:base.name, date:base.date||null} : null};
+      D.prByName[k]={load:max, ts:exRecordTs(k), name:name, date:TODAY, prev: base ? {load:base.load, ts:base.ts, name:base.name, date:base.date||null} : null};
       if(base && isNew && typeof toast==='function') toast('🏆 Novo recorde: '+name.replace(/^[A-D]\d\)\s*/,'')+' '+max+' '+(typeof loadUnitLabel==='function'?loadUnitLabel():'lb')+'!');
     } else if(cur && cur.date===TODAY){
       // a carga de hoje foi corrigida para baixo: volta ao recorde anterior
@@ -566,14 +566,14 @@ function registerSetStats(name, series, sets){
     // tendência de carga por nome (1 entrada/dia) → detecção de platô
     if(!D.loadTrend) D.loadTrend={};
     const arr=(D.loadTrend[k]||[]).filter(e=>e.date!==TODAY);
-    arr.push({load:max, ts:Date.now(), date:TODAY});
+    arr.push({load:max, ts:exRecordTs(k), date:TODAY});
     D.loadTrend[k]=arr.slice(-12);
   }
   const m = (typeof muscleOf==='function') ? muscleOf(name) : null;
   if(m){
     // volume: uma entrada por (dia, exercício); remarcar substitui em vez de somar
     D.volumeLog=(D.volumeLog||[]).filter(v=>!(v.date===TODAY && v.ex===k));
-    D.volumeLog.push({muscle:m, sets:sets||3, ts:Date.now(), date:TODAY, ex:k});
+    D.volumeLog.push({muscle:m, sets:sets||3, ts:exRecordTs(k), date:TODAY, ex:k});
     if(D.volumeLog.length>800) D.volumeLog=D.volumeLog.slice(-800);
   }
 }
