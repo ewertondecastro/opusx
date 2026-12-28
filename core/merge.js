@@ -280,14 +280,43 @@ function _withoutResetCut(s, tomb) {
 }
 
 const _hasCutPlan = s => ((s.customPlan || {}).sessions || []).some(x => x && x.preset === 'cut');
-// Um cut encerrado não reabre: se um lado encerrou, vale para os dois. Fica o cut de quem encerrou, mais os registros que só o outro tinha
+// Registros de um mesmo cut feitos em dois aparelhos: em cada um (passos, refeição, sintoma, medição final…) vale o mais recente.
+// A hora de cada um fica em cut.at: 'dia|campo', 'dia|meals|0', 'baseline|waist', 'finalWaist'. Sem hora (versão antiga), vale o que
+// existir, com preferência pelo lado que salvou por último.
+function _mergeCutRecords(o, n) {
+  const at = mergeTombs(o.at, n.at, 1);                     // só junta pela maior hora, sem expirar
+  const t = (c, id) => Number((c.at || {})[id]) || 0;
+  const join = (a, b, pre, skip) => {
+    const out = {};
+    for (const k of new Set(Object.keys(a || {}).concat(Object.keys(b || {})))) {
+      if (skip && skip.indexOf(k) >= 0) continue;
+      const v = _lastChange((a || {})[k], t(o, pre + k), (b || {})[k], t(n, pre + k));
+      if (v !== undefined) out[k] = v;
+    }
+    return out;
+  };
+  const log = {};
+  for (const d of new Set(Object.keys(o.log || {}).concat(Object.keys(n.log || {})))) {
+    const a = (o.log || {})[d] || {}, b = (n.log || {})[d] || {}, day = log[d] = join(a, b, d + '|', ['meals', 'sym']);
+    for (const f of ['meals', 'sym']) if (a[f] || b[f]) day[f] = join(a[f], b[f], d + '|' + f + '|');
+    // o total vem de um lado só: acerta com as refeições que mudaram no outro (a não ser que a pessoa tenha digitado o total)
+    ['kcal', 'prot', 'carb', 'fat'].forEach((f, i) => {
+      const id = d + '|' + f, fromO = a[f] !== undefined && (b[f] === undefined || t(o, id) > t(n, id));
+      const c = fromO ? o : n, had = (fromO ? a : b).meals || {}, vals = day.mealVals || {};
+      if (day[f] === undefined || t(c, id) !== t(c, d + '|mealVals')) return;
+      for (const m of Object.keys(vals)) day[f] += (((day.meals || {})[m] ? 1 : 0) - (had[m] ? 1 : 0)) * vals[m][i];
+      day[f] = Math.round(day[f]);
+    });
+  }
+  const top = c => ({ finalWeightLbs: c.finalWeightLbs, finalWeightAt: c.finalWeightAt, finalWaist: c.finalWaist });
+  return Object.assign({ log, at, baseline: join(o.baseline, n.baseline, 'baseline|') }, join(top(o), top(n), ''));
+}
+// Um cut encerrado não reabre: se um lado encerrou, vale para os dois, com os registros de ambos e o plano de treino de quem encerrou
 function _mergeCutStop(out, older, newer) {
   const o = older.cut, n = newer.cut;
-  if (!_mIsObj(o) || !_mIsObj(n) || !o.startedAt || o.startedAt !== n.startedAt || !o.stopped === !n.stopped) return;
-  const by = o.stopped ? older : newer, other = o.stopped ? newer : older;
-  const log = Object.assign({}, other.cut.log);
-  for (const d of Object.keys(by.cut.log || {})) log[d] = Object.assign({}, log[d], by.cut.log[d]);
-  out.cut = JSON.parse(JSON.stringify(Object.assign({}, by.cut, { log })));
+  if (!_mIsObj(o) || !_mIsObj(n) || !o.startedAt || o.startedAt !== n.startedAt || !(o.stopped || n.stopped)) return;
+  const by = n.stopped ? newer : older;
+  out.cut = JSON.parse(JSON.stringify(Object.assign({}, by.cut, _mergeCutRecords(o, n))));
   if (_hasCutPlan(out) && by.customPlan) out.customPlan = JSON.parse(JSON.stringify(by.customPlan));
 }
 // lista de compras: { item: marcado } com a hora de cada mudança em shopTs

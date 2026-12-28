@@ -44,6 +44,20 @@ function cutLogOf(iso){
   return c.log[iso];
 }
 
+// Hora da última mudança de cada registro (c.at), para o sync saber qual é o mais recente. ids: 'dia|campo', 'dia|meals|0', 'finalWaist'
+function cutTouch(ids){
+  const c=cutState(); if(!c) return;
+  c.at = c.at || {};
+  const ts = Math.max(Date.now(), ...ids.map(k=>(c.at[k]||0)+1));
+  ids.forEach(k=>{ c.at[k]=ts; });
+}
+// totais do dia calculados pelas refeições do cut: guarda quanto vale cada uma, para o sync refazer a soma
+function cutTouchTotals(iso, ids){
+  const c=cutState(); if(!c) return;
+  cutLogOf(iso).mealVals = Object.fromEntries(cutBuildMeals(c.plan, c).map((m,i)=>[i,[m.kcal,m.p,m.c,m.f]]));
+  cutTouch(['kcal','prot','carb','fat','mealVals'].concat(ids||[]).map(f=>iso+'|'+f));
+}
+
 // ── perfil e cálculo energético ──
 function cutLastOf(arr, field){ if(!Array.isArray(arr)||!arr.length) return null; const l=arr[arr.length-1]; return l?l[field]:null; }
 function cutProfile(){
@@ -423,12 +437,14 @@ function cutSetNum(iso, field, val){
   const l=cutLogOf(iso);
   const n=parseFloat(String(val).replace(',','.'));
   if(isNaN(n)) delete l[field]; else l[field]=n;
+  cutTouch([iso+'|'+field]);
   save();
   cutRefreshLive();
 }
 function cutSetScale(iso, field, v){
   const l=cutLogOf(iso);
   l[field] = (l[field]===v) ? undefined : v;
+  cutTouch([iso+'|'+field]);
   save(); renderCutPage();
 }
 function cutLogWeight(iso){
@@ -436,10 +452,10 @@ function cutLogWeight(iso){
   const v=parseFloat(String(el.value).replace(',','.'));
   if(isNaN(v)||v<=0){ toast('Informe o peso'); return; }
   const lbs=(typeof inpToLbs==='function')?inpToLbs(v):v;
-  const l=cutLogOf(iso); l.weightLbs=lbs;
+  const l=cutLogOf(iso); l.weightLbs=lbs; cutTouch([iso+'|weightLbs']);
   const c=cutState();
   // pesagem do dia 1 vira a linha de base oficial (mesmo se o START foi antes)
-  if(c && iso===(c.dates||[])[0]){ c.baseline.weightLbs=lbs; c.baseline.date=iso; }
+  if(c && iso===(c.dates||[])[0]){ c.baseline.weightLbs=lbs; c.baseline.date=iso; cutTouch(['baseline|weightLbs','baseline|date']); }
   const key=cutKeyOf(iso);
   if(!D.weightLog) D.weightLog=[];
   D.weightLog=D.weightLog.filter(x=>x.date!==key);
@@ -454,9 +470,9 @@ function cutLogWaist(iso){
   const el=document.getElementById('cut-waist-'+iso); if(!el) return;
   const v=parseFloat(String(el.value).replace(',','.'));
   if(isNaN(v)||v<=0){ toast('Informe a cintura'); return; }
-  const l=cutLogOf(iso); l.waist=v;
+  const l=cutLogOf(iso); l.waist=v; cutTouch([iso+'|waist']);
   const c=cutState();
-  if(c && iso===(c.dates||[])[0]){ c.baseline.waist=v; }
+  if(c && iso===(c.dates||[])[0]){ c.baseline.waist=v; cutTouch(['baseline|waist']); }
   const key=cutKeyOf(iso);
   if(!D.waistLog) D.waistLog=[];
   D.waistLog=D.waistLog.filter(x=>x.date!==key);
@@ -479,17 +495,18 @@ function cutPullToday(iso){
     const sl=(D.sleepLog||{})[TODAY]||{};
     if(sl.h) l.sleepH=sl.h;
     if(sl.q) l.sleepQ=sl.q;
+    cutTouchTotals(iso, ['waterOz'].concat(sl.h?['sleepH']:[], sl.q?['sleepQ']:[]));
   }
   const mins=(D.cardioLog||[]).filter(x=>x.date===key).reduce((a,x)=>a+(x.mins||0),0);
-  if(mins) l.cardioMin=mins;
+  if(mins){ l.cardioMin=mins; cutTouch([iso+'|cardioMin']); }
   const sess=(c.sessionIds||[])[cutDayIndex(c)];
   if(sess!=null){
     const s=(D.customPlan.sessions||[]).find(x=>x.id===sess);
     if(s){
       const tot=(s.exercises||[]).length;
       const dn=(s.exercises||[]).filter((_,i)=>(D.exChecked||{})['cu_'+s.id+'_ex_'+i]).length;
-      if(tot && dn>=Math.ceil(tot*0.7)) l.lift=1;
-      l.liftProgress=dn+'/'+tot;
+      if(tot && dn>=Math.ceil(tot*0.7)) { l.lift=1; cutTouch([iso+'|lift']); }
+      l.liftProgress=dn+'/'+tot; cutTouch([iso+'|liftProgress']);
     }
   }
   save(); renderCutPage(); toast('Puxei o que o app já registrou hoje ✓');
@@ -512,10 +529,11 @@ function cutToggleMeal(iso, i){
   const extra=(typeof consumedToday==='function' && cutKeyOf(iso)===TODAY)?consumedToday():{kcal:0,prot:0};
   l.kcal=Math.round(mm.kcal+extra.kcal); l.prot=Math.round(mm.p+extra.prot);
   l.carb=Math.round(mm.c); l.fat=Math.round(mm.f);
+  cutTouchTotals(iso, ['meals|'+i]);
   save(); renderCutPage();
 }
 function cutToggleLift(iso){
-  const l=cutLogOf(iso); l.lift = l.lift?0:1; save(); renderCutPage();
+  const l=cutLogOf(iso); l.lift = l.lift?0:1; cutTouch([iso+'|lift']); save(); renderCutPage();
 }
 
 // ── sintomas e segurança ──
@@ -532,7 +550,7 @@ const CUT_SYMPTOMS = [
 function cutToggleSymptom(iso, k){
   const l=cutLogOf(iso);
   l.sym=l.sym||{};
-  l.sym[k]=!l.sym[k];
+  l.sym[k]=!l.sym[k]; cutTouch([iso+'|sym|'+k]);
   save(); renderCutPage();
   if(l.sym[k]) toast('Registrado. Nenhum aumento de déficit ou de treino é recomendado agora.');
 }
@@ -1115,7 +1133,7 @@ function cutSaveFinalWeight(){
   if(isNaN(v)||v<=0){ toast('Informe o peso'); return; }
   const c=cutState(); if(!c) return;
   c.finalWeightLbs=(typeof inpToLbs==='function')?inpToLbs(v):v;
-  c.finalWeightAt=Date.now();
+  c.finalWeightAt=Date.now(); cutTouch(['finalWeightLbs','finalWeightAt']);
   if(!D.weightLog) D.weightLog=[];
   D.weightLog=D.weightLog.filter(x=>x.date!==TODAY);
   D.weightLog.push({date:TODAY, lbs:c.finalWeightLbs, ts:Date.now()});
@@ -1127,7 +1145,7 @@ function cutSaveFinalWaist(){
   const v=parseFloat(String(el.value).replace(',','.'));
   if(isNaN(v)||v<=0){ toast('Informe a cintura'); return; }
   const c=cutState(); if(!c) return;
-  c.finalWaist=v; save(); renderCutPage(); toast('Cintura final registrada ✓');
+  c.finalWaist=v; cutTouch(['finalWaist']); save(); renderCutPage(); toast('Cintura final registrada ✓');
 }
 function cutReportHTML(stopped){
   const c=cutState(); const p=c.plan;

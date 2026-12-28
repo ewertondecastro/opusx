@@ -95,6 +95,44 @@ dois('"Encerrar" o 6-DAY CUT vale nos dois aparelhos, devolve o plano de treino 
   for (const x of [a, b]) assert.strictEqual(J(x, 'D.cut.stopped'), false, 'dá para começar outro');
 });
 
+// Registros do cut feitos nos dois aparelhos sem sincronizar; um (ou os dois) encerra. No fim, tudo igual a um aparelho só que fez
+// as mesmas coisas na mesma ordem: nada some e, no mesmo campo, vale o mais recente.
+const CUT = `(() => { const l = Object.assign({}, D.cut.log[TODAY]), on = m => Object.keys(m || {}).filter(k => m[k]).sort(); delete l.mealVals;
+  return Object.assign(Object.fromEntries(Object.keys(l).sort().map(k => [k, l[k]])), { meals: on(l.meals), sym: on(l.sym), parado: D.cut.stopped, base: [D.cut.baseline.weightLbs, D.cut.baseline.waist], fim: [D.cut.finalWeightLbs || 0, D.cut.finalWaist || 0] }); })()`;
+for (const semente of (process.env.SEMENTES || '3,9').split(',').map(Number)) {
+  test('encerrar o cut não perde registro de nenhum aparelho (sorteio ' + semente + ')', { timeout: 60000 }, async () => {
+    let s = semente; const r = n => { s = (s * 1103515245 + 12345) & 0x7fffffff; return (s >> 8) % n; };
+    const c = await makeCloud(); c.skew = new Date(NOW).getTime() - Date.now();
+    const apps = [], abre = async (u, st) => { const x = await loadApp({ now: NOW, user: c.user(u), fetch: c.fetch, storage: { ['apex_v2_' + u]: st } }); apps.push(x); x.ev('uiConfirm = async () => true; refreshDayViews = refreshUI = refreshWorkoutViews = () => {};'); return x; };
+    try {
+      const a = await abre('u1', base({ customPlan: MEU })); inicia(a);
+      const st = a.stored(KEY), b = await abre('u1', st), so = await abre('u9', Object.assign({}, st, { consent: {} }));
+      for (const x of apps) x.ev('window._render = renderCutPage; renderCutPage = () => {}; scheduleCloudSync = () => {};');
+      const campo = (id, v) => `(() => { let e = document.getElementById('${id}'); if (!e) { e = document.createElement('input'); e.id = '${id}'; document.body.appendChild(e); } e.value = '${v}'; })()`;
+      const feito = [], parou = { A: false, B: false };
+      for (let i = 0; i < 30; i++) {
+        const n = 1 + r(9), q = r(2) ? 'A' : 'B';
+        const acao = [`cutSetNum(TODAY, '${['steps', 'waterOz', 'kcal', 'prot'][r(4)]}', '${r(5) ? n * 100 : ''}')`, `cutSetScale(TODAY, 'hunger', ${1 + r(3)})`, `cutToggleMeal(TODAY, ${r(3)})`, `cutToggleMeal(TODAY, ${r(3)})`,
+          `cutToggleLift(TODAY)`, `cutToggleSymptom(TODAY, '${['peito', 'tontura'][r(2)]}')`, campo('cut-w-' + DAY, 170 + n) + `; cutLogWeight(TODAY)`, campo('cut-waist-' + DAY, 30 + n) + `; cutLogWaist(TODAY)`,
+          campo('cut-final-w', 160 + n) + `; cutSaveFinalWeight()`, campo('cut-final-waist', 28 + n) + `; cutSaveFinalWaist()`, 'cutStop()'][r(11)];
+        if (acao === 'cutStop()') parou[q] = true;
+        feito.push(q + ' ' + acao);
+        for (const x of apps) x.advance(1000);
+        const x = q === 'A' ? a : b;
+        for (const y of [x, so]) await y.ev(acao);
+        // botões que alternam: vale o que ficou na tela de quem tocou, mesmo que este aparelho partisse de outro estado
+        const botoes = '(l => [l.hunger || 0, l.lift || 0, [0, 1, 2].map(k => !!(l.meals || {})[k]), !!(l.sym || {}).peito, !!(l.sym || {}).tontura])(D.cut.log[TODAY] || {})';
+        const alvo = /Toggle(Meal|Symptom)\(TODAY, '?(\w+)|ToggleLift|SetScale/.exec(acao);
+        const val = y => { const v = J(y, botoes); return !alvo ? 0 : alvo[1] === 'Meal' ? v[2][alvo[2]] : alvo[1] ? v[alvo[2] === 'peito' ? 3 : 4] : /Lift/.test(alvo[0]) ? v[1] : v[0]; };
+        if (val(so) !== val(x)) await so.ev(acao);
+      }
+      if (!parou.A && !parou.B) { for (const x of apps) x.advance(1000); await a.ev('cutStop()'); await so.ev('cutStop()'); feito.push('A cutStop()'); }
+      for (const x of [a, b, a, b]) await sync(x);
+      for (const x of [a, b]) { assert.deepStrictEqual(J(x, CUT), J(so, CUT), feito.join('\n')); assert.deepStrictEqual(J(x, treinos), ['Meu treino']); }
+    } finally { for (const x of apps) { await idle(x); x.close(); } }
+  });
+}
+
 // Referência (como em desmarcar-sync): dois aparelhos que sincronizam a cada ação = um aparelho só; um terceiro, atrasado, não muda nada.
 const VIEW = `({ aq: ['t1', 't2'].filter(k => warmupDone(k)), pref: Object.keys(D.exPref || {}).sort().map(k => k + D.exPref[k].p), metas: [D.calGoal || null, D.proteinGoal || null], sono: ((D.sleepLog || {})[TODAY] || {}).h || null })`;
 for (const semente of (process.env.SEMENTES || '5,7').split(',').map(Number)) {
@@ -139,6 +177,13 @@ test('cut encerrado: plano montado depois fica, e um cut novo não é encerrado 
   }
   const m = M({ cut: { startedAt: 7, stopped: false, log: {} }, customPlan: doCut }, parou);
   assert.strictEqual(m.cut.stopped, false); assert.deepStrictEqual(m.customPlan, doCut);
+});
+test('cut encerrado, registros de versão antiga (sem hora): nenhum some', () => {
+  const cut = (l, x) => ({ cut: Object.assign({ startedAt: 1, log: { [DAY]: l }, baseline: { weightLbs: 200 } }, x) });
+  const parou = cut({ steps: 5000, rhr: 60, meals: { 0: true }, sym: { peito: true } }, { stopped: true }), outro = cut({ steps: 9000, waterOz: 80, meals: { 1: true }, sym: { tontura: true } }, { stopped: false, finalWaist: 38 });
+  const m = M(outro, parou).cut;           // o outro salvou por último
+  assert.deepStrictEqual(m.log[DAY], { steps: 9000, rhr: 60, waterOz: 80, meals: { 0: true, 1: true }, sym: { peito: true, tontura: true } });
+  assert.deepStrictEqual([m.stopped, m.finalWaist, m.baseline.weightLbs], [true, 38, 200]);
 });
 test('lista de compras de versão antiga, sem hora: vale o lado que salvou por último, sem perder item que só o outro tem', () => {
   assert.deepStrictEqual(M({ shopChecked: { a: false, b: true } }, { shopChecked: { a: true, c: true } }).shopChecked, { a: false, b: true, c: true });
