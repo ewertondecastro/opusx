@@ -294,7 +294,8 @@ for (const semente of (process.env.SEMENTES || '8,144').split(',').map(Number)) 
       so.ev(`window._exKeyName = Object.assign(window._exKeyName || {}, { tst_ex_0: 'Supino reto' });`);
       for (const x of [a, b, velho]) x.advance(r(3) * 10 * 60 * 1000);
       // cardápio fixo: qual dieta está ativa é configuração (vale quem salvou por último pelo relógio), não é o que se testa aqui
-      for (const x of [a, b, velho, so]) x.ev('getNutPlan = () => NUT_PLANS.balanced');
+      // sem redesenhar a tela: aqui só importam os dados, e o jsdom gasta quase todo o tempo nisso
+      for (const x of [a, b, velho, so]) x.ev('getNutPlan = () => NUT_PLANS.balanced; refreshDayViews = refreshUI = renderNutDay = () => {};');
       const feito = [];
       for (let i = 0; i < 14; i++) {
         const load = 80 + 10 * r(5), acao = [
