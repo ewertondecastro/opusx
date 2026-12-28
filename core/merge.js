@@ -188,23 +188,29 @@ function _mergeUndoable(coll, older, newer, tomb, prefix) {
   const alive = m => { const o = {}; for (const k of Object.keys(_mIsObj(m) ? m : {})) if (!_tombed(tomb, coll, (prefix || '') + k, _ts(m[k]))) o[k] = m[k]; return o; };
   return _mergeNewerTsMap(alive(newer), alive(older));
 }
-// refeições: { data: { refeição: {kcal,prot,ts} } }
+// refeições: { data: { refeição: {kcal,prot,ts} } }. A lápide mealPlan:<data> é a troca de dieta: solta as marcas do plano anterior
 function _mergeMeals(older, newer, tomb) {
   const out = {};
   for (const d of new Set(Object.keys(older || {}).concat(Object.keys(newer || {})))) {
     const day = _mergeUndoable('mealChecked', (older || {})[d], (newer || {})[d], tomb, d + '|');
+    for (const k of Object.keys(day)) if (_tombed(tomb, 'mealPlan', d, _ts(day[k]))) delete day[k];
     if (Object.keys(day).length) out[d] = day;
   }
   return out;
 }
-// total comido no dia: é a soma das refeições marcadas; sem marcação com valores, vale o registro guardado
+// Total comido no dia: soma das refeições marcadas. Sem nenhuma marcada, conta o que ficou da dieta anterior (kept) e ninguém desmarcou.
+// O total guardado só vale sozinho em dia sem nada desfeito: cada aparelho pode ter desmarcado uma parte.
 function _mergeEaten(older, newer, meals, tomb) {
   const out = _mergeUndoable('eatenLog', older, newer, tomb);
-  for (const d of Object.keys(meals || {})) {
-    const marks = Object.values(meals[d]);
-    if (!marks.every(_mIsObj)) continue;
-    const sum = f => marks.reduce((s, v) => s + (v[f] || 0), 0);
-    out[d] = { kcal: sum('kcal'), prot: sum('prot'), ts: Math.max(_ts(out[d]), ...marks.map(_ts)) };
+  const total = (items, ts) => { const sum = f => items.reduce((s, v) => s + (v[f] || 0), 0); return { kcal: sum('kcal'), prot: sum('prot'), ts: Math.max(ts, ...items.map(_ts)) }; };
+  const undone = new Set(Object.keys(tomb).map(k => (/^meal(?:Checked|Plan):(\d{4}-\d{2}-\d{2})/.exec(k) || [])[1]));
+  const kept = _mergeUndoable('eatenLog', ...[older, newer].map(m => Object.fromEntries(Object.entries(m || {}).filter(([, v]) => v && v.kept))), tomb);
+  for (const d of new Set(Object.keys(out).concat(Object.keys(meals || {})))) {
+    const marks = Object.values((meals || {})[d] || {});
+    if (marks.length) { if (marks.every(_mIsObj)) out[d] = total(marks, _ts(out[d])); continue; }
+    if (!undone.has(d)) continue;
+    const live = _mergeUndoable('mealChecked', {}, (kept[d] || {}).kept, tomb, d + '|');
+    if (Object.keys(live).length) out[d] = Object.assign(total(Object.values(live), _ts(kept[d])), { kept: live }); else delete out[d];
   }
   return out;
 }

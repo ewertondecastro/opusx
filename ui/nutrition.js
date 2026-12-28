@@ -357,7 +357,12 @@ async function switchDietType(type) {
   }
   D.dietType = type;
   D.nutDay = 0; // reset to day 1 when switching plan
-  Object.entries(mealsCheckedOn(TODAY)).forEach(([k,v])=>undoRecord('mealChecked', TODAY+'|'+k, v && v.ts));
+  const marks=mealsCheckedOn(TODAY), vals=Object.values(marks), eaten=(D.eatenLog||{})[TODAY];
+  if(vals.length){
+    undoRecord('mealPlan', TODAY, Math.max(0, ...vals.map(v=>(v && v.ts)||0)));
+    // kept: de quais refeições vem o total que continua contado (marcação antiga, sem valores: o total inteiro)
+    if(eaten) D.eatenLog[TODAY]={ts:recordTs('eatenLog', TODAY, eaten.ts), kcal:eaten.kcal, prot:eaten.prot, kept: vals.every(v=>isPlainObject(v)) ? marks : {total:{kcal:eaten.kcal, prot:eaten.prot, ts:eaten.ts||1}}};
+  }
   if(D.mealChecked) delete D.mealChecked[TODAY]; // as marcações de hoje eram do plano anterior (o que já foi comido continua contado)
   save();
   closeSheet('diet-switch-ov');
@@ -462,7 +467,7 @@ function toggleMealCheck(key, el) {
       const plan=getNutPlan(); const pd=plan[+m[1]]||plan[0]; const meal=((pd&&pd.meals)||[])[+m[2]];
       if(meal){ kc=meal.kcal||0; pr=meal.prot||0; }
     }
-    day[key]={kcal:kc, prot:pr, ts:recordTs('mealChecked', TODAY+'|'+key)};
+    day[key]={kcal:kc, prot:pr, ts:recordTs('mealChecked', TODAY+'|'+key, (D.tomb||{})['mealPlan:'+TODAY])};
   } else {
     undoRecord('mealChecked', TODAY+'|'+key, day[key].ts);     // senão o sync traria a marca de volta
     delete day[key];

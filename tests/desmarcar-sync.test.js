@@ -178,6 +178,28 @@ cloudTest('refeições marcadas em aparelhos diferentes se somam, também no tot
     assert.strictEqual(J(x, 'D.eatenLog[TODAY].kcal'), J(x, 'consumedToday().kcal'));
   }
 });
+for (const adianta of ['nenhum', 'primeiro', 'segundo']) {
+  cloudTest('cada aparelho desmarca uma refeição: não sobra caloria (relógio adiantado: ' + adianta + ')', {}, async (app, c, open) => {
+    const b = await open(base());
+    if (adianta !== 'nenhum') (adianta === 'primeiro' ? app : b).advance(10 * 60 * 1000);
+    app.ev(`toggleMealCheck('day0_meal0', null); toggleMealCheck('day0_meal1', null)`);
+    await sync(app); await sync(b); assert.strictEqual(Object.keys(J(b, 'mealsCheckedOn(TODAY)')).length, 2);
+    app.ev(`toggleMealCheck('day0_meal0', null)`); b.ev(`toggleMealCheck('day0_meal1', null)`);
+    for (const x of [app, b, app]) await sync(x);
+    for (const x of [app, b]) { assert.deepStrictEqual(J(x, 'mealsCheckedOn(TODAY)'), {}); assert.strictEqual(J(x, 'consumedToday().kcal'), 0); assert.strictEqual(J(x, 'D.eatenLog[TODAY] || null'), null); }
+    b.ev(`toggleMealCheck('day0_meal1', null)`); for (const x of [b, app]) await sync(x);
+    assert.ok(J(app, 'consumedToday().kcal') > 0, 'marcar de novo volta a contar');
+    assert.strictEqual(J(app, 'consumedToday().kcal'), J(b, 'consumedToday().kcal'));
+  });
+}
+cloudTest('trocar de dieta em um aparelho enquanto o outro desmarca uma refeição: só a desmarcada sai da conta', {}, async (app, c, open) => {
+  const b = await open(base());
+  app.ev(`toggleMealCheck('day0_meal0', null); toggleMealCheck('day0_meal1', null)`); await sync(app); await sync(b);
+  const kcal = J(app, 'mealsCheckedOn(TODAY).day0_meal0.kcal');
+  await app.ev(`switchDietType('keto')`); b.advance(5000); b.ev(`toggleMealCheck('day0_meal1', null)`);
+  for (const x of [app, b, app]) await sync(x);
+  for (const x of [app, b]) assert.strictEqual(J(x, 'consumedToday().kcal'), kcal);
+});
 cloudTest('trocar de dieta: as marcações do plano anterior não voltam, o que foi comido continua contado', {}, async app => {
   app.ev(`toggleMealCheck('day0_meal0', null)`); await sync(app);
   const kcal = J(app, 'consumedToday().kcal');
@@ -185,6 +207,8 @@ cloudTest('trocar de dieta: as marcações do plano anterior não voltam, o que 
   await app.ev(`switchDietType('${outra}')`); await sync(app); await sync(app);
   assert.deepStrictEqual(J(app, 'mealsCheckedOn(TODAY)'), {});
   assert.strictEqual(J(app, 'consumedToday().kcal'), kcal);
+  app.ev(`toggleMealCheck('day0_meal0', null)`); await sync(app);
+  assert.deepStrictEqual(Object.keys(J(app, 'mealsCheckedOn(TODAY)')), ['day0_meal0'], 'marcar no plano novo vale');
 });
 test('junção: dado de versão antiga (sem hora) de refeição, estado do dia e prontidão não se perde', () => {
   const a = { lastSavedAt: 5, mealChecked: { [DAY]: { m0: true } }, eatenLog: { [DAY]: { kcal: 300, prot: 20 } }, dayState: { [DAY]: { state: 'pain', mode: 'min', ts: 3 } }, readiness: { [DAY]: 'low' } };
