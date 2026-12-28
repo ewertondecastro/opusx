@@ -7,8 +7,10 @@
 //   • históricos (peso, jejum, treino, cardio…) → união por registro; nada some porque outro aparelho gravou depois
 //   • um registro por dia (peso, cintura, % gordura) → fica o de timestamp mais novo daquele dia
 //   • mapas por exercício (progressão, cargas, recordes) → união por data / mais novo / maior carga
-//   • mapas por data (sono, aquecimento, hábitos) → união; no mesmo dia vale o lado mais novo
-//   • refeição marcada, total comido, estado do dia e prontidão → vale a última ação, inclusive desfazer
+//   • mapas por data (sono, hábitos) → união; no mesmo dia vale o lado mais novo
+//   • refeição marcada, total comido, estado do dia, prontidão, aquecimento, horas de sono, preferência por exercício e metas de
+//     caloria e proteína → vale a última ação, inclusive desfazer
+//   • 6-DAY CUT apagado → sai dos dois lados, junto com os treinos que ele instalou
 //   • marcações do treino de hoje → no mesmo dia, cada marca vale pela última mudança (marcar ou desmarcar)
 //   • exercício desfeito (série desmarcada) → o registro daquele dia sai dos dois lados e volta o anterior
 //   • configurações e perfil → vale o lado que salvou por último
@@ -39,9 +41,9 @@ const MERGE_ARRAYS = {
 // { nomeDoExercicio: [ {date,...} ] }
 const MERGE_MAP_OF_DATED_ARRAYS = { progLog: 24, loadTrend: 12, loadHistory: 10 };
 // { chave: {ts,...} } → mais novo
-const MERGE_MAP_NEWER_TS = ['loadByName', 'effortByName', 'exPref'];
+const MERGE_MAP_NEWER_TS = ['loadByName', 'effortByName'];
 // { data: valor }
-const MERGE_DATE_MAPS = ['sleepLog', 'woSessionStart', 'customStart', 'cardioLoggedKeys', 'warmup', 'habitLog'];
+const MERGE_DATE_MAPS = ['sleepLog', 'woSessionStart', 'customStart', 'cardioLoggedKeys', 'habitLog'];
 
 function _recId(rec, idSpec) {
   if (!rec || typeof rec !== 'object') return null;
@@ -239,6 +241,42 @@ function _mergeReadiness(older, newer) {
   return { readiness, readinessTs };
 }
 
+// aquecimento: { data: { treino: {ts} } }
+function _mergeWarmup(older, newer, tomb) {
+  const out = {};
+  for (const d of new Set([older, newer].flatMap(m => Object.keys(m || {})))) out[d] = _mergeUndoable('warmup', (older || {})[d], (newer || {})[d], tomb, d + '|');
+  return out;
+}
+// horas de sono: no mesmo dia vale a última mudança (hTs), inclusive apagar. out: sleepLog já unido por data
+function _mergeSleepHours(out, older, newer) {
+  for (const d of Object.keys(out)) {
+    const o = (older || {})[d], n = (newer || {})[d];
+    if (!_mIsObj(o) || !_mIsObj(n)) continue;
+    const ot = Number(o.hTs) || 0, nt = Number(n.hTs) || 0, h = _lastChange(o.h, ot, n.h, nt);
+    if (h === undefined) delete out[d].h; else out[d].h = h;
+    if (ot || nt) out[d].hTs = Math.max(ot, nt);
+  }
+  return out;
+}
+// metas digitadas; sem valor, o app calcula. A hora de cada mudança fica em goalTs
+const MERGE_GOALS = ['calGoal', 'proteinGoal'];
+function _mergeGoals(out, older, newer) {
+  const at = (s, k) => Number((s.goalTs || {})[k]) || 0;
+  for (const k of MERGE_GOALS) {
+    const ot = at(older, k), nt = at(newer, k), v = _lastChange(older[k], ot, newer[k], nt);
+    if (v === undefined) delete out[k]; else out[k] = v;
+    if (ot || nt) out.goalTs = Object.assign({}, out.goalTs, { [k]: Math.max(ot, nt) });
+  }
+}
+// Este lado ainda tem o cut que o outro apagou: sai o cut e saem os treinos que ele instalou (vale o plano que o outro devolveu)
+function _withoutResetCut(s, tomb) {
+  if (!_mIsObj(s.cut) || !_tombed(tomb, 'cut', 'all', s.cut.startedAt)) return s;
+  const out = Object.assign({}, s);
+  delete out.cut;
+  if (((s.customPlan || {}).sessions || []).some(x => x && x.preset === 'cut')) delete out.customPlan;
+  return out;
+}
+
 // Marcações do mesmo dia: em cada uma vale a última mudança. Sem hora (versão antiga do app), usa a da série digitada;
 // empatou, fica como antes: a soma dos dois lados.
 function _mergeChecks(older, newer) {
@@ -274,8 +312,9 @@ function mergeStates(local, remote, meta) {
   if (L.loadUnit && R.loadUnit && L.loadUnit !== R.loadUnit) {
     if (remoteNewer) L = _inUnit(L, R.loadUnit); else R = _inUnit(R, L.loadUnit);
   }
-  const newer = remoteNewer ? R : L, older = remoteNewer ? L : R;
   const tomb = mergeTombs(L.tomb, R.tomb, meta.now);
+  L = _withoutResetCut(L, tomb); R = _withoutResetCut(R, tomb);
+  const newer = remoteNewer ? R : L, older = remoteNewer ? L : R;
 
   // base: configurações e tudo que não tem regra própria → lado mais novo por cima do mais velho
   const out = Object.assign({}, JSON.parse(JSON.stringify(older)), JSON.parse(JSON.stringify(newer)));
@@ -301,6 +340,10 @@ function mergeStates(local, remote, meta) {
   const has = k => L[k] !== undefined || R[k] !== undefined;
   if (has('mealChecked')) out.mealChecked = _mergeMeals(older.mealChecked, newer.mealChecked, tomb);
   if (has('eatenLog') || has('mealChecked')) out.eatenLog = _mergeEaten(older.eatenLog, newer.eatenLog, out.mealChecked, tomb);
+  if (has('sleepLog')) _mergeSleepHours(out.sleepLog, older.sleepLog, newer.sleepLog);
+  if (has('warmup')) out.warmup = _mergeWarmup(older.warmup, newer.warmup, tomb);
+  if (has('exPref')) out.exPref = _mergeUndoable('exPref', older.exPref, newer.exPref, tomb);
+  _mergeGoals(out, older, newer);
   if (has('dayState')) out.dayState = _mergeUndoable('dayState', older.dayState, newer.dayState, tomb);
   if (has('readiness') || has('readinessTs')) Object.assign(out, _mergeReadiness(older, newer));
   if (L.extraFoods !== undefined || R.extraFoods !== undefined) out.extraFoods = _mergeExtraFoods(L.extraFoods, R.extraFoods, tomb);

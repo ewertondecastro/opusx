@@ -7,9 +7,7 @@
 const SLEEP_Q = ['','😴 Ruim','😐 Ok','🙂 Bom','😃 Ótimo'];
 function logSleepH(v){
   const h=parseFloat(String(v).replace(',','.'));
-  D.sleepLog=D.sleepLog||{};
-  D.sleepLog[TODAY]=D.sleepLog[TODAY]||{};
-  D.sleepLog[TODAY].h=(isNaN(h)||h<=0)?undefined:h;
+  setSleepHours((isNaN(h)||h<=0)?null:h);
   save();
 }
 function setSleepQ(q){

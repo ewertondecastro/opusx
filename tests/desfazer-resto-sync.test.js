@@ -1,0 +1,121 @@
+// Aquecimento, preferência por exercício, metas de caloria e proteína, horas de sono e 6-DAY CUT: desfazer vale em todos os aparelhos.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { loadApp } = require('./harness');
+const { makeCloud } = require('./nuvem');
+const { mergeStates } = require('../core/merge.js');
+
+const KEY = 'apex_v2_u1', DAY = '2026-12-10', NOW = DAY + 'T09:00:00', MIN = 60000;
+const base = extra => Object.assign({ onboarded: true, schemaVersion: 2, name: 'Ana', weightLbs: 180, heightIn: 66, age: 35, gender: 'female', consent: { cloud: 1 }, lastSavedAt: new Date(DAY + 'T08:00:00').getTime() }, extra);
+const idle = async app => { for (let i = 0; i < 1000 && app.ev('_cloudSyncing'); i++) await app.tick(10); };
+const sync = async app => { await idle(app); app.advance(1000); assert.strictEqual(await app.ev('pushToCloud()'), true); app.advance(1000); };
+const J = (app, code) => JSON.parse(app.ev(`JSON.stringify(${code}) || 'null'`));
+// dois aparelhos com os mesmos dados; `adiantado` minutos a mais no relógio do segundo
+function dois(name, storage, fn) {
+  for (const adiantado of [0, 10]) test(name + (adiantado ? ' (relógio do outro adiantado)' : ''), { timeout: 20000 }, async () => {
+    const c = await makeCloud(); c.skew = new Date(NOW).getTime() - Date.now();
+    const apps = [];
+    const open = async st => { const a = await loadApp({ now: NOW, user: c.user('u1'), fetch: c.fetch, storage: { [KEY]: st } }); apps.push(a); a.ev('uiConfirm = async () => true;'); return a; };
+    try {
+      const a = await open(base(storage)), b = await open(base(storage));
+      b.advance(adiantado * MIN);
+      await fn(a, b, open);
+    } finally { for (const x of apps) { await idle(x); x.close(); } }
+  });
+}
+const ask = (app, fn, v) => app.ev(`(async () => { uiPrompt = async () => ${JSON.stringify(v)}; await ${fn}(); })()`);
+// marca em B, os dois recebem; A desfaz; B, atrasado, ainda salva outra coisa por último
+async function desfaz(a, b, poe, tira, ver, com, sem) {
+  await poe(b); await sync(b); await sync(a);
+  assert.deepStrictEqual(J(a, ver), com, 'o outro aparelho recebeu');
+  await tira(a); assert.deepStrictEqual(J(a, ver), sem);
+  await sync(a); assert.deepStrictEqual(J(a, ver), sem, 'não volta no próprio aparelho');
+  b.advance(2 * MIN); b.ev('D.water = 8; save()');
+  for (const x of [b, a]) { await sync(x); assert.deepStrictEqual(J(x, ver), sem, 'desfeito nos dois'); }
+  await poe(b);
+  for (const x of [b, a]) { await sync(x); assert.deepStrictEqual(J(x, ver), com, 'dá para fazer de novo'); }
+}
+const toque = code => app => app.ev(code);
+
+dois('aquecimento desmarcado não volta', {}, (a, b) => desfaz(a, b, toque(`toggleWarmup('t1')`), toque(`toggleWarmup('t1')`), `warmupDone('t1')`, true, false));
+dois('preferência por exercício removida não volta', {}, (a, b) => desfaz(a, b, toque(`setExPref('Supino%20reto','more')`), toque(`setExPref('Supino%20reto','more')`), `Object.values(D.exPref || {}).map(x => x.p)`, ['more'], []));
+dois('meta de calorias apagada não volta', {}, (a, b) => desfaz(a, b, x => ask(x, 'editCalGoal', '2000'), x => ask(x, 'editCalGoal', ''), 'D.calGoal || null', 2000, null));
+dois('meta de proteína apagada não volta', {}, (a, b) => desfaz(a, b, x => ask(x, 'editProteinGoal', '150'), x => ask(x, 'editProteinGoal', ''), 'D.proteinGoal || null', 150, null));
+dois('entrar na Carnívora apaga as metas digitadas nos dois aparelhos', { calGoal: 2000, proteinGoal: 150 }, async (a, b) => {
+  await sync(b); await sync(a);
+  await a.ev(`switchDietType('carnivore')`);
+  await sync(a); b.advance(2 * MIN); b.ev('D.water = 8; save()');
+  for (const x of [b, a]) { await sync(x); assert.deepStrictEqual(J(x, '[D.calGoal || null, D.proteinGoal || null]'), [null, null]); }
+});
+dois('horas de sono apagadas não voltam, e a qualidade do sono fica', { sleepLog: { [DAY]: { q: 3 }, '2026-12-09': { h: 6, q: 2 } } }, async (a, b) => {
+  await desfaz(a, b, toque(`logSleepToday('7,5')`), toque(`logSleepToday('')`), `D.sleepLog[TODAY].h || null`, 7.5, null);
+  b.ev(`logSleepH('8')`); await sync(b); await sync(a); assert.strictEqual(J(a, 'D.sleepLog[TODAY].h'), 8);
+  a.ev(`logSleepH('')`); await sync(a); await sync(b);
+  for (const x of [a, b]) { assert.strictEqual(J(x, 'D.sleepLog[TODAY].h || null'), null); assert.strictEqual(J(x, 'D.sleepLog[TODAY].q'), 3); assert.deepStrictEqual(J(x, `D.sleepLog['2026-12-09']`), { h: 6, q: 2 }); }
+});
+
+const MEU = { active: true, sessions: [{ id: 1, name: 'Meu treino', focus: '', exercises: [{ name: 'Remada', sets: 3, reps: '10' }] }], schedule: { Thu: 1 } };
+const inicia = app => app.ev(`renderCutPage(); document.getElementById('cut-w0').value = '180'; cutStart()`);
+const treinos = 'D.customPlan.sessions.map(s => s.name)';
+dois('"Apagar tudo do 6-DAY CUT" não volta e devolve o plano de treino nos dois aparelhos', { customPlan: MEU }, async (a, b) => {
+  inicia(a); assert.ok(J(a, 'D.cut.planInstalled'));
+  await sync(a); const doCut = J(a, treinos); assert.ok(!doCut.includes('Meu treino'));
+  // o outro aparelho recebe o cut inteiro
+  const st = a.stored(KEY); b.ev(`_replaceState(fillDefaults(${JSON.stringify(st)}))`); await sync(b);
+  assert.deepStrictEqual(J(b, treinos), doCut);
+  await a.ev('cutReset()'); assert.strictEqual(J(a, 'D.cut || null'), null);
+  await sync(a);
+  b.advance(2 * MIN); b.ev('D.water = 8; save()');
+  for (const x of [b, a, b]) { await sync(x); assert.strictEqual(J(x, 'D.cut || null'), null); assert.deepStrictEqual(J(x, treinos), ['Meu treino'], 'plano de antes'); }
+  inicia(a); const id = J(a, 'D.cut.startedAt');
+  await sync(a); assert.strictEqual(J(a, 'D.cut && D.cut.startedAt'), id, 'dá para começar outro cut');
+  await sync(b); assert.strictEqual(J(b, 'D.cut && D.cut.startedAt'), id);
+});
+
+// Referência (como em desmarcar-sync): dois aparelhos que sincronizam a cada ação = um aparelho só; um terceiro, atrasado, não muda nada.
+const VIEW = `({ aq: ['t1', 't2'].filter(k => warmupDone(k)), pref: Object.keys(D.exPref || {}).sort().map(k => k + D.exPref[k].p), metas: [D.calGoal || null, D.proteinGoal || null], sono: ((D.sleepLog || {})[TODAY] || {}).h || null })`;
+for (const semente of (process.env.SEMENTES || '5,7').split(',').map(Number)) {
+  test('referência: vários aparelhos dão o mesmo resultado que um só (sorteio ' + semente + ')', { timeout: 40000 }, async () => {
+    let s = semente; const r = n => { s = (s * 1103515245 + 12345) & 0x7fffffff; return (s >> 8) % n; };
+    const c = await makeCloud(); c.skew = new Date(NOW).getTime() - Date.now();
+    const apps = [], abre = async () => { const x = await loadApp({ now: NOW, user: c.user('u1'), fetch: c.fetch, storage: { [KEY]: base() } }); apps.push(x); return x; };
+    try {
+      const a = await abre(), b = await abre(), velho = await abre();
+      const so = await loadApp({ now: NOW, user: c.user('u9'), storage: { apex_v2_u9: base({ consent: {} }) } }); apps.push(so);
+      for (const x of [a, b, velho]) x.advance(r(3) * 10 * MIN);
+      for (const x of apps) x.ev('refreshDayViews = refreshUI = renderNutDay = renderGoalCard = refreshWorkoutViews = () => {};');
+      const feito = [];
+      for (let i = 0; i < 20; i++) {
+        const meta = r(2) ? ['editCalGoal', ['', '2000', '2200'][r(3)]] : ['editProteinGoal', ['', '150', '160'][r(3)]];
+        const acao = [`toggleWarmup('t${1 + r(2)}')`, `setExPref('Supino${r(2)}','${['more', 'less'][r(2)]}')`, `logSleepToday('${['', '7', '8'][r(3)]}')`, meta, meta, `setCarnivorePhase('${Object.keys(J(a, 'CARNIVORE_PHASES'))[0]}')`][r(6)];
+        const faz = x => (Array.isArray(acao) ? ask(x, ...acao) : x.ev(acao));
+        const x = [a, b][r(2)]; feito.push((x === a ? 'A ' : 'B ') + acao);
+        await sync(x); await faz(x); await faz(so); await sync(x);
+        assert.deepStrictEqual(J(x, VIEW), J(so, VIEW), feito.join('\n'));
+        if (r(4) === 0) { feito.push('atrasado sincroniza'); velho.ev('D.water = ' + i + '; save()'); await sync(velho); assert.deepStrictEqual(J(velho, VIEW), J(so, VIEW), feito.join('\n')); }
+      }
+    } finally { for (const x of apps) { await idle(x); x.close(); } }
+  });
+}
+
+// ── junção pura ──
+const M = (l, r) => mergeStates(Object.assign({ lastSavedAt: 9 }, l), Object.assign({ lastSavedAt: 5 }, r), { now: 1000 });
+test('dados de versões antigas, sem hora: continuam como antes, e perdem para uma mudança com hora', () => {
+  const antigo = { warmup: { [DAY]: { t: true } }, exPref: { x: { p: 'more', n: 'X' } }, calGoal: 2000, proteinGoal: 150, sleepLog: { [DAY]: { h: 7, q: 2 } }, cut: { startISO: DAY, log: {} } };
+  for (const m of [M(antigo, {}), M({}, antigo), M(antigo, antigo)]) for (const k of Object.keys(antigo)) assert.deepStrictEqual(m[k], antigo[k], k);
+  const desfeito = { warmup: { [DAY]: {} }, exPref: {}, goalTs: { calGoal: 6, proteinGoal: 6 }, sleepLog: { [DAY]: { q: 2, hTs: 6 } }, tomb: { ['warmup:' + DAY + '|t']: 6, 'exPref:x': 6, 'cut:all': 6 } };
+  for (const m of [M(antigo, desfeito), M(desfeito, antigo)]) {
+    assert.deepStrictEqual([m.warmup[DAY], m.exPref, m.calGoal, m.proteinGoal, m.sleepLog[DAY], m.cut], [{}, {}, undefined, undefined, { q: 2, hTs: 6 }, undefined]);
+  }
+});
+test('cut apagado: plano que a pessoa montou depois não é trocado pelo do aparelho atrasado', () => {
+  const novo = { active: true, sessions: [{ id: 2, name: 'Novo' }] };
+  const atrasado = { cut: { startedAt: 3, planInstalled: true }, customPlan: { active: true, sessions: [{ id: 9, name: 'Peito', preset: 'cut' }] } };
+  assert.deepStrictEqual(M(atrasado, { customPlan: novo, tomb: { 'cut:all': 4 } }).customPlan, novo);
+  const outroCut = { cut: { startedAt: 5 }, customPlan: { active: true, sessions: [{ id: 10, name: 'Costas', preset: 'cut' }] }, tomb: { 'cut:all': 4 } };
+  const m = M(atrasado, outroCut);
+  assert.deepStrictEqual([m.cut, m.customPlan], [outroCut.cut, outroCut.customPlan], 'o cut novo fica com os treinos dele');
+  const proprio = { cut: { startedAt: 3, planInstalled: false }, customPlan: novo };
+  assert.deepStrictEqual(M(proprio, { customPlan: { sessions: [] }, tomb: { 'cut:all': 4 } }).customPlan, novo, 'plano que não é do cut fica');
+});

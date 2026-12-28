@@ -135,6 +135,21 @@ function setExCheck(key, on) {
 function recordTs(coll, id, prevTs) { return Math.max(Date.now(), ((D.tomb || {})[coll + ':' + id] || 0) + 1, (prevTs || 0) + 1); }
 function undoRecord(coll, id, recTs) { addTomb(D, coll, id, Math.max(recordTs(coll, id), recTs || 0)); }
 
+// Meta digitada de caloria ou proteína (k: calGoal | proteinGoal). Sem v, volta a ser calculada pelo app.
+function setGoalValue(k, v) {
+  if (v) D[k] = v; else delete D[k];
+  D.goalTs = D.goalTs || {};
+  D.goalTs[k] = Math.max(Date.now(), (D.goalTs[k] || 0) + 1);
+}
+// Horas de sono de hoje. Sem h, apaga.
+function setSleepHours(h) {
+  D.sleepLog = D.sleepLog || {};
+  const day = Object.assign({}, D.sleepLog[TODAY]);
+  if (h) day.h = h; else delete day.h;
+  day.hTs = Math.max(Date.now(), (day.hTs || 0) + 1);
+  D.sleepLog[TODAY] = day;
+}
+
 // Registro do dia de um exercício (key: nome normalizado ou chave de loadHistory).
 function exRecordTs(key) { return recordTs('exUndo', key + '|' + TODAY); }
 function undoExRecord(key, recs) {
