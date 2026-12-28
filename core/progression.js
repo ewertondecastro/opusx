@@ -668,9 +668,16 @@ function toggleVolumeWeek(){
 
 // ☀️ Prontidão do dia (o cartão fica em ui/today.js): ajusta a intensidade sugerida
 function readinessToday(){ return (D.readiness||{})[TODAY]||null; }
-function setReadiness(level){
+// guarda também a hora da mudança: no sync vale a última, então limpar não volta
+function _putReadiness(level){
   if(!D.readiness) D.readiness={};
-  D.readiness[TODAY]=level; save();
+  if(!D.readinessTs) D.readinessTs={};
+  if(level) D.readiness[TODAY]=level; else delete D.readiness[TODAY];
+  D.readinessTs[TODAY]=Math.max(Date.now(), (D.readinessTs[TODAY]||0)+1);
+  save();
+}
+function setReadiness(level){
+  _putReadiness(level);
   if(typeof refreshDayViews==='function') refreshDayViews();
   else {
     if(typeof renderQuickWorkout==='function') renderQuickWorkout();
@@ -678,7 +685,7 @@ function setReadiness(level){
   }
   toast(level==='low'?'Anotado. Hoje vai uma série a menos e sem aumento de carga.':level==='high'?'Anotado. Dia forte.':'Anotado.');
 }
-function clearReadiness(){ if(D.readiness) delete D.readiness[TODAY]; save(); if(typeof refreshDayViews==='function') refreshDayViews(); }
+function clearReadiness(){ _putReadiness(null); if(typeof refreshDayViews==='function') refreshDayViews(); }
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { progRange, progRound, progStep, progStallSessions, rxDecide, convertLoads, convertLoadNumber, VOLUME_CAP_SETS, VOLUME_BAND, RETURN_GAP };

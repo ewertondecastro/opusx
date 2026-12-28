@@ -293,14 +293,15 @@ function saveWoSeriesData(sk, exKey, useTarget, vals) {
   const l = document.getElementById('woload-'+sk);
   if(!D.seriesData) D.seriesData = {};
   if(D.exDay !== TODAY && !Object.keys(D.exChecked||{}).length && !Object.keys(D.seriesData).length) D.exDay = TODAY;
+  const ts = Math.max(Date.now(), ((D.seriesData[sk]||{}).ts||0)+1);     // a última carga digitada vale, mesmo com o relógio do outro aparelho adiantado
   if(vals){                                   // valores vindos do Modo Academia (sem campos na tela)
     const s = x => (x==null ? '' : String(x));
-    D.seriesData[sk] = { reps: s(vals.reps), load: s(vals.load), ts: Date.now() };
+    D.seriesData[sk] = { reps: s(vals.reps), load: s(vals.load), ts };
     if(r) r.value = D.seriesData[sk].reps; if(l) l.value = D.seriesData[sk].load;
     save(); return;
   }
   const val = el => { if(!el) return ''; if(!el.value && useTarget && el.dataset.target) el.value = el.dataset.target; return el.value||''; };
-  D.seriesData[sk] = { reps: val(r), load: val(l), ts: Date.now() };
+  D.seriesData[sk] = { reps: val(r), load: val(l), ts };
   save();
 }
 
@@ -437,7 +438,7 @@ function recordPartialExercises(exKeys, reason) {
   });
   if(reason==='pain'){
     D.dayState = D.dayState||{};
-    if(!D.dayState[TODAY]) D.dayState[TODAY] = { state:'pain', mode:'normal', src:'session', ts:Date.now() };
+    if(!D.dayState[TODAY]) D.dayState[TODAY] = { state:'pain', mode:'normal', src:'session', ts:recordTs('dayState', TODAY) };
   }
   return n;
 }

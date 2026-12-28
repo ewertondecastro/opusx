@@ -357,6 +357,12 @@ async function switchDietType(type) {
   }
   D.dietType = type;
   D.nutDay = 0; // reset to day 1 when switching plan
+  const marks=mealsCheckedOn(TODAY), vals=Object.values(marks), eaten=(D.eatenLog||{})[TODAY];
+  if(vals.length){
+    undoRecord('mealPlan', TODAY, Math.max(0, ...vals.map(v=>(v && v.ts)||0)));
+    // o total continua contado e diz de quais refeições veio
+    if(eaten && vals.every(v=>isPlainObject(v))) D.eatenLog[TODAY]=Object.assign({}, eaten, {ts:recordTs('eatenLog', TODAY, eaten.ts), meals:marks});
+  }
   if(D.mealChecked) delete D.mealChecked[TODAY]; // as marcações de hoje eram do plano anterior (o que já foi comido continua contado)
   save();
   closeSheet('diet-switch-ov');
@@ -461,16 +467,20 @@ function toggleMealCheck(key, el) {
       const plan=getNutPlan(); const pd=plan[+m[1]]||plan[0]; const meal=((pd&&pd.meals)||[])[+m[2]];
       if(meal){ kc=meal.kcal||0; pr=meal.prot||0; }
     }
-    day[key]={kcal:kc, prot:pr, ts:Date.now()};
+    const troca=(D.tomb||{})['mealPlan:'+TODAY];               // trocou de dieta hoje: esta substitui as do plano anterior
+    day[key]={kcal:kc, prot:pr, ts:recordTs('mealChecked', TODAY+'|'+key, troca)};
+    if(troca) addTomb(D, 'mealOld', TODAY, troca);
   } else {
+    undoRecord('mealChecked', TODAY+'|'+key, day[key].ts);     // senão o sync traria a marca de volta
     delete day[key];
   }
   if(el) { el.classList.toggle('done',now); el.setAttribute('aria-pressed', now?'true':'false'); }
   // espelho por dia (fica guardado mais tempo que as marcações) para o histórico
   const marks=Object.values(day).filter(v=>isPlainObject(v));
   if(!D.eatenLog) D.eatenLog={};
-  if(marks.length) D.eatenLog[TODAY]={kcal:marks.reduce((s,v)=>s+(v.kcal||0),0), prot:marks.reduce((s,v)=>s+(v.prot||0),0)};
-  else delete D.eatenLog[TODAY];
+  const eatenTs=(D.eatenLog[TODAY]||{}).ts;
+  if(marks.length) D.eatenLog[TODAY]={ts:recordTs('eatenLog', TODAY, eatenTs), kcal:marks.reduce((s,v)=>s+(v.kcal||0),0), prot:marks.reduce((s,v)=>s+(v.prot||0),0), meals:Object.fromEntries(Object.entries(day).filter(([,v])=>isPlainObject(v)))};
+  else { undoRecord('eatenLog', TODAY, eatenTs); delete D.eatenLog[TODAY]; }
   save();
   if(typeof renderNutTarget==='function') renderNutTarget();
 }

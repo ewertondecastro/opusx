@@ -39,6 +39,7 @@ function defaultState() {
     exFeedback: {}, sessionFeedback: {},
     shopChecked: {}, mealChecked: {}, exChecked: {}, seriesData: {}, extraFoods: {},
     exCheckTs: {},           // hora da última mudança de cada marcação (o sync usa para não trazer de volta o que foi desmarcado)
+    readinessTs: {},         // idem para a prontidão de cada dia
     customPlan: { active: false, sessions: [] },
     woExLoad: {},
     woExpand: {},
@@ -72,7 +73,7 @@ function fillDefaults(d) {
   for (const k of ['weightLog', 'fastHistory', 'workoutHistory', 'nutritionHistory', 'cardioLog']) {
     if (!Array.isArray(d[k])) d[k] = [];
   }
-  for (const k of ['exFeedback', 'sessionFeedback', 'shopChecked', 'mealChecked', 'exChecked', 'exCheckTs', 'seriesData', 'extraFoods', 'woExLoad', 'woExpand']) {
+  for (const k of ['exFeedback', 'sessionFeedback', 'shopChecked', 'mealChecked', 'exChecked', 'exCheckTs', 'readinessTs', 'seriesData', 'extraFoods', 'woExLoad', 'woExpand']) {
     if (!_isPlainObject(d[k])) d[k] = {};
   }
   if (d.loadUnit !== 'kg' && d.loadUnit !== 'lb') d.loadUnit = 'lb';
@@ -219,7 +220,7 @@ function migrateState(d, ctx) {
 }
 
 // ── Virada de dia ────────────────────────────────────────────────
-const KEEP_DAYS = { mealChecked: 14, readiness: 90, sleepLog: 180, extraFoods: 120, eatenLog: 120, woSessionStart: 14, dayState: 180, warmup: 7, habitLog: 60 };
+const KEEP_DAYS = { mealChecked: 14, readiness: 90, readinessTs: 90, sleepLog: 180, extraFoods: 120, eatenLog: 120, woSessionStart: 14, dayState: 180, warmup: 7, habitLog: 60 };
 const EX_GRACE_MS = 3 * 3600 * 1000;   // treino que atravessa a meia-noite não perde as marcações
 
 function _pruneDateKeys(map, today, keep) {

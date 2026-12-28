@@ -75,13 +75,14 @@ function todayLogged() { return (D.workoutHistory || []).some(h => h && h.date =
 function setDayState(state, mode) {
   if (!DAY_STATES[state]) return;
   D.dayState = D.dayState || {};
-  D.dayState[TODAY] = { state, mode: DAY_MODES[mode] ? mode : suggestedMode(state), src: 'user', ts: Date.now() };
+  D.dayState[TODAY] = { state, mode: DAY_MODES[mode] ? mode : suggestedMode(state), src: 'user', ts: recordTs('dayState', TODAY, (D.dayState[TODAY] || {}).ts) };
   save();
   refreshDayViews();
   const m = D.dayState[TODAY].mode;
   toast(m === 'rest' ? 'Hoje é descanso. Não conta como falha.' : m === 'min' ? 'Versão mínima ativada: 10 a 20 min bastam hoje.' : 'Anotado. O treino segue, sem subir carga.');
 }
 function clearDayState() {
+  undoRecord('dayState', TODAY, ((D.dayState || {})[TODAY] || {}).ts);
   if (D.dayState) delete D.dayState[TODAY];
   save(); refreshDayViews(); toast('Dia normal de novo');
 }
